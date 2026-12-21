@@ -1,0 +1,217 @@
+@media screen {
+  #focusToggle,
+  #focusHint {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 8px 11px;
+    min-height: 40px;
+    white-space: nowrap;
+    font-weight: 580;
+    border-radius: 10px;
+    color: var(--blue);
+    border: 1px solid var(--edge, #cbd6ee);
+  }
+  #focusToggle:hover,
+  #focusHint:hover {
+    background: var(--hover, var(--light));
+  }
+  #focusToggle :is(kbd, .collapse) {
+    display: none;
+  }
+  #focusToggle kbd {
+    color: var(--quiet);
+    font: 500 12px/1.45 var(--mono);
+    padding: 0 5px;
+    border-radius: 5px;
+    border: 1px solid var(--edge, #cbd6ee);
+  }
+  /* Keep the same control within reach as the tutor opens and on phones. */
+  @media (max-width: 1120px) {
+    .bar .navTime {
+      display: none;
+    }
+    .headerActions {
+      gap: 6px;
+    }
+    #focusToggle {
+      padding: 8px;
+    }
+  }
+  @media (min-width: 1120px) and (max-width: 1350px) {
+    .withTutor .bar .brand {
+      font-size: 0;
+      gap: 0;
+    }
+  }
+  @media (max-width: 480px) {
+    .bar .brand {
+      font-size: 0;
+      gap: 0;
+    }
+    #focusToggle,
+    #focusHint,
+    #tutorOpen {
+      font-size: 13px;
+      padding: 8px;
+      gap: 5px;
+    }
+  }
+  @media (max-width: 365px) {
+    .bar .headerActions {
+      gap: 4px;
+    }
+    #focusToggle svg,
+    #focusHint svg,
+    #tutorOpen svg {
+      display: none;
+    }
+  }
+
+  /* Keep the question, its inputs, results and the next step. */
+  html[data-focus] {
+    scroll-padding-top: 72px;
+  }
+  html[data-focus]
+    :is(
+      header .brand,
+      header nav,
+      #themeToggle,
+      #total,
+      #coach,
+      #arrayMobile,
+      #roundHead,
+      #guidedStorage,
+      #instructions,
+      #readCode,
+      #predictionUse,
+      #codeUse,
+      #footnote,
+      #traceLink,
+      #reminder,
+      .studyNotes,
+      .pickLabel span,
+      .brief > .meta,
+      .brief > details,
+      .methodReminder,
+      #exampleWalk,
+      .solutionPane .editor .tool:not(.withStarter),
+      .solutionPane .actions > button:first-child,
+      .solutionPane .shortcut,
+      #drills .drillTop,
+      #drills .drillFooter,
+      #interview > :not(.exerciseGrid),
+      #cramClock,
+      .cramKicker,
+      .cramTrack,
+      .cramReason,
+      #cramQuestion > .useCase,
+      #transfer,
+      footer,
+      #focusToggle .expand
+    ) {
+    display: none !important;
+  }
+
+  html[data-focus] header {
+    position: sticky;
+    top: 0;
+    background: var(--paper);
+    border-color: transparent;
+  }
+  html[data-focus] header .bar {
+    width: 100%;
+    max-width: 1180px;
+    min-height: 60px;
+    padding: 10px clamp(12px, 2.4vw, 28px);
+  }
+  html[data-focus] body:has(#practice:not([hidden]) #predict:not([hidden])) header .bar {
+    max-width: 900px;
+  }
+  html[data-focus] body[data-screen='cram'] header .bar {
+    max-width: 776px;
+  }
+  html[data-focus] .headerActions {
+    width: 100%;
+  }
+  html[data-focus] #focusToggle {
+    margin-right: auto;
+    padding-inline: 0 8px;
+    border-color: transparent;
+    color: var(--quiet);
+  }
+  html[data-focus] #focusToggle .collapse {
+    display: block;
+  }
+  html[data-focus] #focusHint {
+    color: var(--ink);
+  }
+  html[data-focus] #focusHint svg {
+    color: var(--amber, #916410);
+  }
+  html[data-focus] #focusHint[aria-expanded='true'] {
+    background: var(--light);
+    color: var(--blue);
+  }
+  html[data-focus] #tutorOpen {
+    min-height: 40px;
+  }
+  @media (min-width: 640px) {
+    html[data-focus] #focusToggle kbd {
+      display: inline-block;
+    }
+    html[data-focus] #focusToggle {
+      gap: 10px;
+    }
+  }
+  @media (min-height: 720px) {
+    html[data-focus] main :is(#practice.layout, #interview, #drills, #cram) {
+      padding-top: clamp(20px, 5vh, 60px);
+    }
+  }
+  html[data-focus] #cramQuestion .cramBar {
+    float: right;
+    margin: 0 0 6px 10px;
+  }
+  html[data-focus] #cramQuestion .cramSource {
+    clear: both;
+  }
+  html[data-focus] #cramQuestion #cramPause {
+    font-size: 0.84rem;
+  }
+  html[data-focus] #cramQuestion #cramPaused {
+    margin: 0 0 14px;
+  }
+  html[data-focus] .solutionPane .editor .head {
+    padding-block: 18px 8px;
+  }
+  html[data-focus] .solutionPane .editor .tail {
+    padding-bottom: 16px;
+  }
+  html[data-focus] .brief .sample {
+    margin-bottom: 0;
+  }
+  html[data-focus] :is(#help, .mockHelp) {
+    scroll-margin-top: 12px;
+  }
+  .questionCue {
+    background: var(--raised, #f4f7fc);
+    color: var(--subtext, var(--ink));
+    border-radius: 13px;
+    padding: 16px 18px;
+    line-height: 1.6;
+    margin: 0 0 18px;
+    overflow-wrap: anywhere;
+  }
+  .questionCue .syntaxHints:first-child {
+    margin-top: 0;
+  }
+  .questionCue .hintDocs summary {
+    color: var(--blue);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .questionCue:not([hidden]) {
+      animation: settle-in 190ms var(--settle);
+    }
+  }
+}

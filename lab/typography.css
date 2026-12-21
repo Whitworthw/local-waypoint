@@ -1,0 +1,628 @@
+/* Reading styles for existing lessons. Keep the report's print rules independent. */
+@media screen {
+  :where(#practice, #reference, #modern, #trace, #tutorPanel) {
+    --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    --reading: clamp(1rem, 0.95rem + 0.14vw, 1.0625rem);
+    --example: clamp(0.875rem, 0.83rem + 0.2vw, 1rem);
+    --body-ink: #273e57;
+    --output: #075d4b;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  :where(#practice, #reference, #trace, #modern) :is(h1, h2, h3) {
+    letter-spacing: -0.023em;
+    line-height: 1.22;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  :where(#practice, #reference, #trace, #modern) :is(.meta, .group),
+  .sample .meta {
+    font-size: 0.75rem;
+    letter-spacing: 0.075em;
+    line-height: 1.4;
+  }
+  #instructions,
+  #prompt,
+  #reference .prompt,
+  #modern .prompt,
+  #review .prompt {
+    max-width: 65ch;
+    font-size: clamp(1.0625rem, 1rem + 0.19vw, 1.1875rem);
+    line-height: 1.5;
+    color: var(--body-ink);
+    text-wrap: pretty;
+  }
+  #help h3,
+  #feedback h3,
+  #response h3,
+  .paper h3,
+  .sheet h3,
+  .reviewGoals h3,
+  .docBlock h3 {
+    font-size: 1.125rem;
+    font-weight: 670;
+  }
+  #feedback p,
+  #response p,
+  #help p,
+  #cue,
+  .sheet p,
+  .noteMeaning,
+  .callbackText,
+  .watchFor,
+  #eachCall p,
+  #compare p,
+  .reviewGoals p,
+  .sharePanel p,
+  .cramAnswer p {
+    font-size: var(--reading);
+    line-height: 1.55;
+    max-width: 70ch;
+    text-wrap: pretty;
+  }
+  .noteMeaning,
+  .callbackText,
+  .watchFor,
+  #response p,
+  #compare p,
+  #eachCall p {
+    color: var(--body-ink);
+  }
+  #steps button,
+  #lessonList button,
+  .noteTabs button,
+  .noteToggle,
+  .openReference,
+  .sourceLinks a,
+  .sheet a,
+  #returnToExercise,
+  .docLegend,
+  .actions button,
+  #footnote,
+  .reportActions button,
+  .cramActions button,
+  .sharePanel .privacyLine,
+  .sharePanel .oldData {
+    font-size: 0.875rem;
+  }
+  #steps .group,
+  #lessonList .group,
+  #topicList .group {
+    color: #425570;
+    font-size: 0.71875rem;
+  }
+  #steps .mark,
+  #timeLabel {
+    font-size: 0.75rem;
+  }
+  #steps small,
+  .pickLabel span,
+  .reportMeta,
+  .resultRow small,
+  .reportChats span {
+    font-size: 0.8125rem;
+  }
+  #steps [aria-current],
+  #lessonList [aria-current],
+  #topicList [aria-current] {
+    box-shadow: inset 3px 0 var(--blue);
+  }
+
+  /* Blue for the operation, teal for its return value. */
+  :where(#practice, #reference, #trace, #modern) :is(pre, code, textarea, .head, .tail) {
+    font-variant-ligatures: none;
+  }
+  .sample pre,
+  .callShape,
+  .docComment,
+  .topicExample pre,
+  .sheet pre,
+  .paper pre,
+  #help pre,
+  #feedback pre,
+  #reminder pre,
+  .cram pre {
+    font-size: var(--example);
+    line-height: 1.6;
+  }
+  .lessonNotes {
+    border-inline-start: 3px solid #5476da;
+  }
+  .noteTabs button[aria-pressed='true'] {
+    background: var(--blue);
+    color: white;
+  }
+  .callShape {
+    color: #193e92;
+    margin-top: 0.35rem;
+  }
+  .sample {
+    overflow: hidden;
+  }
+  .sample > div + div,
+  .exampleResult {
+    background: #e9f9f3;
+  }
+  #expected,
+  .exampleResult,
+  .topicExample .exampleCode + .meta {
+    color: var(--output);
+    font-weight: 650;
+  }
+  .topicExample .exampleResult {
+    border-inline-start: 3px solid #159477;
+  }
+  .watchFor {
+    padding-inline-start: 0.8rem;
+    border-inline-start: 3px solid #d7a13b;
+  }
+  #compareOptions code,
+  #compareOptions span {
+    font-size: 0.8125rem;
+    color: #344964;
+  }
+  #compareOptions output {
+    font-size: 0.9375rem;
+  }
+  #traceArea blockquote {
+    background: #eaf1ff;
+    color: #183769;
+    font-size: var(--reading);
+    border-inline-start: 3px solid var(--blue);
+  }
+  .tile small {
+    font-size: 0.875rem;
+  }
+  .tile b.on {
+    box-shadow: inset 0 0 0 2px #16836d;
+  }
+  #snippet {
+    line-height: 1.75;
+    padding-block: clamp(1rem, 2.4vh, 1.625rem);
+  }
+  #snippet .line {
+    min-height: 1.75em;
+  }
+  #snippet .line::before {
+    line-height: 2.25;
+    color: #a6b9cf;
+  }
+  .pickLabel {
+    font-size: 1.0625rem;
+  }
+  #guide {
+    font-size: 0.8125rem;
+  }
+  #response.correct,
+  #feedback.good {
+    border-inline-start: 4px solid #16836d;
+  }
+  #response.correction,
+  #feedback.bad {
+    border-inline-start: 4px solid #b94735;
+  }
+
+  /* Keep longer reviews and tutor answers scannable. */
+  .scores strong {
+    line-height: 1.25;
+    margin-bottom: 0.25rem;
+    color: #163984;
+  }
+  #reportPreview {
+    font-size: 0.875rem;
+    line-height: 1.65;
+  }
+  .resultRow {
+    font-variant-numeric: tabular-nums;
+  }
+  .tutorTop h2 {
+    font-size: 1.125rem;
+  }
+  .tutorMsg,
+  #tutorInput {
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  .tutorMsg code,
+  .tutorMsg pre,
+  .tutorMsg summary,
+  #tutorSend {
+    font-size: 0.875rem;
+  }
+  .tutorMsg small,
+  #tutorStatus,
+  #tutorTiming {
+    font-size: 0.75rem;
+  }
+  #tutorSuggestions button,
+  .tutorContext {
+    font-size: 0.8125rem;
+  }
+  #tutorInput::placeholder {
+    color: #52637b;
+  }
+}
+@media screen and (min-width: 741px) {
+  .resultRow,
+  #topicList button,
+  #reminder summary,
+  #eachCall td {
+    font-size: 0.9375rem;
+  }
+  .resultRow button,
+  #eachCall th,
+  .scores div,
+  .switch button {
+    font-size: 0.875rem;
+  }
+}
+@media screen and (max-width: 740px) {
+  #roundMeta {
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+  }
+  .actions button,
+  .noteTabs button,
+  .noteToggle {
+    font-size: 0.8125rem;
+  }
+  #guide {
+    font-size: 0.75rem !important;
+  }
+  .scores div,
+  .resultRow > div {
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .scores strong {
+    font-size: clamp(1rem, 5vw, 1.375rem);
+  }
+}
+
+/* Explain the screen first. Keep the method signature within reach. */
+@media screen {
+  .useCase,
+  .paper .useCase,
+  .cramBox .useCase {
+    color: #163b6e;
+    background: #eaf1ff;
+    border-inline-start: 3px solid #4269d0;
+    border-radius: 0 9px 9px 0;
+    padding: 0.6rem 0.9rem;
+    margin: 0.7rem 0;
+    font-size: var(--reading, 1.04rem);
+    font-weight: 530;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  #instructions:empty {
+    display: none;
+  }
+  .featurePreview {
+    margin: 0.7rem 0 0.9rem;
+    background: #fff;
+    border: 1px solid #cbd9ed;
+    border-radius: 13px;
+    overflow: hidden;
+  }
+  #codeUse {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    padding: 0.65rem 1rem;
+  }
+  #miniApp,
+  .miniItems {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  #miniApp {
+    justify-content: space-between;
+    padding: 0.65rem 1rem;
+    gap: 0.75rem;
+  }
+  .miniItems {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .miniCaption {
+    font-size: 0.8125rem;
+    font-weight: 610;
+    color: #4a6078;
+    margin-right: 0.25rem;
+  }
+  .miniValue {
+    border-radius: 0.45rem;
+    padding: 0.32rem 0.62rem;
+    background: #f0f3f8;
+    color: #283d56;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .miniValue.featured {
+    color: #123bad;
+    background: #e1eaff;
+    box-shadow: inset 0 0 0 2px #5074dc;
+  }
+  .changed .miniCaption {
+    color: #00664f;
+  }
+  .changed .miniValue {
+    background: #e2f8f0;
+    color: #065441;
+  }
+  .changed .featured {
+    background: #b3f1dc;
+    box-shadow: inset 0 0 0 2px #0a8264;
+  }
+  .miniAction {
+    background: var(--blue);
+    color: #fff;
+    font-size: 0.875rem;
+  }
+  .miniAction:hover:enabled {
+    background: #193995;
+  }
+  .changed .miniAction {
+    color: var(--blue);
+    background: var(--light);
+  }
+  .changed .miniAction:hover:enabled {
+    color: #143080;
+    background: #dbe6ff;
+  }
+  #response .takeaway {
+    margin-top: 0.5rem;
+    font-weight: 550;
+  }
+  #prompt strong {
+    font-weight: 670;
+    color: var(--ink);
+  }
+  #prompt code {
+    font-size: 0.9em;
+    color: #153a86;
+    padding: 1px 4px;
+    overflow-wrap: anywhere;
+  }
+  #topicBody .uiExample,
+  .noteDetail .uiExample {
+    margin: 0.75rem 0;
+    border-radius: 12px;
+    padding: 1rem;
+    color: #f3f7ff;
+    background: #132335;
+    font-size: var(--example, 0.9375rem);
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .uiExample span {
+    color: #96f6ce;
+  }
+  .readMore {
+    margin: 0.6rem 0 0.5rem;
+  }
+  .readMore > summary {
+    color: var(--blue);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+    width: fit-content;
+    padding-block: 0.5rem;
+  }
+  .readMore > summary:hover {
+    text-decoration: underline;
+  }
+  .readMore[open] > summary {
+    margin-bottom: 0.4rem;
+  }
+  .lessonNotes:has(.noteToggle[aria-expanded='false']) .callShape {
+    display: none;
+  }
+  #guide {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media screen and (max-width: 740px) {
+  #miniApp,
+  #codeUse {
+    padding: 0.65rem 0.75rem;
+  }
+  .miniItems {
+    gap: 0.4rem;
+  }
+  .miniAction {
+    width: 100%;
+    min-height: 42px;
+  }
+  .miniValue {
+    font-size: 0.875rem;
+    padding: 0.3rem 0.45rem;
+  }
+  .useCase,
+  .paper .useCase,
+  .cramBox .useCase {
+    font-size: 1rem;
+    padding: 0.6rem 0.7rem;
+  }
+  #topicBody .uiExample,
+  .noteDetail .uiExample {
+    padding: 0.75rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media screen {
+  .prediction {
+    margin: 1rem 0;
+  }
+  #readCode {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    background: #1e354d;
+    border-top: 1px solid #ffffff20;
+    color: #f1f7ff;
+    padding: 0.8rem 1.25rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  #readCode strong {
+    color: #a5f3d8;
+    flex: none;
+    font-size: 0.9375rem;
+  }
+  #prompt ul {
+    padding: 0 0 0 1.35rem;
+    margin: 0.3rem 0 0;
+    font-size: var(--reading);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  #prompt li + li {
+    margin-top: 0.18rem;
+  }
+  #prompt li::marker {
+    color: #4e6ec6;
+  }
+  #exampleWalk {
+    grid-column: 1 / -1;
+    min-width: 0;
+    border-top: 1px solid var(--line);
+  }
+  #toggleWalk {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    text-align: left;
+    padding: 0.62rem 1rem;
+    color: var(--blue);
+    border-radius: 0;
+    width: 100%;
+    font-size: 0.9375rem;
+  }
+  #toggleWalk:focus-visible {
+    outline-offset: -3px;
+  }
+  #toggleWalk::before {
+    content: '';
+    width: 0.45rem;
+    height: 0.45rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+  }
+  #toggleWalk[aria-expanded='true']::before {
+    transform: translateY(-2px) rotate(45deg);
+  }
+  #toggleWalk:hover {
+    background: #eff4ff;
+  }
+  #walkPanel {
+    padding: 0 1rem 0.8rem;
+  }
+  #walkStep {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    column-gap: 0.75rem;
+    row-gap: 0.5rem;
+    align-items: baseline;
+    color: var(--ink);
+    font-size: var(--reading);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  #walkStep .stepIndex {
+    font-weight: 650;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    color: #234491;
+    background: #ecf1ff;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+  }
+  #walkStep .walkValue {
+    grid-column: 1 / -1;
+    font-size: var(--example);
+    padding: 0.6rem 0.85rem;
+    background: #eff4fa;
+    border-radius: 8px;
+    min-width: 0;
+    font-weight: 600;
+  }
+  #walkStep .final {
+    color: var(--output);
+    background: #e3f9ef;
+  }
+  .walkButtons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.45rem;
+    margin-top: 0.6rem;
+  }
+  #walkBack {
+    color: #334964;
+  }
+  #walkNext {
+    color: #fff;
+    background: var(--blue);
+  }
+  #walkNext:hover {
+    background: #17398e;
+  }
+  #coding #run {
+    flex-shrink: 0;
+  }
+  #guide {
+    line-height: 1.45;
+  }
+  #feedback summary {
+    line-height: 1.45;
+    font-size: 0.9375rem;
+  }
+  #feedback summary span {
+    font-weight: 500;
+  }
+  #feedback .testWant {
+    font-weight: 650;
+    color: #095d45;
+  }
+  #feedback .testGot {
+    font-weight: 650;
+    color: #9b341f;
+  }
+}
+@media screen and (max-width: 740px) {
+  #readCode {
+    display: block;
+    padding: 0.7rem 1rem;
+  }
+  #readCode strong {
+    display: block;
+    margin-bottom: 0.15rem;
+  }
+  #walkStep {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  #walkStep .walkValue {
+    width: 100%;
+  }
+  #walkPanel {
+    padding-inline: 0.8rem;
+  }
+  .walkButtons button {
+    min-height: 42px;
+  }
+  #coding .runrow {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+}

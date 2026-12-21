@@ -1,0 +1,312 @@
+/* Reports use text nodes so code samples always print literally. */
+.sharePanel {
+  background: white;
+  border: 1px solid #ccd8ee;
+  border-radius: 14px;
+  padding: 20px;
+  margin: 18px 0;
+}
+.shareTop,
+.reportActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.shareTop {
+  justify-content: space-between;
+  margin-bottom: 7px;
+}
+.sharePanel h2 {
+  font-size: 21px;
+  letter-spacing: -0.55px;
+  margin: 0;
+}
+.sharePanel p,
+.reviewGoals p {
+  color: #425675;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.reportMeta {
+  font-size: 12px;
+  color: #365883;
+}
+.reportChats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  width: fit-content;
+  font-weight: 620;
+  font-size: 14px;
+  margin-top: 12px;
+  cursor: pointer;
+}
+.reportChats input {
+  accent-color: var(--blue);
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.reportChats span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--quiet);
+}
+.reportActions {
+  margin: 15px 0 10px;
+}
+.reportActions button,
+.reportLink,
+#arrayReport,
+#mobileReport,
+#timeNote button {
+  color: var(--blue);
+  background: var(--light);
+  padding: 10px 12px;
+  font-size: 13px;
+}
+#arrayReport {
+  margin-top: 16px;
+  width: 100%;
+}
+#timeNote button,
+.reportLink {
+  margin-top: 10px;
+}
+.reportActions button:hover,
+#arrayReport:hover,
+#mobileReport:hover,
+.reportLink:hover {
+  background: #dbe6ff;
+}
+.reportActions #downloadReport {
+  background: var(--blue);
+  color: white;
+}
+.reportActions #downloadReport:hover {
+  background: #112e96;
+}
+.shareNotice:empty {
+  display: none;
+}
+.shareNotice {
+  font-size: 14px;
+  color: #095e47;
+  padding: 5px 0;
+}
+.sharePanel .privacyLine,
+.sharePanel .oldData {
+  font-size: 12.5px;
+  color: #52647b;
+  margin: 6px 0;
+}
+.sharePanel .oldData {
+  color: #845019;
+}
+.reportDetails {
+  margin: 12px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid #dbe1ea;
+}
+.reportDetails summary {
+  width: fit-content;
+  color: var(--blue);
+  font-weight: 620;
+}
+#reportPreview {
+  margin-top: 12px;
+  padding: 14px 15px;
+  max-height: 405px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.6;
+  background: #f2f5fa;
+  border-radius: 9px;
+  border: 1px solid #e1e8f1;
+  color: #1f334f;
+}
+.copyBuffer {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.reviewGoals {
+  margin: 12px 0 18px;
+  padding: 4px 0 4px 15px;
+  border-left: 3px solid #eab731;
+}
+.reviewGoals h3 {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.reviewGoals p {
+  margin: 4px 0;
+}
+#logWarning {
+  color: #694006;
+  background: #fff1c9;
+  padding: 12px 20px;
+  text-align: center;
+  font-size: 14px;
+}
+#printArea {
+  display: none;
+}
+@media (max-width: 740px) {
+  .sharePanel {
+    padding: 14px;
+  }
+  .reportActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .reportActions button {
+    min-height: 42px;
+    padding-inline: 8px;
+  }
+  .reportActions #downloadReport {
+    grid-column: 1/-1;
+  }
+  .reportActions #downloadJson {
+    grid-column: 1/-1;
+    background: white;
+    border: 1px solid #e1e8f1;
+  }
+  #mobileReport {
+    font-size: 12px;
+    padding: 8px;
+  }
+  #arrayMobile {
+    gap: 6px;
+  }
+}
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: white !important;
+    color: #111 !important;
+    font:
+      10pt/1.4 -apple-system,
+      BlinkMacSystemFont,
+      sans-serif;
+  }
+  body > header,
+  body > main,
+  body > footer,
+  body > textarea {
+    display: none !important;
+  }
+  #printArea {
+    display: block !important;
+  }
+  #printArea section {
+    padding: 0;
+    margin: 0 0 16pt 0;
+  }
+  #printArea h2 {
+    break-after: avoid;
+    page-break-after: avoid;
+    font-size: 13pt;
+    margin: 0 0 6pt;
+    padding-top: 7pt;
+    border-top: 1px solid #bbb;
+  }
+  #printArea section:first-child h2 {
+    border: 0;
+    font-size: 18pt;
+  }
+  #printArea pre {
+    font:
+      9pt/1.45 Menlo,
+      Consolas,
+      monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    overflow: visible;
+    max-height: none;
+    color: black;
+    orphans: 3;
+    widows: 3;
+  }
+}
+
+.cram {
+  background: white;
+  border: 1px solid #ccd8ee;
+  border-radius: 14px;
+  margin: 18px 0;
+  padding: clamp(14px, 3vw, 20px);
+}
+.cram > div:first-child > p {
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 625;
+}
+.cram h2 {
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.4px;
+  margin: 6px 0 10px;
+}
+.cram pre {
+  margin: 0;
+  padding: 12px;
+  background: #f1f4f9;
+  color: var(--ink);
+  font: 14px/1.55 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 9px;
+}
+.cramActions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.cramActions button {
+  background: var(--light);
+  color: var(--blue);
+  padding: 9px 11px;
+  font-size: 13px;
+  min-height: 42px;
+}
+.cramActions button:first-child {
+  background: var(--blue);
+  color: white;
+  margin-right: auto;
+}
+.cramActions button:first-child:hover {
+  background: #112e96;
+}
+.cramAnswer:not(:empty) {
+  margin-top: 12px;
+  border-left: 3px solid var(--green);
+  padding-left: 12px;
+}
+.cramAnswer code {
+  font: 650 16px/1.5 var(--mono);
+  color: var(--green);
+}
+.cramAnswer p {
+  font-size: 15px;
+  margin: 2px 0 0;
+}
+@media (max-width: 420px) {
+  .cramActions button {
+    padding-inline: 8px;
+  }
+  .cramActions {
+    gap: 4px;
+  }
+}

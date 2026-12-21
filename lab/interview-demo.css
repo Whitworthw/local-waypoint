@@ -1,0 +1,185 @@
+.ivDemo {
+  container: ivdemo / inline-size;
+  margin: 12px 0;
+  padding: 13px 15px;
+  border: 1px solid #cddbee;
+  background: #f5f9ff;
+  border-radius: 14px;
+  color: #193651;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.ivDemo .ivdTop,
+.ivDemo .ivdActions,
+.ivDemo .ivdOutput {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ivDemo .ivdTop {
+  gap: 3px 12px;
+  margin-bottom: 9px;
+}
+.ivDemo .ivdTop span,
+.ivDemo .ivdStatus {
+  color: #425b78;
+  font-size: 13px;
+}
+.ivDemo .ivdBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 10px 18px;
+  align-items: start;
+}
+.ivDemo .ivdStatus {
+  margin: 6px 0;
+}
+.ivDemo input,
+.ivDemo select {
+  background: white;
+  border: 1px solid #adc2dc;
+  min-width: 0;
+  max-width: 100%;
+}
+.ivDemo input {
+  display: block;
+  width: 100%;
+}
+.ivDemo button {
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: 7px;
+  color: var(--blue);
+  background: #e5edff;
+  min-height: 32px;
+  margin: 0;
+}
+.ivDemo button[aria-pressed='true'] {
+  background: #254ab6;
+  color: #fff;
+}
+.ivDemo .ivdResults,
+.ivDemo .ivdMenu {
+  padding: 3px;
+  border-radius: 9px;
+  background: #fff;
+  border: 1px solid #d6e1ef;
+}
+.ivDemo .ivdMenu button,
+.ivDemo [role='option'] {
+  padding: 4px 9px;
+  cursor: pointer;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 14px;
+  min-height: 29px;
+  color: #193651;
+  font-weight: 510;
+}
+.ivDemo .ivdMenu button::before {
+  content: '';
+  width: 11px;
+}
+.ivDemo .ivdMenu button[aria-expanded='false']::before {
+  content: '▸';
+}
+.ivDemo .ivdMenu button[aria-expanded='true']::before {
+  content: '▾';
+}
+.ivDemo .ivdMenu button:hover,
+.ivDemo [role='option']:hover {
+  background: #f2f6fd;
+}
+.ivDemo .ivdMenu button[aria-current='true'],
+.ivDemo [aria-selected='true'] {
+  background: #dcf6eb;
+  color: #05523f;
+  font-weight: 660;
+}
+.ivDemo [role='option'][aria-disabled='true'] {
+  color: #637187;
+  cursor: default;
+}
+.ivDemo [role='option'] small {
+  margin-left: auto;
+  font-size: 11px;
+}
+.ivDemo .ivdCardBody {
+  display: block;
+}
+.ivDemo .ivdActions > button {
+  min-height: var(--field-height);
+  padding-inline: var(--field-inset);
+  border-radius: 10px;
+}
+.ivdCardBody .ivdActions {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 8px;
+}
+.ivdCardBody select {
+  width: 100%;
+}
+.ivDemo .ivdOutput {
+  margin-top: 10px;
+  min-height: 36px;
+  font-size: 14px;
+}
+.ivDemo .ivdTile {
+  border: 1px solid #bee3d6;
+  background: #fff;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #0c5043;
+  white-space: pre-wrap;
+}
+.ivDemo .ivdTile small {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+.ivDemo .ivdOutput pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: white;
+  border: 1px solid #d6e1ef;
+  padding: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  max-height: 150px;
+  overflow: auto;
+  width: 100%;
+  margin: 0;
+  border-radius: 8px;
+}
+@container ivdemo (max-width:460px) {
+  .ivDemo .ivdBody {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .ivDemo .ivdMenu button,
+  .ivDemo [role='option'] {
+    min-height: 33px;
+  }
+}
+@container ivdemo (max-width:330px) {
+  .ivdCardBody .ivdActions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ivdCardBody select {
+    grid-column: 1/-1;
+  }
+}
+.ivDemo .ivdResults mark {
+  background: #fff0b8;
+  border-radius: 3px;
+  color: #513701;
+  font-weight: 650;
+}

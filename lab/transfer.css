@@ -1,0 +1,47 @@
+#transfer {
+  max-width: 490px;
+  margin: auto;
+  padding: 0 20px;
+  color: var(--quiet);
+  text-align: center;
+}
+#transfer summary {
+  font-size: 13px;
+  color: var(--blue);
+}
+#transfer p:not(:empty) {
+  margin: 10px 0;
+}
+#transfer label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: fit-content;
+  margin: 12px auto;
+  color: var(--ink);
+  font-size: 15px;
+  text-align: start;
+  cursor: pointer;
+}
+#transfer input[type='checkbox'] {
+  accent-color: var(--blue);
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0.15em 0 0;
+}
+#transfer button {
+  background: var(--light);
+  color: var(--blue);
+  margin: 3px;
+  min-height: var(--field-height);
+  padding-inline: var(--field-inset);
+}
+#transfer button:hover {
+  background: #dce4ff;
+}
+@media print {
+  #transfer {
+    display: none !important;
+  }
+}

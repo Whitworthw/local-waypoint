@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en" data-version="WP_VERSION">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; worker-src blob:; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Practice · WP_NAME</title>
+<script>
+  // Set the theme before the first paint, even if browser storage is disabled.
+  (() => {
+    const key = 'js-practice-theme';
+    const root = document.documentElement;
+    const apply = value => {
+      root.dataset.theme = value === 'light' ? 'light' : 'dark';
+      const button = document.getElementById('themeToggle');
+      if (!button) return;
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      button.title = 'Switch to ' + next + ' mode';
+      button.setAttribute('aria-label', button.title);
+    };
+    let saved;
+    try { saved = localStorage.getItem(key); } catch {}
+    apply(saved);
+    function changeTheme(value) {
+      if (document.startViewTransition && !document.hidden &&
+          window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        document.startViewTransition(() => apply(value));
+      } else {
+        apply(value);
+      }
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      apply(root.dataset.theme);
+      if(new URLSearchParams(location.search).get('fresh')==='1'){
+        document.getElementById('labBack').href='/?fresh=1'
+        document.querySelector('a.brand').href='/?fresh=1#lab'
+      }
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        changeTheme(next);
+        try { if(new URLSearchParams(location.search).get('fresh')!=='1')localStorage.setItem(key, next); } catch {}
+      });
+    });
+    window.addEventListener('storage', event => {
+      if (event.key === key) changeTheme(event.newValue);
+    });
+  })();
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect width='32' height='32' fill='%23ffe060' rx='6'/%3E%3Ctext x='5' y='25' style='font:bold 20px sans-serif'%3EJS%3C/text%3E%3C/svg%3E">
+<!--style-->
+</head>
+<body>
+<header><div class="bar">
+<a class="brand" href="/#lab" aria-label="Back to WP_NAME practice"><img alt="" src="/mark.svg"><span>WP_NAME <small>vWP_VERSION</small></span></a>
+<nav aria-label="Sections">
+  <button data-view="refresher">Refresher<span class="navTime"> · 30 min</span></button>
+  <button data-view="drills">10 reps</button>
+  <button data-view="interview">Mock<span class="navTime"> interview</span></button>
+  <button data-view="cram">Cram<span class="navTime"> · 10 min</span></button>
+  <details id="moreTools">
+    <summary><span>More</span><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg></summary>
+    <div class="toolMenu">
+      <button data-view="drills/uiClosures">Closure crash course<small>10 UI questions from easy to hard</small></button>
+      <button data-view="reference">Quick reference<small>Syntax, examples and diagrams</small></button>
+      <button data-view="trace">Step through<small>Follow a list one change at a time</small></button>
+      <button data-view="practice">Array practice<small>10 mixed coding questions</small></button>
+      <button data-view="modern">What’s new<small>Recent JavaScript and CSS</small></button>
+      <button data-view="report">Practice report<small>Review and export your work</small></button>
+    </div>
+  </details>
+</nav>
+<div id="total" class="meta"></div>
+<div class="headerActions">
+<button type="button" id="focusToggle" hidden title="Focus on this question" aria-label="Enter focus mode">
+  <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+    <path class="expand" d="M3 9V4a1 1 0 0 1 1-1h5m6 0h5a1 1 0 0 1 1 1v5m0 6v5a1 1 0 0 1-1 1h-5m-6 0H4a1 1 0 0 1-1-1v-5"/>
+    <path class="collapse" d="M9 3v6H3m12-6v6h6m0 6h-6v6M3 15h6v6"/>
+  </svg>
+  <span id="focusLabel">Focus</span><kbd aria-hidden="true">esc</kbd>
+</button>
+<button type="button" id="focusHint" hidden aria-expanded="false">
+  <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M9 17c0-3-4-4-4-8a7 7 0 1 1 14 0c0 4-4 5-4 8H9Zm1 4h4"/>
+  </svg>
+  <span>Hint</span>
+</button>
+<button id="themeToggle" type="button" aria-label="Switch to light mode" title="Switch to light mode">
+  <svg class="sun" aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+    <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/>
+  </svg>
+  <svg class="moon" aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+    <path d="M20.8 14.3A9 9 0 0 1 9.7 3.2a9 9 0 1 0 11.1 11.1Z"/>
+  </svg>
+</button>
+<button id="tutorOpen" aria-controls="tutorPanel" aria-expanded="false">
+  <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18 3 21V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4Z"/><path d="M7.5 8.5h9m-9 4h6"/></svg>
+  Ask tutor
+</button>
+</div>
+
+</div></header>
+<a href="/" id="labBack">← Back to learning path</a>
+<main>
+<div hidden role="alert" id="logWarning"></div>
+<section id="drills" aria-label="Practice one JavaScript skill" hidden></section>
+<section id="interview" aria-label="UX engineering practice" hidden></section>
+<section id="cram" aria-label="10 minute cram" hidden></section>
+<section id="practice" class="layout">
+<aside id="coach" aria-label="Refresher session">
+  <div class="clockBox">
+    <svg class="ring" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="20" fill="none" stroke="#ffffff29" stroke-width="4"/>
+      <circle id="ringTime" cx="24" cy="24" r="20" fill="none" stroke="#ffe153" stroke-linecap="round" stroke-width="4" pathLength="100" stroke-dasharray="100" transform="rotate(-90 24 24)"/>
+      <path d="M24 13v11l7 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>
+    <div class="clockReadout"><span id="timeLabel">Time left</span><span id="timeLeft" role="timer" aria-label="Time left">30:00</span></div>
+    <button id="timeControl">Start</button>
+  </div>
+  <div id="timeNote" role="status" hidden></div>
+  <div class="coachHead"><strong>Progress</strong><span id="guidedCount"></span></div>
+  <div id="guidedProgress"></div>
+  <div id="steps"></div>
+  <div class="smallJump"><label class="sr" for="jump">Choose a topic</label><select id="jump"></select></div>
+  <button id="reviewBtn">Review session</button>
+
+</aside>
+<aside id="arraySide" hidden>
+<div class="asideHead"><strong>Array practice</strong><span id="overall"></span></div>
+<div id="progress"></div><div id="lessonList"></div>
+<button id="arrayReport">Practice report</button>
+<div class="quiet" id="storage">Drafts and test runs stay in this browser.</div>
+</aside>
+<div class="work">
+<div id="roundHead">
+  <div class="roundTop">
+    <div class="meta" id="roundMeta"></div>
+    <div class="switch" role="group" aria-label="Round activity">
+      <button id="predictTab" aria-controls="predict"><span aria-hidden="true">1</span> Predict</button>
+      <button id="codeTab" aria-controls="coding"><span aria-hidden="true">2</span> Write code</button>
+    </div>
+  </div>
+</div>
+<div id="predict">
+  <h1 id="ask" tabindex="-1"></h1>
+  <p id="predictionUse" class="useCase"></p>
+  <div class="editor prediction">
+    <div class="tool"><span class="file"><i>JS</i> predict.js</span><span id="topicName"></span></div>
+    <pre id="snippet"></pre>
+    <p id="readCode"></p>
+  </div>
+  <div class="pickLabel"><strong>Pick the result</strong><span>Press 1, 2 or 3</span></div>
+  <div id="choices" role="group" aria-label="Choose the output"></div>
+  <p id="instructions"></p>
+  <div id="response" aria-live="polite"></div>
+  <details class="studyNotes"><summary>Syntax, examples &amp; extra practice</summary><div id="predictNotes" class="lessonNotes"></div></details>
+</div>
+<div id="review" hidden></div>
+<div id="coding" hidden>
+<div class="mobile" id="arrayMobile"><label for="choose">Exercise</label><select id="choose"></select><button id="mobileReport">Report</button></div>
+<div class="exerciseGrid">
+<section class="brief" aria-labelledby="title">
+<div class="meta" id="kicker"></div>
+<h1 id="title" tabindex="-1"></h1>
+<p id="codeUse" class="useCase"></p>
+<div class="prompt" id="prompt"></div>
+<div class="sample">
+  <div><span class="meta">What you get</span><pre id="input"></pre></div>
+  <div><span class="meta">What to return</span><pre id="expected"></pre></div>
+  <section id="exampleWalk" aria-label="Worked example">
+    <button id="toggleWalk" aria-expanded="false" aria-controls="walkPanel">Walk through this example</button>
+    <div id="walkPanel" hidden>
+      <div id="walkStep" aria-live="polite" aria-atomic="true"></div>
+      <div class="walkButtons">
+        <button id="walkBack">Back</button>
+        <button id="walkNext">Next step →</button>
+      </div>
+    </div>
+  </section>
+</div>
+<details class="featurePreview">
+  <summary>Try the interface</summary>
+  <div id="miniApp"></div>
+</details>
+</section>
+<div class="solutionPane">
+<div class="editor">
+<div class="tool"><span class="file">Your solution</span><button id="reset">Reset code</button></div>
+<div class="head"><span id="keyword">function</span> solve(<b id="params"></b>) {</div>
+<label for="code" class="sr">Type the body of the function</label>
+<textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="guide" rows="4"></textarea>
+<div class="tail">}</div>
+<div class="runrow">
+<button id="run"><svg width="13" height="14" viewBox="0 0 15 16" fill="currentColor" aria-hidden="true"><path d="M1 1L14 8L1 15Z"/></svg>Run tests</button>
+<span id="guide">Write inside the braces. Use <b>return</b>.<span class="shortcut">⌘ / Ctrl + Enter</span></span>
+</div>
+</div>
+<div class="actions">
+<button id="hint" aria-controls="help" aria-expanded="false">Show hint</button><button id="answer" aria-controls="help" aria-expanded="false">See answer</button><button id="traceLink">Open diagram ↗</button>
+<button id="next">Next exercise →</button>
+</div>
+<div class="focus" id="feedback" role="status" aria-live="polite"></div>
+<div id="help" hidden></div>
+<details class="studyNotes"><summary>Syntax, examples &amp; extra practice</summary><div id="codeNotes" class="lessonNotes"></div></details>
+<details id="reminder" hidden>
+  <summary>See another example</summary><p id="cue"></p><pre id="example"></pre>
+</details>
+<div id="footnote"></div>
+</div>
+</div>
+</div>
+<div class="quiet" id="guidedStorage">Answers and test runs stay in this browser.</div>
+</div>
+</section>
+<section id="trace" hidden class="other">
+<div class="meta">Step through</div>
+<h1>Watch the data change</h1>
+<div id="traceTabs" class="toggles"></div>
+<div id="traceArea"></div>
+</section>
+<section id="reference" class="layout" hidden>
+  <aside id="topicIndex" aria-label="JavaScript topics">
+    <label for="topicSearch">What do you want to do?</label>
+    <input type="search" id="topicSearch" placeholder="Try map or splice" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div id="topicList"></div>
+    <label for="topicSelect" class="sr">Select a topic</label>
+    <select id="topicSelect"></select>
+    <p id="noTopics" hidden>No matches. Try a shorter name.</p>
+  </aside>
+  <div class="work">
+    <div class="refTop"><div class="meta">Quick reference</div><button id="returnToExercise">Back to practice →</button></div>
+    <div id="topicBody"></div>
+    <section id="compare">
+      <h2>Try it with a price list</h2>
+      <p>Imagine a shop with three prices. Change them below and pick a method to see each step.</p>
+      <form id="numbersForm">
+        <label for="numbers">Prices ($)</label>
+        <input type="text" autocomplete="off" spellcheck="false" id="numbers" aria-describedby="numbersError" value="[2, 5, 8]" maxlength="120">
+        <button type="submit">Update</button>
+        <button type="button" id="resetNumbers">Reset</button>
+      </form>
+      <div id="numbersError" role="alert"></div>
+      <div id="compareOptions" role="group" aria-label="Compare array methods"></div>
+      <div id="eachCall"></div>
+    </section>
+    <div id="topicMore"></div>
+    <details id="recipes">
+      <summary>More ways to work with lists</summary>
+      <p class="prompt">When you see <code>items</code>, start with <code>items = [3, 1, 2]</code>.</p>
+      <div id="cheat"></div>
+    </details>
+  </div>
+</section>
+<section id="modern" class="other" hidden>
+<div class="meta">What’s new</div>
+<h1>New ways to build familiar features</h1>
+<p class="prompt">Start with sorting a list and grouping photos. Each example links to browser support on MDN.</p>
+<div id="news"></div>
+</section>
+</main>
+<div id="transfer"></div>
+<footer>WP_NAME · vWP_VERSION · Practice with sample data only.</footer>
+<div id="printArea" aria-hidden="true"></div>
+<section id="tutorPanel" aria-label="JavaScript tutor" hidden>
+  <div class="tutorTop">
+    <span class="jsIcon" aria-hidden="true">JS</span>
+    <div><h2>Practice tutor</h2><div id="tutorMode">Built-in help · AI off</div>
+      <select aria-label="Tutor mode" id="tutorSelector" hidden>
+        <option value="ai">GPT-6 Luna</option>
+        <option value="local">Built-in help · AI off</option>
+      </select></div>
+    <button id="tutorClear" type="button" title="Clear this conversation" aria-label="Clear this conversation">
+      <svg aria-hidden="true" width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
+    </button>
+    <button id="tutorClose" aria-label="Close tutor" title="Close tutor (Esc)">×</button>
+  </div>
+  <div class="tutorContext"><span id="tutorScope"></span><span id="tutorTiming"></span></div>
+  <div id="tutorOffline" hidden>
+    <button type="button" id="tutorUseAI" hidden>Use GPT-6 Luna</button>
+    <span id="tutorSetup" hidden>For optional AI, run <code>node start.cjs --setup</code> in the extracted folder.</span>
+  </div>
+  <div id="tutorLog" role="log" aria-live="polite" aria-relevant="additions" tabindex="0" aria-label="Conversation"></div>
+  <div id="tutorSuggestions" aria-label="Suggested questions"></div>
+  <form id="tutorForm">
+    <label class="sr" for="tutorInput">Ask a JavaScript question</label>
+    <textarea id="tutorInput" placeholder="Ask about this exercise…" rows="2" maxlength="1600" aria-describedby="tutorKeys" autocomplete="off" spellcheck="false"></textarea>
+    <div class="tutorButtons"><span id="tutorKeys">Shift + Enter for a new line</span>
+      <button id="tutorSend" type="submit" disabled>Send <span aria-hidden="true">↑</span></button>
+    </div>
+  </form>
+  <div id="tutorStatus" role="status"></div>
+</section>
+<!--code-->
+</body>
+</html>

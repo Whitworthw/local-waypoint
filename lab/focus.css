@@ -1,0 +1,2318 @@
+/* One workspace, one question. All sizing follows the space left after opening the tutor. */
+@media screen {
+  :root {
+    --ink: #16263a;
+    --blue: #294cc4;
+    --line: #dae2ee;
+    --paper: #f5f7fb;
+    --light: #ebf0ff;
+    --quiet: #52647c;
+    --mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  }
+  body {
+    color: var(--ink);
+    background: var(--paper);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main {
+    container: study / inline-size;
+  }
+  header {
+    background: #fff;
+    border-color: var(--line);
+    z-index: 9;
+    position: relative;
+  }
+  html {
+    scroll-padding-top: 78px;
+  }
+  h2:focus {
+    outline: none;
+  }
+  header .bar,
+  body.withTutor header .bar {
+    height: auto;
+    min-height: 66px;
+    max-width: 1220px;
+    gap: 12px;
+    flex-wrap: nowrap;
+    padding: 10px 26px;
+  }
+  .bar .brand {
+    font-size: 17px;
+    color: #172339;
+    gap: 10px;
+    letter-spacing: -0.45px;
+  }
+  .brand b {
+    height: 32px;
+    width: 32px;
+    border-radius: 8px;
+    font-size: 17px;
+  }
+  header .bar nav,
+  body.withTutor header .bar nav {
+    display: flex;
+    order: 0;
+    justify-content: center;
+    gap: 4px;
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    overflow: visible;
+    width: auto;
+  }
+  header .bar nav > button,
+  #moreTools summary {
+    font-size: 14px;
+    line-height: 20px;
+    color: #485975;
+    font-weight: 580;
+    padding: 10px 14px;
+    white-space: nowrap;
+    letter-spacing: -0.01em;
+    border-radius: 9px;
+  }
+  header .bar nav > button[aria-current],
+  #moreTools:has([aria-current]) summary {
+    background: #eaf0ff;
+    color: #2140a6;
+    font-weight: 660;
+  }
+  header .bar nav [data-view='cram']::before {
+    display: none;
+  }
+  #moreTools {
+    padding: 0;
+    position: relative;
+  }
+  #moreTools summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+  }
+  #moreTools summary:hover,
+  #moreTools[open] summary,
+  header .bar nav > button:hover {
+    background: #f0f3f9;
+  }
+  #moreTools summary::-webkit-details-marker {
+    display: none;
+  }
+  #moreTools[open] svg {
+    transform: rotate(180deg);
+  }
+  #moreTools .toolMenu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    z-index: 10;
+    min-width: min(275px, 90vw);
+    background: white;
+    padding: 6px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    box-shadow:
+      0 12px 36px #193a6a20,
+      0 2px 4px #233a5e0e;
+  }
+  #moreTools .toolMenu button {
+    display: block;
+    width: 100%;
+    font-size: 15px;
+    color: var(--ink);
+    text-align: left;
+    padding: 10px 14px;
+    white-space: normal;
+  }
+  #moreTools .toolMenu small {
+    display: block;
+    color: var(--quiet);
+    font-size: 13px;
+    font-weight: 450;
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+  #moreTools .toolMenu button:hover {
+    background: #f1f5fc;
+  }
+  #moreTools [data-view='report'] {
+    border-top: 1px solid var(--line);
+  }
+  #tutorOpen {
+    color: var(--blue);
+    background: #fff;
+    border: 1px solid #cbd6ee;
+    padding: 9px 14px;
+    border-radius: 10px;
+  }
+  #tutorOpen:hover {
+    background: var(--light);
+  }
+  @media (min-height: 580px) {
+    header {
+      position: sticky;
+      top: 0;
+    }
+  }
+  @media (max-width: 1030px), (max-width: 1300px) and (min-width: 1120px) {
+    header .bar nav > button,
+    #moreTools summary {
+      font-size: 13px;
+      padding: 9px 10px;
+    }
+    header .bar {
+      padding-inline: 18px;
+    }
+  }
+  @media (max-width: 890px) {
+    header .bar,
+    body.withTutor header .bar {
+      padding: 8px 16px 7px;
+      flex-wrap: wrap;
+      gap: 5px 8px;
+    }
+    header .bar nav,
+    body.withTutor header .bar nav {
+      flex: 1 0 100%;
+      order: 3;
+      justify-content: space-between;
+      gap: 0;
+    }
+    #tutorOpen {
+      font-size: 13px;
+      padding: 7px 12px;
+    }
+    .bar .brand {
+      font-size: 16px;
+    }
+    .brand b {
+      height: 29px;
+      width: 29px;
+      font-size: 16px;
+    }
+    html {
+      scroll-padding-top: 110px;
+    }
+  }
+  @media (max-width: 600px) {
+    header .bar {
+      padding-inline: 12px;
+    }
+    header .bar nav > button,
+    #moreTools summary {
+      font-size: 13px;
+      padding: 8px 7px;
+    }
+    .navTime {
+      display: none;
+    }
+    #moreTools summary {
+      gap: 1px;
+    }
+    #moreTools summary span {
+      max-width: 4.5em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+  @media (max-width: 380px) {
+    header .bar {
+      padding-inline: 8px;
+    }
+    header .bar nav > button,
+    #moreTools summary {
+      font-size: 12px;
+      padding: 8px 5px;
+    }
+    #moreTools summary span {
+      max-width: 3.4em;
+    }
+  }
+
+  /* Field geometry stays the same across the course, demos and reference. */
+  :root {
+    --field-height: 44px;
+    --field-inset: 12px;
+  }
+  main
+    :is(
+      #jump,
+      #choose,
+      #numbers,
+      #topicSearch,
+      #topicSelect,
+      .drillSelect select,
+      .ivDemo input,
+      .ivDemo select,
+      #traceArea select
+    ) {
+    height: var(--field-height);
+    min-width: 0;
+    padding: 0 var(--field-inset);
+    border-radius: 10px;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  main :is(#jump, #choose, #topicSelect, .drillSelect select, .ivDemo select, #traceArea select) {
+    padding-right: 32px;
+    text-overflow: ellipsis;
+  }
+  /* Leave platform pickers intact while keeping their arrows off the edge. */
+  @media (forced-colors: none) {
+    main :is(#jump, #choose, #topicSelect, .drillSelect select, .ivDemo select, #traceArea select) {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--quiet) 51%),
+        linear-gradient(135deg, var(--quiet) 50%, transparent 51%);
+      background-repeat: no-repeat;
+      background-size: 5px 5px;
+      background-position:
+        right 17px center,
+        right 12px center;
+    }
+  }
+  main
+    :is(
+      #timeControl,
+      #reviewBtn,
+      #mobileReport,
+      #numbersForm button,
+      .ivDemo .ivdActions > button,
+      .drillSteps button
+    ) {
+    min-height: var(--field-height);
+  }
+  /* Topic chooser, progress and timer share one line. */
+  #practice.layout,
+  #drills,
+  #interview {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    display: block;
+    padding: clamp(17px, 3.5vh, 34px) 28px 12px;
+  }
+  #practice:has(#predict:not([hidden])),
+  #practice:has(#review:not([hidden])) {
+    max-width: 900px;
+  }
+  #coach,
+  body.withTutor #coach {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(178px, 1.25fr) minmax(100px, 1fr) auto auto;
+    grid-template-areas: 'choose progress timer report' 'choose track timer report' 'notice notice notice notice';
+    column-gap: clamp(12px, 3vw, 36px);
+    width: 100%;
+    border: 0;
+    padding: 0;
+    margin: 0 0 18px;
+  }
+  #steps,
+  #coach .ring,
+  #coach .coachHead strong,
+  .prediction .tool,
+  #arraySide,
+  #practice:not(.guided) #guidedStorage {
+    display: none;
+  }
+  #coach .smallJump {
+    display: flex;
+    grid-area: choose;
+    min-width: 0;
+    max-width: 320px;
+  }
+  #jump,
+  #choose,
+  .drillSelect select {
+    width: 100%;
+    background-color: #fff;
+    border: 1px solid #c9d4e5;
+    color: #193363;
+    font-weight: 630;
+    cursor: pointer;
+  }
+  #jump:hover,
+  #choose:hover,
+  .drillSelect select:hover {
+    border-color: #6f88bb;
+  }
+  #coach .coachHead {
+    display: block;
+    grid-area: progress;
+    margin: 0;
+    line-height: 16px;
+  }
+  #guidedCount {
+    font-size: 13px;
+    font-weight: 550;
+  }
+  #coach #guidedProgress {
+    grid-area: track;
+    margin: 0;
+  }
+  #coach .clockBox,
+  .mockClock {
+    grid-area: timer;
+    display: flex;
+    align-items: center;
+    padding: 0;
+    gap: 12px;
+    background: none;
+    color: var(--ink);
+    border-radius: 0;
+  }
+  .clockReadout {
+    display: block;
+    text-align: right;
+    flex: 0 0 auto;
+  }
+  #coach #timeLabel {
+    color: var(--quiet);
+    font-weight: 500;
+    font-size: 12px;
+  }
+  #coach #timeLeft,
+  .mockClock span {
+    font-size: 18px;
+    font-weight: 630;
+    letter-spacing: -0.4px;
+  }
+  #coach #timeControl,
+  .mockClock button,
+  #reviewBtn,
+  #mobileReport {
+    width: auto;
+    border-radius: 9px;
+    padding: 9px 13px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #25439d;
+    background: #e9efff;
+  }
+  #coach #timeControl:hover,
+  .mockClock button:hover:enabled,
+  #reviewBtn:hover,
+  #mobileReport:hover {
+    background: #dfe7ff;
+  }
+  #coach #timeNote {
+    grid-area: notice;
+  }
+  #reviewBtn {
+    grid-area: report;
+    margin: 0;
+    background: transparent;
+    border: none;
+  }
+  #guidedStorage {
+    margin: 16px auto 0;
+    font-size: 13px;
+    color: var(--quiet);
+  }
+  #practice:has(#review:not([hidden])) #coach {
+    display: flex;
+    justify-content: flex-start;
+    margin-bottom: 6px;
+  }
+  #practice:has(#review:not([hidden])) #coach > :not(#reviewBtn) {
+    display: none;
+  }
+  #practice:has(#review:not([hidden])) #reviewBtn {
+    padding-left: 0;
+  }
+  #arrayMobile {
+    display: flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+    color: var(--quiet);
+  }
+  #choose {
+    max-width: 400px;
+  }
+  #mobileReport {
+    margin-left: auto;
+  }
+  .roundTop {
+    margin: 0;
+    padding: 14px 0 16px;
+    border-top: 1px solid var(--line);
+  }
+  #roundMeta,
+  .brief > .meta,
+  #kicker,
+  .drillLine .meta {
+    color: var(--blue);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    line-height: 1.4;
+  }
+  .switch {
+    background: #e7ecf5;
+    gap: 0;
+    border-radius: 11px;
+    padding: 3px;
+  }
+  .switch button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 14px;
+    padding: 7px 14px;
+  }
+  .switch button span {
+    font-size: 11px;
+    font-weight: 680;
+    border-radius: 50%;
+    width: 18px;
+    height: 18px;
+    display: grid;
+    place-items: center;
+    background: #d9e1ef;
+    color: #52627e;
+  }
+  .switch button[aria-pressed='true'] span {
+    color: #fff;
+    background: var(--blue);
+  }
+  .switch button[aria-pressed='true'] {
+    box-shadow: 0 1px 4px #17213517;
+  }
+  #predict,
+  .brief {
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: #fff;
+    padding: clamp(19px, 2.3vw, 32px);
+    box-shadow: 0 3px 12px #1c315104;
+  }
+  #predict h1,
+  #title,
+  #interview h1 {
+    font-size: clamp(1.55rem, 2.3vw, 2rem);
+    letter-spacing: -0.035em;
+    margin: 0;
+    line-height: 1.18;
+    text-wrap: pretty;
+  }
+  #predict #predictionUse,
+  #coding #codeUse,
+  #drills .mockIntro {
+    padding: 0;
+    color: #485d76;
+    font-size: 1.03rem;
+    line-height: 1.5;
+    background: none;
+    border: 0;
+    margin: 0.52rem 0 1rem;
+    text-wrap: pretty;
+  }
+  .prediction {
+    margin: 0.9rem 0 1.25rem;
+  }
+  #snippet {
+    padding: 20px 22px;
+    line-height: 1.7;
+  }
+  #readCode {
+    padding: 13px 20px;
+  }
+  #predict #instructions {
+    font-size: 0.88rem;
+    color: var(--quiet);
+    margin-top: 0.75rem;
+  }
+  #predict #choices button {
+    min-height: 54px;
+    padding: 13px 14px;
+  }
+  #predict .studyNotes {
+    margin-top: 1rem;
+  }
+  .studyNotes,
+  #coding .featurePreview,
+  #reminder,
+  .brief details.readMore {
+    background: transparent;
+    margin: 0.4rem 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .studyNotes > summary,
+  #coding .featurePreview > summary,
+  #reminder > summary,
+  #drills .brief .readMore > summary,
+  #interview .brief .readMore > summary {
+    padding: 0.48rem 0;
+    color: #365999;
+    line-height: 1.45;
+    font-size: 0.94rem;
+    font-weight: 590;
+    cursor: pointer;
+  }
+  .studyNotes .lessonNotes {
+    margin: 6px 0 10px;
+    background: #f6f9ff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .lessonNotes .noteBar {
+    gap: 6px;
+  }
+  .lessonNotes .noteBar button {
+    font-size: 13px;
+  }
+  #miniApp {
+    background: #f4f7fc;
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .miniAction {
+    background: var(--light);
+    color: var(--blue);
+  }
+  .miniAction:hover:enabled {
+    background: #dbe6ff;
+  }
+
+  /* Questions and answers share a baseline so the input stays visible while typing. */
+  .exerciseGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.91fr) minmax(0, 1.09fr);
+    gap: clamp(18px, 2vw, 28px);
+    align-items: start;
+  }
+  .brief,
+  .solutionPane {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .brief {
+    padding: clamp(18px, 2vw, 26px);
+  }
+  .brief > .meta {
+    margin: 0 0 10px;
+  }
+  #drills .brief h2,
+  #interview .brief h3 {
+    font-size: clamp(1.19rem, 1.66vw, 1.42rem);
+    line-height: 1.34;
+    letter-spacing: -0.024em;
+    font-weight: 650;
+    text-wrap: pretty;
+  }
+  #coding #prompt,
+  .brief .mockRules {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  #coding #prompt ul,
+  .mockRules {
+    margin-top: 0.6rem;
+    padding-left: 1.2rem;
+  }
+  #coding #prompt li,
+  .mockRules li {
+    margin: 4px 0;
+  }
+  main .exerciseGrid .brief .sample {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    margin: 1.12rem 0 0.75rem;
+    overflow: hidden;
+  }
+  .brief .sample > div {
+    padding: 14px 16px;
+    background: #f6f8fc;
+  }
+  .brief .sample > div + div {
+    position: relative;
+    background: #ebf9f3;
+    border: 0;
+    border-top: 1px solid #d5ece1;
+  }
+  .brief .sample .meta {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    margin-bottom: 5px;
+  }
+  main .exerciseGrid .brief .sample pre {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .brief .methodReminder {
+    color: #465b75;
+    font-size: 1rem;
+    line-height: 1.52;
+    margin-top: 1rem;
+  }
+  #drills .brief .readMore,
+  #interview .brief .readMore {
+    margin: 0.22rem 0 0;
+  }
+  .brief .conceptVisual {
+    margin: 0.4rem 0;
+    padding: 10px;
+  }
+  .brief .conceptVisual .cvWhy {
+    font-size: 0.96rem;
+  }
+  #coding #toggleWalk {
+    padding: 10px 14px;
+    font-size: 0.91rem;
+  }
+  .solutionPane .editor,
+  .prediction {
+    background: #13243b;
+    border-radius: 16px;
+    box-shadow: 0 4px 14px #1735520b;
+  }
+  .solutionPane .editor .file,
+  .solutionPane .editor .tool > span:first-child {
+    font:
+      620 0.94rem/1.4 -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      sans-serif;
+    color: #fcfdff;
+  }
+  /* Line up the toolbar, function braces, output and actions. Only the function body indents. */
+  .solutionPane .editor {
+    --editor-gutter: 18px;
+    --editor-mark: 3px;
+    --editor-pad: 10px;
+  }
+  .solutionPane .editor .tool {
+    min-height: 48px;
+    padding: 8px var(--editor-gutter);
+    color: #c0d0e2;
+  }
+  .solutionPane .editor :is(.head, .tail, textarea) {
+    font: 1rem/1.5625 var(--mono);
+    font-variant-ligatures: none;
+  }
+  .solutionPane .editor .head {
+    padding: 14px var(--editor-gutter) 6px;
+  }
+  .solutionPane .editor .tail {
+    padding: 6px var(--editor-gutter) 14px;
+  }
+  .solutionPane .editor textarea {
+    min-height: calc(4lh + 2 * var(--editor-pad));
+    padding: var(--editor-pad) var(--editor-gutter);
+    padding-left: calc(var(--editor-gutter) + 2ch - var(--editor-mark));
+  }
+  .solutionPane .editor textarea::placeholder {
+    font: inherit;
+    color: #b5c6dd;
+  }
+  .solutionPane .editor .runrow {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 15px;
+    padding: 11px var(--editor-gutter);
+  }
+  .solutionPane #run,
+  .solutionPane button.mockRun {
+    padding: 11px 17px;
+    background: #99f3ce;
+    color: #093d35;
+    font-size: 15px;
+    line-height: 1.4;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  .solutionPane .runrow > span,
+  .solutionPane #guide {
+    color: #c7d6ea;
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+  .shortcut {
+    display: block;
+    font-weight: 550;
+    color: #d5e4f7;
+  }
+  .solutionPane .actions,
+  #drills .solutionPane .actions {
+    margin: 10px 0;
+    gap: 4px;
+  }
+  .solutionPane .actions button,
+  #drills .solutionPane .actions button {
+    font-size: 0.88rem;
+    padding: 10px;
+    color: #375379;
+  }
+  .solutionPane .actions button:first-child {
+    color: #2349b0;
+    background: #e8efff;
+  }
+  .solutionPane .actions button:first-child:hover {
+    background: #dae6ff;
+  }
+  main .solutionPane .actions button.ready,
+  #drills .solutionPane .actions button.ready {
+    background: var(--blue);
+    color: #fff;
+    padding-inline: 16px;
+  }
+  .solutionPane .mockFeedback:not(:empty),
+  .solutionPane #feedback:not(:empty) {
+    box-shadow: none;
+    font-size: 1rem;
+    scroll-margin-top: 82px;
+  }
+  .solutionPane .mockFeedback.solved {
+    background: #e3f9ef;
+  }
+  .solutionPane .mockFeedback h3,
+  .solutionPane #feedback h3 {
+    font-size: 1.1rem;
+  }
+  .solutionPane .mockFeedback details,
+  .solutionPane #feedback details {
+    font-size: 0.92rem;
+  }
+  .solutionPane .mockFeedback summary,
+  .solutionPane #feedback summary {
+    color: #2f507e;
+  }
+  .solutionPane .studyNotes,
+  .solutionPane .studyNotes + details {
+    border-top: 1px solid var(--line);
+    padding: 0.3rem 0;
+  }
+  #help .hintCall,
+  .mockHelp .hintCall {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  #footnote {
+    margin-top: 8px;
+  }
+  .drillTop {
+    display: flex;
+    align-items: center;
+    gap: clamp(12px, 2.1vw, 24px);
+    margin: 0 0 24px;
+    flex-wrap: nowrap;
+  }
+  .drillSelect {
+    display: block;
+    max-width: none;
+    flex: 0 1 255px;
+    min-width: 168px;
+  }
+  .drillTop .drillSelect select {
+    max-width: none;
+    font-family: var(--mono);
+    font-weight: 570;
+    letter-spacing: -0.02em;
+  }
+  .drillTop .drillSteps {
+    flex: 1;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 7px;
+    margin: 0;
+  }
+  .drillTop .drillSteps button {
+    border-radius: 9px;
+    padding: 9px 0;
+  }
+  .drillTop .drillSteps button:hover:enabled {
+    color: #213e9f;
+    background: #e4ebff;
+  }
+  .drillTop .drillLine {
+    margin: 0;
+    display: block;
+    text-align: right;
+    flex: none;
+    line-height: 1.5;
+  }
+  .drillLine strong {
+    display: block;
+    color: #53657d;
+    font-size: 13px;
+    font-weight: 540;
+    font-variant-numeric: tabular-nums;
+  }
+  .drillFooter {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin-top: 18px;
+  }
+  #drills .drillFooter .quiet,
+  .drillFooter .mockReport {
+    font-size: 13px;
+    margin: 0;
+    background: none;
+  }
+  #interview .mockNav {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin-bottom: 1.3rem;
+  }
+  .mockNav .mockPicker {
+    margin: 0;
+    padding: 3px;
+    background: #e6ecf6;
+    border-radius: 12px;
+  }
+  .mockNav .mockPicker button {
+    border: none;
+    color: var(--quiet);
+    background: none;
+  }
+  .mockNav .mockPicker [aria-pressed='true'] {
+    background: white;
+    color: #2443ac;
+    box-shadow: 0 1px 4px #20263512;
+  }
+  #interview .mockTop {
+    margin-bottom: 4px;
+  }
+  #interview .mockParts {
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  #interview .mockParts button {
+    padding: 11px 14px;
+    gap: 0.16rem;
+    border-radius: 12px;
+    color: #445873;
+  }
+  #interview .mockParts button[aria-current='step'] {
+    background: #eaf0ff;
+    border-color: #7993e5;
+    box-shadow: none;
+    color: var(--blue);
+  }
+  #interview > .readMore {
+    margin-top: 12px;
+  }
+  #interview > .readMore > summary {
+    font-size: 1rem;
+  }
+  #cram .cramHint {
+    color: #456085;
+    font-size: 14px;
+    font-weight: 600;
+    margin: 14px 0 8px;
+  }
+  #cram .cramTopics {
+    margin: 18px 0 14px;
+  }
+  #cram .cramTopics li {
+    padding: 8px 0;
+  }
+  #cram .cramBox {
+    border: 1px solid var(--line);
+    box-shadow: none;
+  }
+  #reference.layout {
+    max-width: 1170px;
+    padding-top: 26px;
+  }
+  #reference #topicIndex {
+    top: 85px;
+  }
+  #reference .methodHead .drillLink {
+    padding-inline: 16px;
+  }
+  #topicBody .useCase,
+  #cram .useCase {
+    color: #415875;
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0.75rem 0;
+  }
+  #topicBody > .prompt {
+    color: var(--ink);
+    font-weight: 580;
+  }
+  footer {
+    padding-block: 18px;
+  }
+  @container study (max-width:930px) {
+    #practice.layout,
+    #drills,
+    #interview {
+      max-width: 800px;
+      padding: 18px;
+    }
+    .exerciseGrid {
+      grid-template-columns: 1fr;
+      gap: 15px;
+    }
+    .exerciseGrid .brief {
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+      background: none;
+    }
+    .exerciseGrid .brief .sample > div:first-child {
+      background: white;
+    }
+    main .exerciseGrid .brief .sample {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      margin: 12px 0 6px;
+    }
+    .brief .sample > div + div {
+      border-left: 1px solid var(--line);
+      border-top: 0;
+    }
+    .brief .methodReminder {
+      margin-top: 10px;
+    }
+    #coach,
+    body.withTutor #coach {
+      column-gap: 14px;
+      margin-bottom: 14px;
+    }
+    #drills .drillTop {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    #drills .drillSelect {
+      max-width: 290px;
+    }
+    #drills .drillSteps {
+      grid-column: 1/-1;
+      grid-row: 2;
+    }
+    #reference #topicIndex {
+      top: 100px;
+    }
+    #reference.layout {
+      gap: 20px;
+      padding-inline: 18px;
+    }
+  }
+  @container study (max-width:720px) {
+    #coach,
+    body.withTutor #coach {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'choose timer' 'track track' 'notice notice';
+      row-gap: 9px;
+      margin-bottom: 0;
+    }
+    #coach .coachHead,
+    #coach #reviewBtn {
+      display: none;
+    }
+    #practice:has(#review:not([hidden])) #coach #reviewBtn {
+      display: block;
+    }
+    #coach .clockBox {
+      gap: 8px;
+    }
+    #coach #timeControl {
+      padding: 8px;
+    }
+    #coach #timeLabel {
+      font-size: 11px;
+    }
+    #coach #timeLeft {
+      font-size: 16px;
+    }
+    #arrayMobile label {
+      display: none;
+    }
+    .roundTop {
+      border: none;
+      padding: 2px 0 12px;
+    }
+    .switch button {
+      font-size: 13px;
+      padding: 7px 9px;
+      gap: 4px;
+    }
+    .switch button span {
+      display: none;
+    }
+    #roundMeta {
+      font-size: 11px;
+      letter-spacing: 0.03em;
+    }
+    #interview .mockParts {
+      gap: 6px;
+    }
+    #interview .mockNav {
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    #interview .mockParts button {
+      padding: 8px 9px;
+    }
+    .drillTop .drillSteps {
+      gap: 5px;
+    }
+    #practice.layout,
+    #drills,
+    #interview {
+      padding: 14px;
+    }
+    #predict {
+      padding: 16px;
+    }
+    #predict #snippet {
+      font-size: 15px;
+      padding: 15px;
+    }
+    #readCode {
+      padding: 12px 14px;
+    }
+    #predict .pickLabel {
+      font-size: 16px;
+    }
+    #predict #choices button {
+      min-height: 46px;
+      padding: 10px 12px;
+    }
+    #drills .solutionPane .actions button,
+    .solutionPane .actions button {
+      font-size: 0.84rem;
+      padding: 9px 7px;
+    }
+    .solutionPane .editor {
+      --editor-gutter: 14px;
+      --editor-pad: 8px;
+    }
+    .solutionPane .editor .runrow {
+      padding-block: 10px;
+      gap: 12px;
+    }
+    .solutionPane .editor .tool {
+      min-height: 40px;
+      gap: 4px;
+      font-size: 12px;
+    }
+    .drillFooter {
+      margin-top: 4px;
+    }
+  }
+  @container study (max-width:540px) {
+    #drills .drillSteps {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .drillTop .drillSteps button {
+      font-size: 13px;
+      padding: 7px 0;
+    }
+    #drills .drillSelect {
+      min-width: 0;
+    }
+    main .exerciseGrid .brief .sample {
+      display: block;
+    }
+    .brief .sample > div + div {
+      border-left: none;
+      border-top: 1px solid #d5ece1;
+    }
+    .brief .sample > div {
+      padding: 10px 12px;
+    }
+    #interview .mockNav {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+    #interview .mockClock {
+      justify-content: space-between;
+    }
+    #interview .mockPicker {
+      justify-content: space-around;
+      gap: 0;
+    }
+    #interview .mockParts button {
+      font-size: 13px;
+    }
+    #tutorOpen {
+      flex-shrink: 0;
+    }
+    #reference.layout {
+      padding: 15px;
+    }
+    #cram .cramTopics li {
+      gap: 8px;
+      grid-template-columns: 28px minmax(0, 1fr) minmax(0, 30%);
+    }
+    .cramTopics small {
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+@media screen {
+  #coding #codeUse,
+  #predict #predictionUse {
+    font-weight: 440;
+  }
+  .solutionPane .editor .runrow > span {
+    font-size: 13px !important;
+  }
+  .mockNext.mockReport {
+    margin-top: 0;
+    background: none;
+  }
+  .livePreview {
+    padding: 11px var(--editor-gutter) 13px;
+    border-top: 1px solid #ffffff25;
+    background: #0e1e32;
+    color: #dfebff;
+    font-size: 0.9rem;
+    line-height: 1.42;
+  }
+  .liveTop {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .liveTop strong {
+    font-weight: 630;
+    font-size: 0.93rem;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .liveTop strong:before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #86e2c7;
+  }
+  [data-state='paused'] .liveTop strong:before {
+    background: #98adc2;
+  }
+  .liveStatus {
+    color: #afc4dd;
+    font-size: 0.81rem;
+  }
+  [data-state='match'] .liveStatus,
+  [data-state='match'] .liveValue {
+    color: #95f1cf;
+  }
+  .livePreview:is(
+      [data-state='different'],
+      [data-state='issue'],
+      [data-state='syntax'],
+      [data-state='timeout']
+    )
+    .liveStatus {
+    color: #ffcf8a;
+  }
+  .livePreview button {
+    font-size: 0.81rem;
+    color: #c9dcff;
+    background: #ffffff0a;
+    border: 1px solid #ffffff24;
+    font-weight: 560;
+    padding: 4px 10px;
+    border-radius: 7px;
+  }
+  button.liveToggle {
+    margin-left: auto;
+  }
+  .livePreview button:hover:enabled {
+    color: #fff;
+    background: #ffffff20;
+  }
+  .liveStart {
+    margin-top: 7px;
+  }
+  .livePair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin: 0.55rem 0 0.1rem;
+  }
+  .livePair > div:last-child {
+    border-left: 1px solid #ffffff25;
+    padding-left: 16px;
+  }
+  .livePair > div > span {
+    font-size: 12px;
+    line-height: 1.4;
+    color: #bad0ec;
+  }
+  .livePair pre,
+  .liveLog {
+    font-size: 0.92rem;
+    font-family: var(--mono);
+    color: #fff;
+    line-height: 1.5;
+    max-height: 9rem;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    margin: 0.15rem 0 0;
+  }
+  .livePair pre.liveExpected {
+    color: #c7d7ed;
+  }
+  .liveMessage {
+    margin-top: 4px;
+    color: #c8daef;
+    line-height: 1.48;
+    font-size: 0.88rem;
+    overflow-wrap: anywhere;
+  }
+  .liveLog {
+    border-top: 1px solid #ffffff20;
+    padding-top: 6px;
+    margin-top: 8px;
+    color: #99ecd1;
+  }
+  .brief .conceptVisual {
+    container: diagram / inline-size;
+  }
+  @container diagram (max-width:460px) {
+    .conceptVisual ol {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .conceptVisual ol li {
+      grid-template-columns: minmax(0, 35%) minmax(0, 1fr);
+      grid-template-rows: auto;
+      gap: 6px;
+      justify-items: start;
+    }
+    .conceptVisual ol li + li:before {
+      display: none;
+    }
+    .conceptVisual .cvTokens {
+      justify-content: start;
+    }
+    .conceptVisual .cvLabel {
+      text-align: left;
+    }
+  }
+  @container study (max-width:540px) {
+    .liveTop {
+      gap: 6px;
+    }
+    .livePair {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+    .livePair > div:last-child {
+      border-left: 0;
+      border-top: 1px solid #ffffff25;
+      padding: 7px 0 0;
+    }
+    .liveStatus {
+      font-size: 12px;
+    }
+    .livePreview {
+      padding-block: 10px;
+    }
+    .livePreview button {
+      font-size: 0.8rem;
+      padding-inline: 7px;
+    }
+    #interview .mockNav .mockPicker button {
+      font-size: 12px;
+    }
+  }
+}
+
+/* Stay in the header so the switch is available without leaving a timed exercise. */
+@media screen {
+  .headerActions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex: none;
+  }
+  #themeToggle {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid #cbd6ee;
+    border-radius: 10px;
+    color: #365586;
+  }
+  #themeToggle:hover {
+    background: var(--light);
+  }
+  :root[data-theme='dark'] #themeToggle .moon,
+  [data-theme='light'] #themeToggle .sun {
+    display: none;
+  }
+  :root[data-theme='dark'] #themeToggle {
+    color: var(--amber);
+    border-color: var(--edge);
+  }
+  :root[data-theme='dark'] #themeToggle:hover {
+    background: var(--hover);
+  }
+}
+@media screen and (max-width: 1030px) {
+  .navTime {
+    display: none;
+  }
+}
+@media screen and (min-width: 1120px) and (max-width: 1450px) {
+  .withTutor .navTime {
+    display: none;
+  }
+  .withTutor header .bar {
+    gap: 8px;
+    padding-inline: 15px;
+  }
+  .withTutor #moreTools summary span {
+    max-width: 7em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media screen and (max-width: 380px) {
+  .headerActions {
+    gap: 5px;
+  }
+  #tutorOpen {
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .bar .brand {
+    font-size: 14px;
+    gap: 6px;
+  }
+}
+@media screen and (max-width: 334px) {
+  #tutorOpen svg {
+    display: none;
+  }
+}
+
+/* Dark colors apply to the screen only. The printable report keeps its white paper. */
+@media screen {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    /* Closely spaced slate surfaces keep the focus on the words. */
+    --paper: #232731;
+    --panel: #2b303c;
+    --raised: #333a48;
+    --hover: #3c4556;
+    --line: #3c4351;
+    --edge: #505b70;
+    --ink: #d7dbe4;
+    --subtext: #c2c9d7;
+    --quiet: #abb4c6;
+    --blue: #b4c8ef;
+    --light: #36435b;
+    --action: #485c82;
+    --on-action: #e2e9f5;
+    --green: #a3d5c4;
+    --mint: #2b4141;
+    --amber: #dec18f;
+    --warning: #473d30;
+    --coral: #efb2a9;
+    --error: #49363f;
+    --code: #232934;
+    --syntax: #c7b5e4;
+    --accent-edge: #889eca;
+    --good-edge: #528579;
+    --bad-edge: #ab7479;
+    --elevation: 0 8px 24px #14172323;
+    scrollbar-color: var(--edge) var(--paper);
+  }
+  :root[data-theme='dark']
+    :is(#practice, #reference, #modern, #trace, #tutorPanel, #interview, #drills, #cram, #review) {
+    --body-ink: var(--subtext);
+    --output: var(--green);
+    --report-ink: var(--ink);
+    color: var(--ink);
+  }
+  :root[data-theme='dark'] body {
+    min-height: 100vh;
+    background-image: radial-gradient(ellipse at 46% 0%, #8896c00e, transparent 64rem);
+  }
+  :root[data-theme='dark'] :is(.brand b, .file i, .tutorTop .jsIcon) {
+    background: #4b443b;
+    color: #e6c994;
+    box-shadow: inset 0 0 0 1px #65594a;
+  }
+  :root[data-theme='dark'] ::selection {
+    background: #4c6083;
+    color: var(--on-action);
+  }
+  :root[data-theme='dark'] :focus-visible {
+    outline-color: var(--blue);
+  }
+  :root[data-theme='dark'] button:where(:hover:enabled) {
+    background: var(--hover);
+  }
+  :root[data-theme='dark'] :is(.brand, .tutorTop h2, #coach .clockBox, .mockClock) {
+    color: var(--ink);
+  }
+  :root[data-theme='dark'] :is(header, #moreTools .toolMenu, #tutorPanel) {
+    background: var(--panel);
+    border-color: var(--line);
+  }
+  :root[data-theme='dark'] #moreTools .toolMenu {
+    box-shadow: 0 12px 36px #14172366;
+  }
+  :root[data-theme='dark']
+    :is(
+      header .bar nav > button,
+      #moreTools summary,
+      .actions button,
+      .mockParts button,
+      .mockPicker button,
+      .drillSteps button,
+      .noteTabs button,
+      .noteToggle[aria-expanded='true'],
+      #walkBack,
+      #topicList button,
+      .tutorTop button
+    ) {
+    color: var(--subtext);
+  }
+  :root[data-theme='dark']
+    :is(
+      header .bar nav > button:hover,
+      #moreTools summary:hover,
+      #moreTools[open] summary,
+      #moreTools .toolMenu button:hover,
+      .mockPicker button:hover,
+      .drillSteps button:hover:enabled
+    ) {
+    background: var(--hover);
+  }
+  :root[data-theme='dark'] #coach #timeControl,
+  :root[data-theme='dark']
+    :is(
+      header .bar nav > button[aria-current],
+      #moreTools:has([aria-current]) summary,
+      .mockClock button,
+      .miniAction,
+      .mockHelp > button,
+      .mockReport,
+      .switch button[aria-pressed='true'],
+      .mockPicker button[aria-pressed='true'],
+      .actions button:first-child,
+      .actions [aria-expanded='true'],
+      #tutorSelector,
+      .ivDemo button,
+      #steps [aria-current],
+      #topicList button[aria-current],
+      #lessonList [aria-current],
+      .cramSecondary,
+      .hintMethods button,
+      .methodHead span,
+      #walkStep .stepIndex,
+      .cramTopics li > span
+    ) {
+    color: var(--blue);
+    background: var(--light);
+  }
+  :root[data-theme='dark']
+    :is(
+      #coach #timeControl,
+      .mockClock button,
+      #tutorOpen,
+      .miniAction,
+      .actions button:first-child,
+      .mockReport,
+      #toggleWalk,
+      #transfer button,
+      #numbersForm button,
+      .reportActions button,
+      .cramActions button,
+      .reportLink,
+      #arrayReport,
+      #mobileReport,
+      .paper button,
+      .sheet button
+    ):hover:enabled {
+    background: #414f6c;
+  }
+  :root[data-theme='dark']
+    :is(#coach #reviewBtn, #mobileReport, .solutionPane .mockNext:not(.ready), .mockReport.mockNext) {
+    color: var(--blue);
+    background: transparent;
+  }
+  :root[data-theme='dark'] :is(#tutorOpen, #tutorSuggestions button) {
+    color: var(--blue);
+    border-color: var(--edge);
+    background: var(--raised);
+  }
+  :root[data-theme='dark']
+    :is(
+      input:not([type='checkbox']),
+      select,
+      #jump,
+      #choose,
+      .drillSelect select,
+      #topicSelect,
+      #topicSearch,
+      #numbers,
+      .ivDemo input,
+      .ivDemo select
+    ) {
+    background-color: var(--panel);
+    color: var(--ink);
+    border-color: var(--edge);
+    caret-color: var(--blue);
+  }
+  :root[data-theme='dark'] :is(select, input):hover {
+    border-color: var(--accent-edge);
+  }
+  :root[data-theme='dark'] input::placeholder,
+  :root[data-theme='dark'] #tutorInput::placeholder {
+    color: var(--quiet);
+    opacity: 1;
+  }
+  :root[data-theme='dark']
+    :is(
+      #predict,
+      .brief,
+      #feedback,
+      #help,
+      .paper,
+      .sheet,
+      .cram,
+      .cramBox,
+      .drillResult,
+      .mockHelp,
+      .mockFeedback:not(:empty),
+      .mockFollow,
+      .mockParts button,
+      .drillSteps button,
+      .sharePanel,
+      .reviewActivity,
+      .roundReview,
+      .scores div,
+      .resultsList,
+      #compare,
+      .lessonNotes,
+      .conceptVisual,
+      #cramResult .conceptVisual,
+      .featurePreview,
+      .sample,
+      .ivDemo,
+      .ivDemo .ivdResults,
+      .ivDemo .ivdMenu
+    ) {
+    background: var(--panel);
+    border-color: var(--line);
+    box-shadow: none;
+  }
+  :root[data-theme='dark'] :is(#predict, .brief, .paper, .sheet, .cramBox) {
+    border-color: #383e4c;
+    box-shadow: var(--elevation);
+  }
+  :root[data-theme='dark']
+    :is(
+      .switch,
+      .mockPicker,
+      #choices button,
+      #cramChoices button,
+      #compareOptions button,
+      .noteTabs button,
+      .tile b,
+      .miniValue,
+      .ivDemo .ivdOutput pre,
+      .brief .sample > div:first-child,
+      .studyNotes .lessonNotes,
+      .mark
+    ) {
+    background: var(--raised);
+    border-color: var(--edge);
+  }
+  :root[data-theme='dark']
+    :is(#choices button, #cramChoices button, .drillSteps button, .mockParts button) {
+    border-color: #465065;
+  }
+  :root[data-theme='dark']
+    :is(
+      #roundHead .switch button[aria-pressed='true'],
+      #interview .mockPicker button[aria-pressed='true']
+    ) {
+    background: #41506b;
+    color: #d3dff6;
+    box-shadow: 0 1px 4px #0003;
+  }
+  :root[data-theme='dark'] :is(.switch button span, #choices kbd, #cramChoices button span) {
+    color: var(--subtext);
+    background: var(--line);
+  }
+  :root[data-theme='dark']
+    :is(
+      #choices button:hover:enabled,
+      #cramChoices button:hover:enabled,
+      #interview .mockParts button[aria-current],
+      #compareOptions button[aria-pressed='true']
+    ) {
+    color: var(--ink);
+    background: var(--light);
+    border-color: var(--accent-edge);
+    box-shadow: none;
+  }
+  :root[data-theme='dark']
+    :is(#roundHead .switch button[aria-pressed='true'] span, #choices button:hover:enabled kbd) {
+    background: #495e83;
+    color: var(--on-action);
+  }
+  :root[data-theme='dark'] :is(#progress i, #guidedProgress span, .cramTrack span) {
+    background: var(--line);
+  }
+  :root[data-theme='dark'] :is(#guidedProgress .partial) {
+    background: linear-gradient(to right, var(--blue) 50%, var(--line) 50%);
+  }
+  :root[data-theme='dark'] :is(#guidedProgress .active, .cramTrack .current) {
+    background: var(--blue);
+  }
+  :root[data-theme='dark'] :is(#progress i.done, #guidedProgress .done, .cramTrack .complete) {
+    background: var(--green);
+  }
+
+  /* Let the question lead. Give the explanation room without widening the code. */
+  :root[data-theme='dark'] :is(#predict h1, #title, #interview h1, .brief h2, .brief h3) {
+    font-weight: 630;
+    letter-spacing: -0.022em;
+    line-height: 1.29;
+    text-wrap: pretty;
+  }
+  :root[data-theme='dark']
+    :is(
+      #predictionUse,
+      #codeUse,
+      #prompt,
+      #readCode,
+      .methodReminder,
+      .mockRules,
+      .mockIntro,
+      .tutorMsg,
+      #response p,
+      #help p,
+      #feedback p,
+      .noteMeaning,
+      .callbackText,
+      .hintRead,
+      .sheet p,
+      .paper p,
+      .cvWhy,
+      .cramAnswer p
+    ) {
+    line-height: 1.63;
+    text-wrap: pretty;
+  }
+  :root[data-theme='dark']
+    :is(#predictionUse, #response p, .noteMeaning, .callbackText, .sheet p, .paper p, .cramAnswer p) {
+    max-width: 64ch;
+  }
+  :root[data-theme='dark'] :is(#predict #predictionUse, #coding #codeUse, #drills .mockIntro) {
+    line-height: 1.6;
+    font-size: 1.0625rem;
+  }
+  :root[data-theme='dark'] :is(#prompt li, .mockRules li) {
+    margin-block: 0.4em;
+  }
+  :root[data-theme='dark'] #prompt strong {
+    font-weight: 610;
+  }
+  :root[data-theme='dark'] :is(#guidedCount, .pickLabel span, #coach #timeLabel, .drillLine strong) {
+    color: var(--quiet);
+  }
+  :root[data-theme='dark'] :is(#coach #timeLeft, .mockClock span) {
+    font-variant-numeric: tabular-nums;
+    color: var(--subtext);
+  }
+  :root[data-theme='dark'] :is(.pickLabel strong, #readCode strong) {
+    font-weight: 600;
+  }
+  :root[data-theme='dark'] :is(.pickLabel span, .liveStatus) {
+    font-size: 0.84rem;
+  }
+  :root[data-theme='dark'] .tutorMsg {
+    font-size: 1rem;
+  }
+  :root[data-theme='dark'] .tutorMsg :is(pre, code) {
+    font-size: 0.92rem;
+  }
+  :root[data-theme='dark'] :is(.docComment, .hintExample, .methodSyntax, .uiExample, .exampleCode) {
+    line-height: 1.64;
+  }
+
+  /* Reading, reference, diagrams and live examples. */
+  :root[data-theme='dark'] :is(#coding #codeUse, #predict #predictionUse) {
+    color: var(--subtext);
+  }
+  :root[data-theme='dark'] :is(.paper .useCase, .noteDetail .useCase) {
+    background: var(--light);
+  }
+  :root[data-theme='dark']
+    :is(
+      .prompt,
+      .useCase,
+      .mockIntro,
+      .methodReminder,
+      .drillResult p,
+      .drillItem strong,
+      .sharePanel p,
+      .reviewGoals p,
+      .ivDemo,
+      .ivDemo .ivdMenu button,
+      .ivDemo [role='option'],
+      #compareOptions span,
+      #compareOptions code,
+      #traceArea blockquote,
+      .miniValue,
+      .tile b,
+      .hintRead,
+      .conceptVisual,
+      .conceptVisual .cvWhy,
+      .cramSub,
+      .cramReason
+    ) {
+    color: var(--subtext);
+  }
+  :root[data-theme='dark']
+    :is(
+      .docLegend,
+      .group,
+      .reportMeta,
+      .miniCaption,
+      .drillLine strong,
+      .drillSelect,
+      .mockParts span,
+      .hintMethods strong,
+      .mark,
+      .ivDemo .ivdTop span,
+      .ivDemo .ivdStatus,
+      .ivDemo [role='option'][aria-disabled='true'],
+      .cramNote:not(:empty),
+      .cramTopics small,
+      .privacyLine,
+      #tutorKeys,
+      #tutorStatus,
+      #tutorTiming
+    ) {
+    color: var(--quiet);
+  }
+  :root[data-theme='dark'] #coding .featurePreview > summary,
+  :root[data-theme='dark']
+    :is(
+      .studyNotes > summary,
+      .brief summary,
+      .mockFollow summary,
+      #reminder summary,
+      #drills .brief .readMore > summary,
+      #recipes summary,
+      .solutionPane summary,
+      .callShape,
+      #compareOptions strong,
+      .drillItem button,
+      .cramKicker,
+      .cramHint,
+      .scores strong,
+      .tutorMsg.mine small,
+      #prompt code,
+      .tutorMsg code
+    ) {
+    color: var(--blue);
+  }
+  :root[data-theme='dark'] :is(#prompt li, .mockRules li)::marker {
+    color: var(--blue);
+  }
+  :root[data-theme='dark']
+    :is(.reportDetails, .cramTopics, .cramTopics li, .cramRetry, .noteDetail, #eachCall th, #eachCall td) {
+    border-color: var(--line);
+  }
+  :root[data-theme='dark'] .lessonNotes {
+    border-inline-start-color: var(--accent-edge);
+  }
+  :root[data-theme='dark'] pre {
+    color: var(--ink);
+  }
+  :root[data-theme='dark'] code,
+  :root[data-theme='dark']
+    :is(
+      #reportPreview,
+      .exampleCode,
+      #topicMore .exampleCode,
+      .cram pre,
+      #reminder pre,
+      #help pre,
+      #feedback pre,
+      .sheet pre,
+      .paper pre,
+      .mockHelp > pre,
+      .mockFeedback pre,
+      .mockFollow pre,
+      #walkStep .walkValue,
+      .hintDocs .hintExample,
+      #eachCall th,
+      #miniApp
+    ) {
+    background: var(--code);
+    color: var(--subtext);
+    border-color: var(--line);
+  }
+  :root[data-theme='dark'] :is(#choices, #cramChoices, #compareOptions) button code {
+    background: transparent;
+    color: inherit;
+    font-size: 1rem;
+  }
+  :root[data-theme='dark'] :is(#traceArea blockquote, .miniValue.featured, .tutorMsg.mine) {
+    background: var(--light);
+    color: #c7d4ed;
+  }
+  :root[data-theme='dark'] .miniValue.featured {
+    box-shadow: inset 0 0 0 1px var(--accent-edge);
+  }
+  :root[data-theme='dark'] #compareOptions button:hover {
+    border-color: var(--accent-edge);
+  }
+  :root[data-theme='dark'] #practice .conceptVisual figcaption code,
+  :root[data-theme='dark']
+    :is(#reference, #cram, #drills, #interview, #trace)
+    .conceptVisual
+    figcaption
+    code {
+    color: var(--ink);
+    background: none;
+  }
+  :root[data-theme='dark'] .conceptVisual li {
+    --tone: var(--blue);
+    --fill: var(--light);
+    --line: #526887;
+  }
+  :root[data-theme='dark'] .conceptVisual li:nth-child(2) {
+    --tone: var(--amber);
+    --fill: var(--warning);
+    --line: #79664e;
+  }
+  :root[data-theme='dark'] .conceptVisual li:last-child {
+    --tone: var(--green);
+    --fill: var(--mint);
+    --line: var(--good-edge);
+  }
+  :root[data-theme='dark'] .conceptVisual .cvDrop {
+    color: var(--quiet);
+    background: var(--raised);
+    border-color: var(--edge);
+  }
+  :root[data-theme='dark'] .ivDemo .ivdMenu button {
+    background: transparent;
+  }
+  :root[data-theme='dark'] .ivDemo :is(.ivdMenu button, [role='option']):hover {
+    background: var(--hover);
+  }
+  :root[data-theme='dark'] .ivDemo mark {
+    color: #ead1a1;
+    background: #554837;
+  }
+
+  /* Keep code panels distinct from prose and reduce glare around the editor. */
+  :root[data-theme='dark']
+    :is(
+      .editor,
+      .prediction,
+      .cramSource,
+      #topicBody .uiExample,
+      .noteDetail .uiExample,
+      .docComment,
+      .methodSyntax,
+      #help .hintDocs .docComment,
+      #help .hintCall,
+      .hintDocs .hintCall,
+      .tutorMsg pre
+    ) {
+    background: var(--code);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  :root[data-theme='dark'] :is(.methodSyntax, #help .hintCall, .hintDocs .hintCall) {
+    color: var(--green);
+  }
+  :root[data-theme='dark'] #readCode {
+    background: #303a45;
+    color: var(--subtext);
+    border-color: var(--line);
+  }
+  :root[data-theme='dark'] #readCode strong {
+    color: var(--green);
+  }
+  :root[data-theme='dark'] :is(#snippet, .head, .tail, .livePair .liveValue) {
+    color: var(--ink);
+  }
+  :root[data-theme='dark'] #snippet .line::before {
+    color: #919db3;
+  }
+  :root[data-theme='dark'] :is(.kw, .head span) {
+    color: var(--syntax);
+  }
+  :root[data-theme='dark'] :is(.number, .head b) {
+    color: var(--amber);
+  }
+  :root[data-theme='dark'] .str {
+    color: var(--green);
+  }
+  :root[data-theme='dark'] .call {
+    color: var(--blue);
+  }
+  :root[data-theme='dark'] .solutionPane .editor {
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      var(--elevation);
+  }
+  :root[data-theme='dark'] .editor :is(.tool, .runrow, .livePair > div, .liveLog) {
+    border-color: var(--line);
+  }
+  :root[data-theme='dark']
+    .editor
+    :is(.file, .tool > span:first-child, .tool button, .shortcut, .liveTop strong, #guide, .runrow > span) {
+    color: var(--subtext);
+  }
+  :root[data-theme='dark'] .editor :is(.liveStatus, .livePair > div > span) {
+    color: var(--quiet);
+  }
+  :root[data-theme='dark'] .editor textarea {
+    background: #2b3342;
+    color: #d1dbdf;
+    border-left-color: var(--edge);
+    caret-color: var(--green);
+  }
+  :root[data-theme='dark'] .editor textarea:focus {
+    background: #2d3746;
+    border-left-color: var(--green);
+  }
+  :root[data-theme='dark'] .editor textarea::placeholder {
+    color: var(--quiet);
+  }
+  :root[data-theme='dark'] .livePreview {
+    background: #272f3b;
+    color: var(--ink);
+    border-color: var(--line);
+  }
+  :root[data-theme='dark'] .livePreview button {
+    background: var(--raised);
+    color: var(--blue);
+    border-color: var(--edge);
+  }
+  :root[data-theme='dark'] .livePreview button:hover:enabled {
+    background: var(--hover);
+    color: var(--ink);
+  }
+  :root[data-theme='dark'] .livePreview:not([data-state='paused']) .liveTop strong::before {
+    background: var(--green);
+  }
+  :root[data-theme='dark']
+    .livePreview:is(
+      [data-state='different'],
+      [data-state='issue'],
+      [data-state='syntax'],
+      [data-state='timeout']
+    )
+    .liveStatus {
+    color: var(--amber);
+  }
+  :root[data-theme='dark'] .livePreview[data-state='match'] .liveStatus {
+    color: var(--green);
+  }
+  :root[data-theme='dark'] :is(.livePair pre.liveExpected, .liveMessage) {
+    color: var(--subtext);
+  }
+  :root[data-theme='dark'] :is(.liveLog, .livePreview[data-state='match'] .liveValue) {
+    color: var(--green);
+  }
+  :root[data-theme='dark'] :is(#run, .mockRun, .advance) {
+    background: #355d58;
+    color: #c3e6d9;
+    box-shadow: inset 0 0 0 1px #517970;
+  }
+  :root[data-theme='dark'] :is(#run, .mockRun, .advance):hover:enabled {
+    background: #3e6962;
+  }
+  :root[data-theme='dark'] .drillSteps button[aria-current] {
+    outline-color: var(--blue);
+  }
+  :root[data-theme='dark'] .drillSteps button:focus-visible {
+    box-shadow: 0 0 0 4px #739ee050;
+  }
+
+  /* A background plus a symbol or label distinguishes each feedback state. */
+  :root[data-theme='dark'] :is(#response.correct, #feedback.good, .exampleResult) {
+    border-inline-start-color: var(--good-edge);
+  }
+  :root[data-theme='dark'] :is(#response:not(:empty), #cramChoices button:disabled) {
+    background: var(--panel);
+    color: var(--subtext);
+  }
+  :root[data-theme='dark']
+    :is(
+      .sample > div + div,
+      .sample > div + div pre,
+      .exampleResult,
+      #walkStep .final,
+      #choices button.right,
+      #cramChoices button.right,
+      #feedback.good,
+      .mockFeedback.solved,
+      .drillSteps button[data-state='passed'],
+      .tile b.on,
+      .changed .miniValue,
+      .ivDemo .ivdTile,
+      .ivDemo .ivdMenu button[aria-current='true'],
+      .ivDemo [aria-selected='true']
+    ) {
+    color: var(--green);
+    background: var(--mint);
+    border-color: var(--good-edge);
+  }
+  :root[data-theme='dark'] :is(.changed .featured, .tile b.on) {
+    box-shadow: inset 0 0 0 1px var(--good-edge);
+  }
+  :root[data-theme='dark'] :is(#choices button.wrong, #cramChoices button.wrong) {
+    color: var(--coral);
+    background: var(--error);
+    border-color: var(--bad-edge);
+  }
+  :root[data-theme='dark'] :is(#feedback.bad, .mockFeedback.retry, #response.correction) {
+    border-left-color: var(--bad-edge);
+  }
+  :root[data-theme='dark']
+    :is(#choices .right kbd, #choices .wrong kbd, #cramChoices .right span, #cramChoices .wrong span) {
+    color: inherit;
+    background: #ffffff0f;
+  }
+  :root[data-theme='dark']
+    :is(
+      #compareOptions output,
+      #eachCall td:last-child,
+      .shareNotice,
+      .changed .miniCaption,
+      #feedback .testWant,
+      .cramRight strong
+    ) {
+    color: var(--green);
+  }
+  :root[data-theme='dark']
+    :is(#response.correction h3, #numbersError, #feedback .testGot, .cramMiss strong) {
+    color: var(--coral);
+  }
+  :root[data-theme='dark']
+    :is(.drillSteps button[data-state='review'], .cramPaused, #timeNote, #logWarning) {
+    color: var(--amber);
+    background: var(--warning);
+    border-color: #7d684a;
+  }
+  :root[data-theme='dark'] .sharePanel .oldData {
+    color: var(--amber);
+  }
+
+  /* Tutor and primary controls. */
+  :root[data-theme='dark'] .tutorContext {
+    background: var(--raised);
+    color: var(--blue);
+    border-color: var(--line);
+  }
+  :root[data-theme='dark'] #tutorSuggestions button:hover {
+    background: var(--hover);
+  }
+  :root[data-theme='dark'] #tutorForm {
+    background: var(--code);
+    border-color: var(--edge);
+  }
+  :root[data-theme='dark'] #tutorForm:focus-within {
+    box-shadow: 0 0 0 3px var(--light);
+    border-color: var(--blue);
+  }
+  :root[data-theme='dark'] #tutorInput {
+    color: var(--ink);
+    background: transparent;
+    caret-color: var(--blue);
+  }
+  :root[data-theme='dark'] :is(#downloadJson, #reportPreview) {
+    border-color: var(--line);
+  }
+  :root[data-theme='dark'] #downloadJson {
+    background: var(--light);
+  }
+  :root[data-theme='dark']
+    :is(
+      .primary,
+      .goCode,
+      .ready,
+      #drills .solutionPane .actions button.ready,
+      .drillLink,
+      .cramMain,
+      .cramActions button:first-child,
+      #walkNext,
+      #downloadReport,
+      #tutorSend,
+      .hintMethods button[aria-pressed='true'],
+      .noteTabs button[aria-pressed='true'],
+      .ivDemo button[aria-pressed='true'],
+      .drillSteps button[aria-current][data-state='new']
+    ) {
+    background: var(--action);
+    color: var(--on-action);
+  }
+  :root[data-theme='dark']
+    :is(
+      .goCode,
+      .ready,
+      #drills .solutionPane .actions button.ready,
+      .drillLink,
+      .cramMain,
+      .cramActions button:first-child,
+      #walkNext,
+      #downloadReport,
+      #tutorSend,
+      .hintMethods button,
+      .noteTabs button[aria-pressed='true']
+    ):hover:enabled {
+    background: #50658d;
+    color: var(--on-action);
+  }
+}
+
+/* Ease changes in place. Typing, live results, timers and focus stay immediate. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root {
+    --settle: cubic-bezier(0.22, 0.64, 0.35, 1);
+    --blend: 240ms;
+  }
+  :where(
+    html,
+    body,
+    header,
+    .brand,
+    .brand b,
+    .jsIcon,
+    .toolMenu,
+    #coach,
+    .switch,
+    .mockPicker,
+    #predict,
+    .brief,
+    .sample > div,
+    .editor,
+    .editor .tool,
+    .editor .runrow,
+    .livePreview,
+    #readCode,
+    #response,
+    #help,
+    #feedback,
+    .mockHelp,
+    .mockFeedback,
+    .lessonNotes,
+    .conceptVisual,
+    .paper,
+    .sheet,
+    .cramBox,
+    .cram,
+    .sharePanel,
+    .reviewActivity,
+    .roundReview,
+    #tutorPanel,
+    .tutorContext,
+    .tutorMsg,
+    #tutorForm,
+    pre,
+    code,
+    button,
+    summary,
+    select,
+    input,
+    textarea,
+    kbd,
+    .switch button span,
+    #guidedProgress span,
+    .cramTrack span,
+    #progress i
+  ) {
+    transition-property: background-color, border-color, color, box-shadow;
+    transition-duration: var(--blend);
+    transition-timing-function: var(--settle);
+  }
+  :where(button, summary, select, input, textarea, kbd, .switch button span) {
+    --blend: 165ms;
+  }
+  #moreTools svg {
+    transition: transform 180ms var(--settle);
+  }
+  @keyframes settle-in {
+    from {
+      opacity: 0.76;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  :where(
+    #predict,
+    #coding,
+    #review,
+    #modern,
+    #trace,
+    #reference,
+    .cramBox,
+    #drills .exerciseGrid,
+    #interview .exerciseGrid,
+    .drillResult,
+    #help,
+    .mockHelp,
+    #walkPanel,
+    #response:not(:empty),
+    #feedback:not(:empty),
+    .mockFeedback:not(:empty),
+    details[open] > *:not(summary),
+    #tutorPanel:not([hidden]) > *
+  ) {
+    animation: settle-in 190ms var(--settle);
+  }
+
+  /* Crossfade whole theme snapshots so text and its surface change together. */
+  @keyframes theme-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  ::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-new(root) {
+    animation: theme-in 280ms ease-in-out;
+    mix-blend-mode: normal;
+  }
+  :root:active-view-transition,
+  :root:active-view-transition * {
+    transition: none;
+  }
+}

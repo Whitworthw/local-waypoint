@@ -1,0 +1,126 @@
+.conceptVisual {
+  container: concept / inline-size;
+  margin: 12px 0;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #d6e0ef;
+  color: #18334f;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.conceptVisual figcaption code {
+  display: block;
+  padding: 0;
+  background: none;
+  color: #193860;
+  white-space: pre-wrap;
+  font: 550 13.5px/1.45 var(--mono);
+}
+.conceptVisual ol {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0;
+  margin: 10px 0;
+  gap: 24px;
+}
+.conceptVisual li {
+  --fill: #eaf0ff;
+  --tone: #244693;
+  --line: #d6e2ff;
+  display: grid;
+  gap: 5px;
+  position: relative;
+  min-width: 0;
+  grid-template-rows: auto 1fr;
+  align-items: center;
+  justify-items: center;
+}
+.conceptVisual li:nth-child(2) {
+  --fill: #fff4cd;
+  --tone: #744b05;
+  --line: #f5e4a8;
+}
+.conceptVisual li:last-child {
+  --fill: #def7ee;
+  --tone: #075c47;
+  --line: #c0eadb;
+}
+.conceptVisual li + li::before {
+  content: '';
+  position: absolute;
+  left: -20px;
+  bottom: 8px;
+  width: 16px;
+  height: 12px;
+  background: #6983a3;
+  clip-path: polygon(0 42%, 74% 42%, 49% 9%, 60% 0, 100% 50%, 60% 100%, 49% 91%, 74% 58%, 0 58%);
+}
+.conceptVisual .cvLabel {
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--tone);
+  text-align: center;
+}
+.conceptVisual .cvTokens {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+}
+.conceptVisual .cvTokens > span {
+  display: block;
+  min-width: min(25px, 100%);
+  padding: 4px 4px;
+  text-align: center;
+  color: var(--tone);
+  background: var(--fill);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: 600 13px/18px var(--mono);
+  white-space: pre-wrap;
+}
+.conceptVisual .cvTokens .cvFocus {
+  border-color: currentColor;
+  box-shadow: inset 0 -2px currentColor;
+}
+.conceptVisual .cvTokens .cvDrop {
+  border: 1px dashed #acb7c5;
+  background: #f4f6fa;
+  color: #526075;
+  text-decoration: line-through;
+}
+.conceptVisual .cvWhy {
+  color: #324961;
+  font-size: 1rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+@container concept (max-width:405px) {
+  .conceptVisual ol {
+    grid-template-columns: 1fr;
+    gap: 7px;
+    margin: 12px 0;
+  }
+  .conceptVisual li {
+    grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 6px;
+    justify-items: start;
+  }
+  .conceptVisual li + li::before {
+    display: none;
+  }
+  .conceptVisual .cvTokens {
+    justify-content: start;
+  }
+  .conceptVisual .cvLabel {
+    text-align: left;
+  }
+}

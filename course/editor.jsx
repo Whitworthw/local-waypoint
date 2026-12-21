@@ -1,0 +1,130 @@
+import { useRef, useEffect, useMemo } from 'react'
+import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from '@codemirror/view'
+import { EditorState } from '@codemirror/state'
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { javascript, javascriptLanguage, jsxLanguage } from '@codemirror/lang-javascript'
+import { cssLanguage } from '@codemirror/lang-css'
+import { html, htmlLanguage } from '@codemirror/lang-html'
+import { oneDark, oneDarkHighlightStyle } from '@codemirror/theme-one-dark'
+import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
+import { bracketMatching, syntaxHighlighting, defaultHighlightStyle } from '@codemirror/language'
+import { highlightTree } from '@lezer/highlight'
+import { zipSync, strToU8 } from 'fflate'
+import { download } from './progress'
+export function Editor({ value, mode, onChange, submit, theme }) {
+  const ref = useRef(),
+    view = useRef(),
+    cb = useRef()
+  cb.current = { onChange, submit }
+  useEffect(() => {
+    const instance = new EditorView({
+      parent: ref.current,
+      doc: value,
+      extensions: [
+        ...(theme === 'dark' ? [oneDark] : [syntaxHighlighting(defaultHighlightStyle)]),
+        lineNumbers(),
+        drawSelection(),
+        history(),
+        bracketMatching(),
+        closeBrackets(),
+        highlightActiveLine(),
+        EditorView.lineWrapping,
+        EditorState.tabSize.of(2),
+        mode === 'html' ? html() : javascript({ jsx: mode === 'react' }),
+        EditorView.contentAttributes.of({
+          'aria-label': 'Your code',
+          spellcheck: 'false',
+          autocapitalize: 'off',
+          autocorrect: 'off',
+        }),
+        keymap.of([
+          {
+            key: 'Mod-Enter',
+            run: () => {
+              cb.current.submit()
+              return true
+            },
+          },
+          ...closeBracketsKeymap,
+          ...defaultKeymap,
+          ...historyKeymap,
+          indentWithTab,
+        ]),
+        EditorView.updateListener.of((u) => {
+          if (u.docChanged) cb.current.onChange(u.state.doc.toString())
+        }),
+      ],
+    })
+    view.current = instance
+    return () => instance.destroy()
+  }, [mode, theme])
+  useEffect(() => {
+    const v = view.current
+    if (value !== v.state.doc.toString())
+      v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: value } })
+  }, [value])
+  return <div className="editor" ref={ref} />
+}
+export function Code({ content, mode }) {
+  const code = useMemo(() => {
+    if (mode === 'board' || (mode === 'choice' && !/[=;{}]|\b(function|const|let)\b/.test(content)))
+      return content
+    const language =
+      mode === 'html'
+        ? /<[a-z][^>]*>/i.test(content)
+          ? htmlLanguage
+          : /(?:display|grid[-\w]*|gap|flex|padding)\s*:/.test(content)
+            ? cssLanguage
+            : javascriptLanguage
+        : mode === 'react'
+          ? jsxLanguage
+          : javascriptLanguage
+    const parts = []
+    let pos = 0
+    highlightTree(language.parser.parse(content), oneDarkHighlightStyle, (a, b, cl) => {
+      if (a > pos) parts.push(content.slice(pos, a))
+      parts.push(
+        <span key={a} className={cl}>
+          {content.slice(a, b)}
+        </span>,
+      )
+      pos = b
+    })
+    parts.push(content.slice(pos))
+    return parts
+  }, [content, mode])
+  return <pre className="snippet">{code}</pre>
+}
+export function project(source) {
+  const setup = `import React, { useState, useRef, useEffect, useMemo, useId, useCallback, useReducer } from 'react'\n\n`
+  const files = {
+    'index.html':
+      '<!doctype html>\n<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My project board</title></head><body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body></html>',
+    'src/App.jsx': setup + source + '\n\nexport default App\n',
+    'src/main.jsx':
+      "import React from 'react'\nimport { createRoot } from 'react-dom/client'\nimport App from './App.jsx'\nimport './style.css'\ncreateRoot(document.getElementById('root')).render(<App />)\n",
+    'src/style.css':
+      '* { box-sizing: border-box }\nbody { margin:16px; color:#222536; background:#f7f8fb; font:15px/1.45 system-ui }\nbutton, input, select { font: inherit; padding:5px 10px; margin:3px; border:1px solid #9d9fb5; border-radius:5px }\nbutton { cursor:pointer }',
+    'package.json': JSON.stringify(
+      {
+        name: 'waypoint-project',
+        version: '1.0.0',
+        private: true,
+        type: 'module',
+        scripts: { dev: 'vite', build: 'vite build', preview: 'vite preview' },
+        dependencies: { react: '^19.3.1', 'react-dom': '^19.3.1' },
+        devDependencies: { vite: '^8.0.0' },
+      },
+      null,
+      2,
+    ),
+    '.gitignore': 'node_modules\ndist\n.env*\n.vercel\n',
+    'README.md':
+      '# My React app\n\nOpen Terminal in the unzipped folder with a current Node LTS installed. Run `npm install`, then `npm run dev`. Open the printed address. Edit src/App.jsx. Press Control+C to stop.\n\nRun `npm run build` and `npm run preview` to check the production build. In Vercel select Vite with output directory `dist`. Use sample data only. Check project access before publishing.\n',
+  }
+  download(
+    'waypoint-project.zip',
+    zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)]))),
+    'application/zip',
+  )
+}

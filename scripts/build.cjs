@@ -1,0 +1,67 @@
+'use strict'
+const fs = require('node:fs')
+const path = require('node:path')
+const { buildSync } = require('esbuild')
+const practice = require('./practice.cjs')
+const { version } = require('../package.json')
+const name = 'Local Waypoint'
+const root = path.join(__dirname, '..')
+const read = (file) => fs.readFileSync(path.join(root, file))
+
+function bundle(entry, define = {}) {
+  return buildSync({
+    absWorkingDir: root,
+    entryPoints: [entry],
+    bundle: true,
+    minify: true,
+    write: false,
+    jsx: 'automatic',
+    target: 'es2022',
+    define: { 'process.env.NODE_ENV': '"production"', ...define },
+  }).outputFiles[0].text
+}
+
+function build({ ai = false } = {}) {
+  function page(html) {
+    const text = html.replaceAll('WP_NAME', name).replaceAll('WP_VERSION', version)
+    return ai
+      ? text
+          .replace('<html lang="en"', '<html lang="en" data-gateway')
+          .replace("connect-src 'none'", "connect-src 'self'")
+          .replace(
+            'Answers and test runs stay in this browser.',
+            'Progress saves here. The tutor shares lesson context when you send.',
+          )
+          .replace(
+            'Drafts and test runs stay in this browser.',
+            'Drafts save here. The tutor shares lesson context when you send.',
+          )
+      : text.replace("connect-src 'self'", "connect-src 'none'")
+  }
+  return {
+    'index.html': page(read('course/home.html').toString()),
+    'practice.html': page(practice.page()),
+    'course.css': read('course/course.css'),
+    'app.js': bundle('course/app.jsx', {
+      APP_NAME: JSON.stringify(name),
+      APP_VERSION: JSON.stringify(version),
+      RUNTIME: JSON.stringify(bundle('course/runtime.jsx')),
+      DRILLS: JSON.stringify(practice.drills()),
+    }),
+    'sans.woff2': read('node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2'),
+    'mono.woff2': read(
+      'node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',
+    ),
+    'mark.svg': read('course/mark.svg'),
+    'range.svg': require('../course/range.cjs')(),
+  }
+}
+if (require.main === module) {
+  const files = build({ ai: false })
+  const dist = path.join(root, 'dist')
+  fs.mkdirSync(dist, { recursive: true })
+  for (const [file, data] of Object.entries(files)) fs.writeFileSync(path.join(dist, file), data)
+  fs.writeFileSync(path.join(dist, 'notices.txt'), require('./notices.cjs').notices())
+  console.log(name, version, 'built in dist/')
+}
+module.exports = { build, name, version }

@@ -1,0 +1,121 @@
+/* The drill lab shares the course identity and theme. */
+header .brand {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  font-weight: 700;
+}
+header .brand img {
+  width: 30px;
+}
+#labBack {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  margin: 14px auto 0;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+}
+#labBack:hover {
+  text-decoration: underline;
+}
+html[data-focus='on'] #labBack,
+body.focusMode #labBack {
+  display: none;
+}
+@media print {
+  #labBack {
+    display: none;
+  }
+}
+@font-face {
+  font-family: DM;
+  src: url(/sans.woff2) format('woff2');
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@media screen {
+  :root[data-theme='dark'] {
+    --paper: #12131b;
+    --panel: #1b1c27;
+    --raised: #252634;
+    --hover: #323347;
+    --line: #333546;
+    --edge: #55566b;
+    --ink: #ededf7;
+    --subtext: #cccddc;
+    --quiet: #aaadc0;
+    --blue: #bfaaff;
+    --light: #342c4c;
+    --action: #69569c;
+    --on-action: #fff;
+    --code: #171821;
+    --syntax: #cebbff;
+    --accent-edge: #9484bf;
+  }
+  html body,
+  html button,
+  html select {
+    font-family: DM, system-ui, sans-serif;
+  }
+  header .brand {
+    letter-spacing: -0.05em;
+    font-size: 20px;
+  }
+}
+
+header .brand span {
+  display: grid;
+  line-height: 1.1;
+  font-size: 17px;
+}
+header .brand small {
+  color: var(--quiet);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  font-size: 11px;
+  margin-top: 3px;
+}
+#tutorSetup {
+  line-height: 1.5;
+  padding: 6px 0;
+}
+@media (max-width: 720px) {
+  header .brand span {
+    font-size: 14px;
+  }
+}
+header .brand span {
+  white-space: nowrap;
+}
+@media (max-width: 460px) {
+  header .brand {
+    gap: 5px;
+  }
+  header .brand img {
+    width: 24px;
+  }
+  header .headerActions {
+    margin-left: auto;
+  }
+  #focusToggle span,
+  #focusToggle kbd {
+    display: none;
+  }
+  #focusToggle {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 360px) {
+  #tutorOpen svg {
+    display: none;
+  }
+  header .brand img {
+    display: none;
+  }
+}

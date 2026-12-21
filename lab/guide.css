@@ -1,0 +1,584 @@
+/* Compact help shared by the guided and array exercises */
+.lessonNotes {
+  margin: 14px 0 10px;
+  background: #fff;
+  border: 1px solid #d3deec;
+  border-radius: 12px;
+  padding: 11px 15px 13px;
+}
+.noteBar,
+.noteTabs,
+.refTop,
+.methodHead,
+.sourceLinks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.noteBar,
+.refTop {
+  justify-content: space-between;
+}
+.noteTabs {
+  gap: 6px;
+}
+.noteTabs button,
+.noteToggle,
+.openReference,
+#returnToExercise {
+  color: var(--blue);
+  font-size: 13px;
+  padding: 5px 9px;
+}
+.noteTabs button {
+  font: 600 13px var(--mono);
+  background: #f2f5f9;
+  color: #445877;
+}
+.noteTabs button[aria-pressed='true'] {
+  background: #e5ecff;
+  color: #1e42b5;
+}
+.noteToggle {
+  padding-inline: 4px;
+  font-size: 12px;
+}
+.noteToggle[aria-expanded='true'] {
+  color: #34465e;
+}
+.noteMeaning,
+.callbackText,
+.watchFor {
+  font-size: 15px;
+  color: #2f425b;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.noteMeaning {
+  margin: 7px 0 4px;
+}
+.callShape {
+  color: #175e4d;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.noteDetail {
+  margin-top: 12px;
+  border-top: 1px solid #dfe4ee;
+  padding-top: 12px;
+}
+.docBlock {
+  margin-top: 16px;
+}
+.docBlock h3 {
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.docComment,
+.methodSyntax {
+  margin: 9px 0;
+  background: #13273d;
+  color: #eaf1ff;
+  padding: 15px 17px;
+  border-radius: 10px;
+  font: 14px/1.6 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.docComment .tag {
+  color: #9aefca;
+}
+.docLegend {
+  font-size: 13px;
+  color: #4c5e74;
+  max-width: 84ch;
+}
+.topicExample {
+  margin: 18px 0 9px;
+  overflow-wrap: anywhere;
+}
+.topicExample pre {
+  margin: 6px 0 13px;
+  padding: 12px 15px;
+  border-radius: 9px;
+}
+.exampleCode {
+  background: #edf2fa;
+}
+.exampleResult {
+  color: #075941;
+  background: #e1f8ef;
+}
+#reminder {
+  padding-top: 0;
+}
+#predict .prediction {
+  margin-top: 16px;
+  margin-bottom: 18px;
+}
+#reference {
+  align-items: flex-start;
+  padding-bottom: 40px;
+}
+#topicIndex {
+  display: block;
+  position: sticky;
+  top: 14px;
+  padding-top: 1px;
+}
+#topicIndex label[for='topicSearch'] {
+  display: block;
+  font-weight: 650;
+  font-size: 15px;
+  margin-bottom: 10px;
+}
+#topicSearch,
+#topicSelect,
+#numbers {
+  border: 1px solid #bfcbda;
+  background: white;
+  width: 100%;
+  min-width: 0;
+}
+#topicSearch {
+  display: block;
+}
+#topicList {
+  position: relative;
+  overflow-y: auto;
+  margin-top: 12px;
+  max-height: calc(100vh - 215px);
+  min-height: 240px;
+  padding: 0 9px 2px 3px;
+  scrollbar-width: thin;
+}
+#topicList button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: #28405d;
+  padding: 7px 10px;
+  font: 14px/1.3 var(--mono);
+  overflow-wrap: anywhere;
+}
+#topicList button[aria-current] {
+  background: #e2eaff;
+  color: #1839a7;
+  font-weight: 650;
+}
+#topicList .group {
+  margin: 15px 0 4px 9px;
+}
+#topicList .group:first-child {
+  margin-top: 4px;
+}
+#topicSelect {
+  display: none;
+}
+#noTopics {
+  font-size: 14px;
+  margin-top: 8px;
+}
+#topicList:empty {
+  display: none;
+}
+#reference .work {
+  overflow-wrap: anywhere;
+}
+.refTop .meta {
+  color: var(--blue);
+}
+#returnToExercise {
+  padding-right: 2px;
+}
+.methodHead {
+  gap: 14px;
+  margin: 5px 0 8px;
+}
+.methodHead h1 {
+  margin: 0;
+}
+.methodHead span {
+  padding: 4px 8px;
+  background: #e6ecfa;
+  color: #284384;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.methodSyntax {
+  color: #a3f6d8;
+  margin: 14px 0;
+  font-size: 15px;
+}
+#compare {
+  container: prices / inline-size;
+  margin: 22px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  padding: 18px;
+}
+#compare h2 {
+  font-size: 21px;
+  letter-spacing: -0.5px;
+  margin: 0 0 5px;
+}
+#compare p,
+#eachCall p {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #475971;
+}
+#numbersForm {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+}
+#numbersForm label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+#numbers {
+  font-family: var(--mono);
+}
+#numbersForm button {
+  min-height: var(--field-height);
+  padding-inline: var(--field-inset);
+  color: var(--blue);
+  background: var(--light);
+  border-radius: 10px;
+}
+#numbersForm button:hover {
+  background: #dce7ff;
+}
+#numbersForm #resetNumbers {
+  background: none;
+}
+@container prices (max-width:420px) {
+  #numbersForm {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  #numbersForm label {
+    grid-column: 1/-1;
+  }
+}
+@container prices (max-width:300px) {
+  #numbersForm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #numbers {
+    grid-column: 1/-1;
+  }
+}
+#numbersError {
+  font-size: 14px;
+  color: #912a18;
+  margin-bottom: 10px;
+}
+#compareOptions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+#compareOptions button {
+  min-width: 0;
+  text-align: left;
+  padding: 12px;
+  background: #f7f9fc;
+  border: 1px solid #d8e0ed;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: flex-start;
+  gap: 6px 9px;
+}
+#compareOptions button[aria-pressed='true'] {
+  border-color: #4364cc;
+  background: #f0f4ff;
+  box-shadow: inset 0 0 0 1px #4364cc;
+}
+#compareOptions button:hover {
+  border-color: #4364cc;
+}
+#compareOptions strong {
+  font: 650 15px var(--mono);
+  color: #183eaf;
+}
+#compareOptions span {
+  color: #51647d;
+  font-size: 12px;
+  font-weight: 500;
+}
+#compareOptions code {
+  background: none;
+  padding: 0;
+  color: #3d4d64;
+  font: 12px/1.5 var(--mono);
+  width: 100%;
+  min-height: 36px;
+}
+#compareOptions output {
+  display: block;
+  width: 100%;
+  color: #075941;
+  font: 600 15px/1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
+#eachCall {
+  margin-top: 12px;
+}
+#eachCall table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  table-layout: fixed;
+  margin-top: 10px;
+}
+#eachCall th,
+#eachCall td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #e5eaf0;
+}
+#eachCall th {
+  font-size: 12px;
+  font-weight: 650;
+  background: #f2f5fa;
+  color: #41516b;
+}
+#eachCall td {
+  font: 13px/1.4 var(--mono);
+}
+#eachCall td:last-child {
+  color: #066449;
+  font-weight: 600;
+}
+#eachCall tr:last-child td {
+  border-bottom: 0;
+}
+#eachCall th:first-child {
+  width: 12%;
+}
+#eachCall th:nth-child(2) {
+  width: 16%;
+}
+#topicMore .docBlock h3 {
+  font-size: 20px;
+}
+#topicMore .exampleCode {
+  background: white;
+  border: 1px solid var(--line);
+}
+.sourceLinks {
+  margin: 14px 0 18px;
+  gap: 10px 19px;
+}
+.sourceLinks a {
+  font-size: 13px;
+}
+#recipes {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 23px;
+}
+#recipes summary {
+  font-size: 17px;
+  color: #1945a8;
+}
+#recipes p {
+  margin: 8px 0;
+}
+@media (max-width: 960px) {
+  #compareOptions {
+    grid-template-columns: 1fr;
+  }
+  #compareOptions button {
+    display: grid;
+    grid-template-columns: 77px 1fr 1fr;
+    padding: 10px;
+    align-items: center;
+  }
+  #compareOptions span {
+    display: none;
+  }
+  #compareOptions code {
+    min-height: 0;
+  }
+}
+@media (max-width: 740px) {
+  #reference {
+    display: block;
+  }
+  #topicIndex {
+    position: static;
+    width: 100%;
+    border-right: 0;
+    padding: 0 0 15px;
+  }
+  #topicList {
+    display: none;
+  }
+  #topicSelect {
+    display: block;
+    margin-top: 8px;
+  }
+  .noteMeaning,
+  .callbackText,
+  .watchFor {
+    font-size: 14px;
+  }
+  .lessonNotes {
+    padding: 10px 12px;
+  }
+  .noteTabs button {
+    font-size: 12px;
+  }
+  .docComment,
+  .methodSyntax {
+    font-size: 13px;
+    padding: 11px;
+  }
+  #compare {
+    padding: 12px;
+  }
+  #compareOptions button {
+    grid-template-columns: 80px 1fr;
+    gap: 3px;
+    padding: 8px 10px;
+  }
+  #compareOptions code {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  #compareOptions output {
+    text-align: right;
+    font-size: 14px;
+  }
+  #eachCall td,
+  #eachCall th {
+    padding: 7px 3px;
+    font-size: 12px;
+  }
+  #eachCall th:first-child {
+    width: 16%;
+  }
+  #eachCall th:nth-child(2) {
+    width: 14%;
+  }
+  #eachCall th:nth-child(3) {
+    width: 24%;
+  }
+  #eachCall th:last-child {
+    width: 19%;
+  }
+}
+
+.methodHead .openReference {
+  margin-left: auto;
+}
+#topicMore h3 {
+  scroll-margin: 20px;
+}
+#topicMore h3:focus {
+  outline: none;
+}
+#topicIndex:has(#topicList:empty) #topicSelect {
+  display: none;
+}
+
+@media screen {
+  #help,
+  .mockHelp {
+    scroll-margin-top: 9rem;
+  }
+  .syntaxHints {
+    margin: 0.9rem 0 0.1rem;
+    min-width: 0;
+    white-space: normal;
+  }
+  .hintMethods {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.6rem;
+  }
+  .hintMethods strong {
+    font-size: 0.84rem;
+    color: #475f76;
+    margin-right: 0.25rem;
+  }
+  .syntaxHints .hintMethods button,
+  #help .hintMethods button {
+    padding: 0.37rem 0.58rem;
+    color: #224176;
+    background: #e8effa;
+    font: 600 0.86rem/1.4 var(--mono);
+    margin: 0;
+  }
+  .syntaxHints .hintMethods button[aria-pressed='true'],
+  #help .hintMethods button[aria-pressed='true'] {
+    color: white;
+    background: var(--blue);
+  }
+  .syntaxHints .hintMethods button:hover:enabled,
+  #help .hintMethods button:hover:enabled {
+    background: #153799;
+    color: white;
+  }
+  .hintDocs .hintCall,
+  #help .hintCall,
+  .hintDocs .docComment,
+  #help .hintDocs .docComment {
+    color: #f2f7ff;
+    background: #13273d;
+    padding: 0.78rem 0.92rem;
+    border-radius: 10px;
+    font: 500 0.94rem/1.6 var(--mono);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    margin: 0.5rem 0;
+  }
+  .hintDocs .hintCall,
+  #help .hintCall {
+    color: #aaf6d6;
+  }
+  .hintDocs .hintRead,
+  #help .hintRead {
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #243b56;
+    max-width: 67ch;
+  }
+  .hintDocs .readMore {
+    padding: 0;
+    margin: 0.3rem 0;
+  }
+  .hintDocs .docBlock {
+    margin: 0;
+  }
+  .hintDocs .docBlock h3 {
+    display: none;
+  }
+  .hintDocs .docLegend,
+  #help .hintDocs .docLegend {
+    font-size: 0.87rem;
+  }
+  .hintDocs .hintExample {
+    background: #eaf1fc;
+    padding: 0.6rem;
+    border-radius: 0.5rem;
+    color: #153678;
+  }
+  .tutorMsg .hintDocs pre {
+    padding: 0.6rem;
+    font-size: 0.83rem;
+  }
+  .tutorMsg .hintDocs .hintRead {
+    font-size: 0.94rem;
+  }
+}

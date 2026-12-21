@@ -1,0 +1,328 @@
+@media screen {
+  .drillLink,
+  #drills .mockNext.ready {
+    background: var(--blue);
+    color: white;
+  }
+  .drillLink:hover:enabled,
+  #drills .mockNext.ready:hover:enabled {
+    background: #17338c;
+    color: white;
+  }
+  .noteBar .drillLink {
+    font-size: 0.84rem;
+    padding: 0.45rem 0.75rem;
+  }
+  .noteBar .noteToggle {
+    margin-left: auto;
+  }
+  .methodHead .drillLink {
+    margin-left: auto;
+  }
+  .methodHead .drillLink + .openReference {
+    margin-left: 0;
+  }
+  .drillTop,
+  .drillLine,
+  .drillSelect {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .drillTop h1 {
+    font-size: clamp(1.75rem, 4vw, 2.25rem);
+    margin: 0;
+  }
+  .drillSelect {
+    color: #435875;
+    font-size: 0.88rem;
+    font-weight: 600;
+    min-width: 0;
+  }
+  .drillSelect select {
+    background: #fff;
+    border: 1px solid #bccce2;
+    border-radius: 10px;
+    color: #163668;
+    font-size: 1rem;
+    max-width: 100%;
+    padding: 0.48rem 0.8rem;
+  }
+  #drills .mockIntro {
+    margin-top: 0.4rem;
+  }
+  .drillLine {
+    font-size: 0.85rem;
+    margin: 1.05rem 0 0.4rem;
+    color: #406082;
+  }
+  .drillLine .meta {
+    color: var(--blue);
+    font-size: 0.76rem;
+  }
+  .drillSteps {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 1.35rem;
+  }
+  .drillSteps button {
+    padding: 0.5rem 0;
+    background: #fff;
+    border: 1px solid #cbd9e8;
+    color: #466084;
+    font-variant-numeric: tabular-nums;
+  }
+  .drillSteps button[data-state='passed'] {
+    background: #d8f7e9;
+    border-color: #a4e1c8;
+    color: #075e4c;
+  }
+  .drillSteps button[data-state='review'] {
+    background: #fff1da;
+    border-color: #f2d397;
+    color: #864417;
+  }
+  .drillSteps button[aria-current] {
+    outline: 2px solid #254dc7;
+    outline-offset: 1px;
+  }
+  .drillSteps button[aria-current][data-state='new'] {
+    background: #254dc7;
+    border-color: #254dc7;
+    color: white;
+  }
+  .drillSteps button:focus-visible {
+    box-shadow: 0 0 0 5px #91acff;
+  }
+  #drills h2 {
+    font-size: clamp(1.16rem, 2vw, 1.38rem);
+    font-weight: 650;
+    line-height: 1.32;
+    letter-spacing: -0.02em;
+    text-wrap: pretty;
+  }
+  #drills .sample {
+    margin: 0.85rem 0;
+  }
+  #drills .actions {
+    gap: 0.35rem;
+    margin: 0.6rem 0;
+  }
+  #drills .actions button {
+    font-size: 0.91rem;
+  }
+  #drills .mockNext {
+    min-width: 6rem;
+  }
+  #drills .quiet {
+    margin-top: 0.6rem;
+  }
+  .drillResult {
+    background: white;
+    border: 1px solid #d3dfed;
+    border-radius: 15px;
+    padding: clamp(0.9rem, 3vw, 1.4rem);
+  }
+  .drillResult p {
+    margin: 0.5rem 0;
+    color: #445570;
+  }
+  .drillItem {
+    display: grid;
+    grid-template-columns: 8rem 1fr;
+    gap: 0.65rem;
+    align-items: baseline;
+    border-top: 1px solid var(--line);
+    padding: 0.3rem 0;
+  }
+  .drillItem strong {
+    font-size: 0.86rem;
+    color: #405775;
+  }
+  .drillItem button {
+    text-align: left;
+    line-height: 1.4;
+    color: #2347a3;
+    font-weight: 500;
+    padding: 0.55rem;
+  }
+  @media (max-width: 600px) {
+    .drillSteps {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      margin-bottom: 1rem;
+    }
+    .drillTop h1 {
+      font-size: 1.6rem;
+    }
+    .drillSelect {
+      flex: 1 1 auto;
+      font-size: 0;
+      justify-content: flex-end;
+    }
+    .drillSelect select {
+      max-width: min(14rem, 61vw);
+    }
+    #drills .actions button {
+      font-size: 0.83rem;
+      padding: 0.6rem 0.42rem;
+    }
+    #drills .mockNext {
+      min-width: 0;
+    }
+    .drillItem {
+      grid-template-columns: 1fr;
+      gap: 0.1rem;
+      padding: 0.65rem 0;
+    }
+    .drillItem button {
+      padding: 0.25rem 0;
+    }
+  }
+}
+
+/* A closure example keeps setup separate from the clicks that follow it. */
+@media screen {
+  #drills .closureGoal,
+  #drills .closureTask,
+  #drills .closureIntro,
+  #drills .closureMemory {
+    line-height: 1.55;
+    text-wrap: pretty;
+    margin: 0.65rem 0;
+  }
+  #drills .closureGoal,
+  .closureMemory,
+  .closureIntro {
+    color: var(--subtext, #415774);
+  }
+  #drills .closureTask {
+    font-weight: 520;
+  }
+  #drills .closureTask code {
+    font-size: 0.94em;
+    color: var(--blue);
+    font-weight: 540;
+  }
+  #drills .closureIntro {
+    padding-left: 12px;
+    border-left: 3px solid var(--accent-edge, #8aaae4);
+  }
+  .closureDemo {
+    background: var(--code, #f5f8fd);
+    color: var(--ink);
+    padding: 10px 16px 13px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    margin: 1rem 0;
+  }
+  .closureDemoTop,
+  .closureActions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .closureDemoTop {
+    font-size: 0.86rem;
+    color: var(--quiet);
+  }
+  .closureDemoTop button {
+    padding: 7px 5px;
+    font-size: 0.84rem;
+    color: var(--blue);
+  }
+  #drills .closureCode {
+    font: 500 0.92rem/1.55 var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+  }
+  #drills .readMore .closureCode {
+    padding: 12px;
+    background: var(--code, #f5f8fd);
+    border-radius: 10px;
+    margin: 0.8rem 0;
+  }
+  .closureActions {
+    flex-wrap: wrap;
+    margin: 10px 0 8px;
+  }
+  .closureActions button {
+    min-width: 6.25rem;
+    min-height: 40px;
+    padding: 8px 15px;
+    background: var(--action, #294cc4);
+    color: var(--on-action, white);
+  }
+  .closureActions button:hover:enabled {
+    background: var(--accent-edge, #19359d);
+    color: var(--paper);
+  }
+  .closureActions output {
+    font-size: 0.88rem;
+    color: var(--subtext, #435874);
+  }
+  .closureDemo ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+  .closureDemo li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(3.5em, auto);
+    align-items: center;
+    gap: 9px;
+    padding: 6px 0;
+  }
+  .closureDemo li span {
+    color: var(--quiet);
+  }
+  #drills .closureDemo li code {
+    background: none;
+    color: var(--subtext, #3d5470);
+    font-size: 0.9rem;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  #drills .closureDemo li code:last-child {
+    color: var(--green);
+    text-align: right;
+  }
+  .closureDemo li.active {
+    background: var(--mint);
+    border-radius: 5px;
+    box-shadow: 0 0 0 4px var(--mint);
+  }
+  .closureDemo .active span {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .closureMemory strong {
+    display: block;
+    color: var(--blue);
+  }
+  #drills .closureMemory {
+    font-size: 0.94rem;
+  }
+  html[data-focus] :is(.closureGoal, .closureIntro, .closureMemory) {
+    display: none;
+  }
+  @container study (max-width:540px) {
+    .closureDemo {
+      padding-inline: 12px;
+    }
+    .closureDemo li {
+      gap: 5px;
+    }
+  }
+  @container study (max-width:350px) {
+    #drills .drillTop .drillSelect select {
+      font-family: inherit;
+      letter-spacing: -0.035em;
+    }
+  }
+}

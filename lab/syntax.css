@@ -1,0 +1,92 @@
+@media screen {
+  /* Some example panels keep a dark surface even in the light theme. */
+  :root {
+    --js-text: #233c5a;
+    --js-keyword: #754292;
+    --js-call: #2357a7;
+    --js-string: #106848;
+    --js-number: #854914;
+    --js-op: #9e3954;
+    --js-property: #086578;
+    --js-comment: #53657b;
+  }
+  :root[data-theme='dark'],
+  .editor,
+  .hintCall,
+  .methodSyntax,
+  .uiExample,
+  .cramSource,
+  .tutorMsg pre:not(.hintExample) {
+    --js-text: #d6dee9;
+    --js-keyword: #cdb4ed;
+    --js-call: #a1c8fa;
+    --js-string: #9fd8bd;
+    --js-number: #eac58c;
+    --js-op: #edacb7;
+    --js-property: #8cd1db;
+    --js-comment: #a6b3c5;
+  }
+  .jsSource {
+    font-variant-ligatures: none;
+  }
+  :root body .jsSource :is([data-js='keyword'], [data-js='builtin']) {
+    color: var(--js-keyword);
+  }
+  :root body .jsSource [data-js='call'] {
+    color: var(--js-call);
+  }
+  :root body .jsSource [data-js='string'] {
+    color: var(--js-string);
+  }
+  :root body .jsSource :is([data-js='number'], [data-js='literal']) {
+    color: var(--js-number);
+  }
+  :root body .jsSource [data-js='op'] {
+    color: var(--js-op);
+  }
+  :root body .jsSource [data-js='property'] {
+    color: var(--js-property);
+  }
+  :root body .jsSource [data-js='comment'] {
+    color: var(--js-comment);
+  }
+  .jsField {
+    position: relative;
+  }
+  .jsField textarea,
+  .jsMirror {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-variant-ligatures: none;
+    font-kerning: none;
+  }
+  .jsMirror {
+    display: none;
+    position: absolute;
+    top: 0;
+    overflow: hidden;
+    color: var(--js-text);
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* Match the empty editable line after a trailing newline. */
+  .jsMirror::after {
+    content: '\200b';
+  }
+  .jsField textarea {
+    transition-property: background-color, border-color, box-shadow;
+  }
+}
+@media screen and (forced-colors: none) {
+  .jsField.isPainted .jsMirror {
+    display: block;
+  }
+  .jsField.isPainted textarea {
+    color: transparent !important;
+  }
+  .jsField.isPainted textarea::selection {
+    color: transparent;
+    background: #455572;
+  }
+}

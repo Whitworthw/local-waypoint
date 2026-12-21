@@ -1,0 +1,165 @@
+@media screen {
+  #review {
+    --report-ink: #16263a;
+    container: review / inline-size;
+    color: var(--report-ink);
+    overflow-wrap: anywhere;
+  }
+  #review h1 {
+    margin: 0 0 1rem;
+  }
+  #review :is(.reviewActivity, .sharePanel, .roundReview, .cram) {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin: 0 0 1rem;
+    padding: clamp(0.9rem, 3cqi, 1.25rem);
+  }
+  #review .reviewActivity {
+    padding-block: 0.15rem;
+    list-style: none;
+  }
+  .reviewActivity li {
+    display: grid;
+    grid-template-columns: 8.25rem minmax(0, 1fr) auto;
+    gap: 0.3rem 0.8rem;
+    align-items: center;
+    padding: 0.8rem 0;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+  .reviewActivity li + li {
+    border-top: 1px solid var(--line);
+  }
+  .reviewActivity strong {
+    font-size: 1rem;
+    font-weight: 650;
+  }
+  .reviewActivity b {
+    font-weight: 620;
+    font-variant-numeric: tabular-nums;
+  }
+  .reviewActivity .activityComplete {
+    color: var(--green);
+  }
+  .reviewActivity span,
+  .reviewEmpty {
+    color: var(--quiet);
+  }
+  .reviewEmpty {
+    margin-bottom: 1rem;
+    max-width: 58ch;
+  }
+  #review
+    :is(
+      button,
+      summary,
+      small,
+      .reportMeta,
+      .reportChats,
+      .reportChats span,
+      .privacyLine,
+      .oldData,
+      .shareNotice,
+      .resultRow,
+      .cram p,
+      #reportPreview,
+      .cram pre
+    ) {
+    font-size: 0.9375rem;
+  }
+  #review .sharePanel h2 {
+    font-size: 1.25rem;
+  }
+  #review .sharePanel > p {
+    line-height: 1.45;
+  }
+  #review .reportChats {
+    gap: 0.4rem 0.6rem;
+  }
+  #review .reportChats input {
+    flex-shrink: 0;
+  }
+  #review .reportChats span {
+    font-weight: 450;
+  }
+  #review .reportActions {
+    margin: 0.9rem 0 0.65rem;
+  }
+  #review .reportActions button {
+    min-height: 42px;
+    padding: 0.6rem 0.8rem;
+  }
+  #review .reportDetails {
+    padding-top: 0.75rem;
+  }
+  #review #reportPreview {
+    max-height: min(43vh, 26rem);
+  }
+  #review .reviewGoals {
+    margin: 1rem 0;
+    border-color: var(--blue);
+  }
+  #review .roundReview summary {
+    font-size: 1.0625rem;
+    font-weight: 640;
+  }
+  #review .reviewActions {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    justify-content: space-between;
+  }
+  #review .reviewActions button:last-child {
+    font-weight: 520;
+    color: var(--quiet);
+  }
+  #review .resultRow {
+    grid-template-columns: minmax(0, 1fr) 6.5rem 7rem;
+    gap: 0.25rem;
+  }
+  #review .resultRow button {
+    padding-inline: 0.3rem;
+  }
+  #review > .reportLink {
+    margin: 0;
+  }
+  @container review (max-width: 39rem) {
+    .reviewActivity li {
+      grid-template-columns: 1fr auto;
+    }
+    .reviewActivity span {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    .reviewActivity b {
+      text-align: right;
+    }
+    #review .reportActions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #review .reportActions button {
+      padding-inline: 0.35rem;
+    }
+    #review .reportActions :is(#downloadReport, #downloadJson) {
+      grid-column: 1 / -1;
+    }
+  }
+  @container review (max-width: 29rem) {
+    #review .resultRow {
+      grid-template-columns: 1fr 1fr;
+      padding: 0.7rem;
+    }
+    #review .resultRow > div {
+      grid-column: 1 / -1;
+    }
+    #review .resultRow button {
+      background: var(--light);
+      min-height: 42px;
+    }
+    #review .reportChats span {
+      flex-basis: 100%;
+      margin-left: 1.6rem;
+    }
+  }
+}
