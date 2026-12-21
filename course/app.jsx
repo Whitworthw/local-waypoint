@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { oneDarkHighlightStyle } from '@codemirror/theme-one-dark'
 import { StyleModule } from 'style-mod'
-import { useEffect, useState, useRef, useSyncExternalStore } from 'react'
+import { Fragment, useEffect, useState, useRef, useSyncExternalStore } from 'react'
 import {
   BookOpen,
   Bookmark,
@@ -30,7 +30,6 @@ import {
   Map,
   Route,
   MessageSquare,
-  Upload,
   Download,
   Zap,
   CircleCheck,
@@ -55,14 +54,14 @@ import {
   labURL,
   problem,
   day,
-  backup,
-  restore,
+  isNew,
   report,
 } from './progress'
 import { Tile, Modal, Pin, LessonLink, Medal, Bar, num, href } from './shared'
 import { search, shortcut } from './search.js'
 import { Lesson, Tutor } from './study'
 import { TutorSetup } from './tutor-setup'
+import { Backup, Updates, UpdateNotice } from './updates'
 
 if (oneDarkHighlightStyle.module) StyleModule.mount(document, oneDarkHighlightStyle.module)
 const tabs = [
@@ -156,6 +155,7 @@ function Module({ u, expanded, toggle, next, position }) {
                 <span className="grow">
                   {l.title}
                   {l.final && <span className="tag">Milestone</span>}
+                  {isNew(l) && !records[l.id].visited && <span className="tag mint">New</span>}
                 </span>
                 {records[l.id].saved && <Bookmark size={14} className="accent" fill="currentColor" />}
                 <span className="minutes">{l.minutes} min</span>
@@ -382,18 +382,24 @@ function Path({ s, open }) {
             </button>
           </div>
           {plan.modules.map((mod, position) => (
-            <Module
-              key={mod.id}
-              u={mod}
-              position={position}
-              expanded={expanded.includes(mod.id)}
-              next={s.next}
-              toggle={() =>
-                set(
-                  expanded.includes(mod.id) ? expanded.filter((k) => k !== mod.id) : [...expanded, mod.id],
-                )
-              }
-            />
+            <Fragment key={mod.id}>
+              {mod.interview && !plan.modules[position - 1]?.interview && (
+                <h2 className="outlineTitle">Interview practice</h2>
+              )}
+              <Module
+                u={mod}
+                position={position}
+                expanded={expanded.includes(mod.id)}
+                next={s.next}
+                toggle={() =>
+                  set(
+                    expanded.includes(mod.id)
+                      ? expanded.filter((k) => k !== mod.id)
+                      : [...expanded, mod.id],
+                  )
+                }
+              />
+            </Fragment>
           ))}
         </div>
         <aside className="stack">
@@ -414,59 +420,15 @@ function Path({ s, open }) {
   )
 }
 function Move() {
-  const [note, set] = useState(''),
-    input = useRef()
-  const load = async (e) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    e.target.value = ''
-    try {
-      if (file.size > 20000000) throw Error('Use a backup smaller than 20 MB.')
-      let data
-      try {
-        data = JSON.parse(await file.text())
-      } catch {
-        throw Error('This file isn’t a Waypoint backup. Select the JSON file you saved from this course.')
-      }
-      if (
-        !confirm(
-          'Merge this course backup? Passed lessons and attempts are kept. The most recent version of each lesson supplies its drafts, notes and bookmarks.',
-        )
-      )
-        return
-      restore(data)
-      set(problem || 'Backup merged. Your progress is up to date.')
-    } catch (err) {
-      set(err.message)
-    }
-  }
   return (
     <section className="panel padded flow">
       <h2>Keep your progress</h2>
       <p>
-        Course work saves in this browser on this site. Before switching devices or clearing browser data,
-        download a private backup. It includes your code, answers, notes, tutor conversations, XP and
-        activity days.
+        Your work saves in this browser. Before you switch devices, clear browser data or update, save a
+        private backup. It includes the course and the practice lab: code, answers, notes, tutor
+        conversations, XP and activity days.
       </p>
-      <div className="row wrapButtons">
-        <button className="btn" onClick={backup}>
-          <Download />
-          Save backup
-        </button>
-        <button className="btn" onClick={() => input.current.click()}>
-          <Upload />
-          Load backup
-        </button>
-        <input type="file" ref={input} hidden onChange={load} accept="application/json,.json" />
-      </div>
-      <small role="status">{note}</small>
-      <p>
-        Move your original JavaScript drills, mock interviews and cram sessions separately in{' '}
-        <a className="accent" href={labURL('report')}>
-          Practice report → Move progress
-        </a>
-        .
-      </p>
+      <Backup />
       <hr />
       <h3>Share a study report</h3>
       <p>
@@ -737,6 +699,7 @@ function App() {
           {problem}
         </div>
       )}
+      {!l && <UpdateNotice open={open} />}
       {l ? (
         <Lesson key={l.id} {...{ l, s, focus, setFocus, open, theme }} />
       ) : active === 'progress' ? (
@@ -750,12 +713,17 @@ function App() {
       )}
       {modal === 'paths' && <PathPicker s={s} close={close} />}
       {modal === 'search' && <Find {...{ close, s }} />}
+      {modal === 'updates' && <Updates close={close} />}
       {modal === 'tutor' && <Tutor id={l?.id || 'general'} close={close} />}
       {modal === 'settings' && (
         <Modal title="Settings" close={close}>
           <p className="version">
             {APP_NAME} · v{APP_VERSION}
           </p>
+          <button className="btn" onClick={() => open('updates')}>
+            <Download />
+            Updates and what’s new
+          </button>
           <button className="btn" onClick={toggle}>
             {theme === 'dark' ? <Sun /> : <Moon />}Use {theme === 'dark' ? 'light' : 'dark'} mode
           </button>

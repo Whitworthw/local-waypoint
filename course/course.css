@@ -256,6 +256,7 @@ kbd {
   padding: 0 12px;
 }
 .subtle {
+  min-height: 24px;
   color: var(--quiet);
   font-size: 14px;
   font-weight: 550;
@@ -1134,11 +1135,11 @@ dialog.drawer {
 }
 .segments {
   gap: 5px;
-  margin: 12px 0 20px;
+  margin: 8px 0 16px;
 }
 .segments a {
   flex: 1;
-  padding-block: 6px;
+  padding-block: 10px;
 }
 .segments a:before {
   content: '';
@@ -1346,10 +1347,12 @@ iframe {
   display: block;
   background: #f7f8fb;
 }
+/* Stay inside the window. Safari slows down timers in a frame that is off screen. */
 .checks {
   position: fixed;
   top: 0;
-  left: -1500px;
+  left: 0;
+  z-index: -1;
   visibility: hidden;
   width: 760px;
   height: 650px;
@@ -2349,4 +2352,124 @@ footer {
 }
 button + .tutorSetup {
   margin-top: 18px;
+}
+
+/* Interview modules, mock rounds and updates. */
+h2.outlineTitle {
+  margin-top: 34px;
+  font-size: 24px;
+  letter-spacing: -0.035em;
+}
+.tile.coding,
+.tile.utilities,
+.tile.interfaces,
+.tile.browser {
+  background: #223345;
+  color: #7fd2ff;
+}
+.tile.design,
+.tile.library,
+.tile.motion {
+  background: #243739;
+  color: #7edec0;
+}
+.tile.product,
+.tile.market,
+.tile.models,
+.tile.cases {
+  background: #402f31;
+  color: #ffb28a;
+}
+.lessonRow .tag + .tag {
+  margin-left: 6px;
+}
+.round {
+  display: grid;
+  gap: 26px;
+  margin: 0;
+  padding-left: 22px;
+}
+.round > li::marker {
+  font-weight: 700;
+}
+.round > li > * + * {
+  margin-top: 12px;
+}
+.round h3 {
+  font-size: 17px;
+  line-height: 1.4;
+}
+.round fieldset {
+  margin-inline: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.round legend {
+  padding: 0 6px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.round fieldset label {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  padding: 6px 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.round input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+.round summary {
+  margin-top: 8px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+.round details p {
+  margin-top: 8px;
+}
+.notice {
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 18px;
+  padding: 12px 14px 12px 18px;
+}
+.notice p {
+  flex: 1 1 260px;
+}
+.updates ol,
+.updates ul {
+  margin: 0;
+  padding-left: 22px;
+}
+.updates li + li {
+  margin-top: 10px;
+}
+.updates li > .row {
+  margin-top: 10px;
+}
+.updates h3 + * {
+  margin-top: 8px;
+}
+.updates h3 {
+  margin-top: 24px;
+  font-size: 17px;
+}
+.updates a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.updates summary {
+  color: var(--accent);
+  font-weight: 600;
+}
+.updates details ul {
+  margin-top: 10px;
 }

@@ -1,6 +1,6 @@
 {
   "name": "local-waypoint",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "scripts": {
     "start": "node start.cjs",
@@ -8,7 +8,8 @@
     "test": "node scripts/test.cjs",
     "test:browser": "node scripts/test.cjs --browser",
     "setup": "node start.cjs --setup",
-    "release": "node scripts/release.cjs"
+    "release": "node scripts/release.cjs",
+    "content": "node scripts/content.cjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

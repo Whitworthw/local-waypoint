@@ -27,6 +27,13 @@ import {
   Shapes,
   GitPullRequest,
   Compass,
+  Braces,
+  Timer,
+  Play,
+  Search,
+  Sparkles,
+  MessageSquare,
+  Route,
 } from 'lucide-react'
 import { passes, records, change } from './progress'
 export const num = (i) => String(i + 1).padStart(2, '0')
@@ -49,6 +56,20 @@ export const icons = {
   architecture: Network,
   leadership: Users,
   capstone: Rocket,
+  coding: Braces,
+  utilities: Timer,
+  interfaces: AppWindow,
+  browser: Lock,
+  design: Network,
+  library: Layers,
+  motion: Play,
+  product: ChartNoAxesCombined,
+  market: Search,
+  models: Sparkles,
+  cases: Cable,
+  people: Users,
+  behavioral: MessageSquare,
+  loop: Route,
 }
 export function Tile({ id }) {
   const I = icons[id] || Boxes
@@ -148,6 +169,10 @@ const badgeIcons = {
   users: Users,
   rocket: Rocket,
   peak: Mountain,
+  coding: Braces,
+  design: Network,
+  product: ChartNoAxesCombined,
+  behavioral: MessageSquare,
 }
 const colors = [
   ['#ffd977', '#ea9251'],

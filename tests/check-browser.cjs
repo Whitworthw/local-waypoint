@@ -44,7 +44,10 @@ async function test() {
     assert.equal(await p.getByLabel('Your response').inputValue(), 'Keep two points for support')
     await p.goto(base + '#path')
     await pick(p, 4)
-    assert.match(await p.locator('.measure').innerText(), /1\s*\/\s*59 lessons/)
+    assert.match(
+      await p.locator('.measure').innerText(),
+      new RegExp('1\\s*/\\s*' + paths[4].lessons.length + ' lessons'),
+    )
     await p.goto(base + '#learn/team-close')
     await p.locator('.study footer a').last().click()
     await p.waitForURL('**/#learn/quality-conflict')
@@ -65,6 +68,9 @@ async function test() {
     await p.keyboard.press('Enter')
     await frame.getByText('1 saved', { exact: true }).waitFor()
     await frame.locator('button:focus').waitFor()
+    // Safari slows down timers in frames outside the window, so checks ran out of time there.
+    const checks = await p.locator('iframe[title="Exercise checks"]').boundingBox()
+    assert.ok(checks.x >= 0 && checks.x < 1320 && checks.y >= 0 && checks.y < 850, 'checks run in view')
     await p.goto(base + '#path')
     await button(p, 'Settings').click()
     await p.locator('dialog .version').waitFor()

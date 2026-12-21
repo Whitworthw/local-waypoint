@@ -9,7 +9,7 @@ function portable(files) {
   const lab = files['practice.html'].toString()
   const head = lab.match(/<head>([\s\S]*?)<\/head>/)[1]
   const body = lab.slice(lab.indexOf('<body>') + 6, lab.lastIndexOf('<script>'))
-  const labInit = head.match(/<script>([\s\S]*?)<\/script>/)[1]
+  const [upgrade, labInit] = [...head.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1])
   const labCode = lab.slice(lab.lastIndexOf('<script>') + 8, lab.lastIndexOf('</script>'))
   const logo = asset('image/svg+xml', files['mark.svg'])
   const inline = (s) =>
@@ -32,6 +32,7 @@ function portable(files) {
 <meta name="referrer" content="no-referrer">
 <title>Local Waypoint</title>
 <link rel="icon" href="${logo}">
+<script>${upgrade}</script>
 <script>
 try { document.documentElement.dataset.theme=localStorage.getItem('js-practice-theme')==='light'?'light':'dark' } catch {}
 </script>

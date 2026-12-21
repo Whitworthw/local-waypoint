@@ -20,6 +20,7 @@ header .brand img {
   text-decoration: none;
   font-weight: 600;
   font-size: 14px;
+  padding: 3px 0;
 }
 #labBack:hover {
   text-decoration: underline;

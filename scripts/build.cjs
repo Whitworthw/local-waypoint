@@ -23,7 +23,10 @@ function bundle(entry, define = {}) {
 
 function build({ ai = false } = {}) {
   function page(html) {
-    const text = html.replaceAll('WP_NAME', name).replaceAll('WP_VERSION', version)
+    const text = html
+      .replace('UPGRADE', () => read('course/upgrade.js').toString())
+      .replaceAll('WP_NAME', name)
+      .replaceAll('WP_VERSION', version)
     return ai
       ? text
           .replace('<html lang="en"', '<html lang="en" data-gateway')

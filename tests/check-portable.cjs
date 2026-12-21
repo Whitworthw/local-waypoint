@@ -7,7 +7,8 @@ const os = require('node:os')
 const path = require('node:path')
 const { unzipSync } = require('fflate')
 const assert = require('node:assert/strict')
-const { lessonById } = require('../course/catalog.js')
+const { lessons, lessonById } = require('../course/catalog.js')
+const { version } = require('../package.json')
 const { createLocal } = require('../server/local.cjs')
 const { execFileSync } = require('node:child_process')
 const engine = process.argv.includes('--webkit') ? webkit : chromium
@@ -26,6 +27,8 @@ async function test() {
     if (entry.endsWith('/Local Waypoint.html')) fs.writeFileSync(file, bytes)
     if (entry.includes('/dist/')) site[path.basename(entry)] = Buffer.from(bytes)
   }
+  const guide = Buffer.from(archive['Local Waypoint/Start here.txt']).toString()
+  assert.ok(guide.startsWith('Local Waypoint v' + version) && guide.includes('Update to a newer version'))
   const browser = await engine.launch()
   const key = 'sk-' + require('node:crypto').randomBytes(24).toString('hex')
   let calls = 0
@@ -63,7 +66,11 @@ async function test() {
     await p.locator('#tutorClose').click()
     await p.locator('#labBack').click()
     await p.locator('.pathSwitch').waitFor()
-    assert.match(await p.locator('.measure').innerText(), /1\s*\/\s*131 lessons/)
+    assert.match(
+      await p.locator('.measure').innerText(),
+      new RegExp('1\\s*/\\s*' + lessons.length + ' lessons'),
+    )
+    assert.equal(await p.locator('.notice').count(), 0, 'a first visit is no update')
     await p.goto(pathToFileURL(file).href + '#learn/studio-status')
     await p.locator('.cm-content').fill(lessonById['studio-status'].solution)
     await p.locator('.actionRow .primary').click()

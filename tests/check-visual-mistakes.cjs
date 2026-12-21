@@ -23,6 +23,12 @@ const mistakes = [
   ],
   ['react-submit', 'old => [...old, item]', 'old => (old.push(item), [...old])', 'mutated list'],
   ['systems-contract', 'if (!matches("false")) return false', '', 'unchecked starting state'],
+  ['ui-autocomplete', '(active + 1) % found.length', 'Math.min(active + 1, found.length - 1)', 'no wrap'],
+  ['llm-stream', 't => t + piece', 'piece', 'only the last piece'],
+  ['web-xss', 'textContent', 'innerHTML', 'comment as HTML'],
+  ['motion-canvas', 'Math.round(width * ratio)', 'width', 'blurry width'],
+  ['ui-tabs', 'tabIndex={t.id === selected ? 0 : -1}', '', 'every tab in the Tab order'],
+  ['ui-tree', '<p>Empty</p>', 'null', 'silent empty folder'],
 ]
 async function test() {
   const browser = await engine.launch()

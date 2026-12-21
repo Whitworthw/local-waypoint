@@ -1,4 +1,4 @@
-import { units, lessons, lessonById, byUnit, paths } from './catalog.js'
+import { units, lessons, lessonById, byUnit, paths, renamed } from './catalog.js'
 export { units, lessons, lessonById, byUnit, paths }
 export const duration = (ls) => ls.reduce((total, l) => total + l.minutes, 0)
 export const durationText = (mins) =>
@@ -73,11 +73,42 @@ const valid = (r, id) =>
           validText(e.draft) &&
           validText(e.feedback),
       )))
+// A new version can change a board or a list of answers. Keep every part of the
+// record that still fits, so an update never throws away notes, code or a pass.
+function usable(r, id) {
+  if (valid(r, id)) return r
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return {}
+  const kept = Object.fromEntries(Object.entries(r).filter(([k, v]) => valid({ [k]: v }, id)))
+  if (Array.isArray(r.events)) kept.events = r.events.filter((e) => valid({ events: [e] }, id))
+  return kept
+}
 const ids = ['general', ...lessons.map((l) => l.id)]
+const reserved = ['path', 'credit', 'earned']
+const oldNames = (id) => Object.keys(renamed).filter((old) => renamed[old] === id)
 export const records = {}
 for (const id of ids) {
-  const r = read(key + id)
-  records[id] = valid(r, id) ? r : {}
+  records[id] = usable(read(key + id), id)
+  for (const old of oldNames(id)) {
+    const r = usable(read(key + old), id)
+    if (Object.keys(r).length) records[id] = merge(records[id], r)
+  }
+}
+// Work on lessons this version doesn't know, such as ones from a newer copy.
+const lessonName = (id) => /^[a-z0-9-]+$/.test(id) && !reserved.includes(id)
+const unknown = (id) => lessonName(id) && !ids.includes(id) && !Object.hasOwn(renamed, id)
+function strangers() {
+  const found = {}
+  if (fresh) return found
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const name = localStorage.key(i)
+      if (!name.startsWith(key) || !unknown(name.slice(key.length))) continue
+      const r = read(name)
+      if (r && typeof r === 'object' && !Array.isArray(r) && Object.keys(r).length)
+        found[name.slice(key.length)] = r
+    }
+  } catch {}
+  return found
 }
 const pathKey = key + 'path'
 let activePath = paths.find((p) => p.id === read(pathKey, '')) || paths[0]
@@ -115,8 +146,8 @@ function merge(old, incoming) {
   }
 }
 function current(id) {
-  const disk = read(key + id)
-  return valid(disk, id) && Object.keys(disk).length ? merge(records[id], disk) : records[id]
+  const disk = usable(read(key + id), id)
+  return Object.keys(disk).length ? merge(records[id], disk) : records[id]
 }
 export function change(id, patch, event) {
   const old = current(id),
@@ -125,15 +156,15 @@ export function change(id, patch, event) {
   if (event) r.events = [...(old.events || []), { ...event, at }]
   records[id] = r
   save(key + id, r)
+  if (patch.passed) award()
   notify()
 }
 window.addEventListener('storage', (e) => {
   if (fresh) return
   if (e.key === pathKey) activePath = paths.find((p) => p.id === read(pathKey, '')) || paths[0]
   if (e.key?.startsWith(key)) {
-    const id = e.key.slice(key.length),
-      r = read(e.key)
-    if (ids.includes(id) && valid(r, id)) records[id] = current(id)
+    const id = e.key.slice(key.length)
+    if (ids.includes(id)) records[id] = current(id)
   }
   notify()
 })
@@ -188,7 +219,96 @@ window.addEventListener('storage', (e) => {
     notify()
   }
 })
-export function restore(data) {
+// A finished module or badge stays earned when an update adds lessons to it.
+const earnedKey = key + 'earned'
+const earned = new Set()
+function award() {
+  const saved = read(earnedKey, [])
+  if (Array.isArray(saved)) for (const name of saved) if (typeof name === 'string') earned.add(name)
+  const before = earned.size
+  const { milestones, badges } = stats()
+  for (const u of milestones) earned.add('module:' + u.id)
+  for (const b of badges) if (b.won) earned.add('badge:' + b.icon)
+  // Someone who finished the whole path before this version added lessons keeps Summit.
+  const { stamp, compare } = update
+  if (stamp?.from) {
+    const old = lessons.filter((l) => !l.since || compare(l.since, stamp.from) <= 0)
+    if (old.every((l) => records[l.id].passed <= stamp.at)) earned.add('badge:peak')
+  }
+  if (earned.size !== before) save(earnedKey, [...earned])
+}
+// upgrade.js runs first and notes which version saved the work in this browser.
+const update = window.waypointUpdate || { stamp: null, newer: '', compare: () => 0, mine: () => false }
+export const newer = update.newer
+export const updated = () => (update.stamp?.from && !update.stamp.seen ? update.stamp : null)
+export const isNew = (l) =>
+  !!update.stamp?.from && !!l.since && update.compare(l.since, update.stamp.from) > 0
+export function dismissUpdate() {
+  update.stamp = { ...update.stamp, seen: true }
+  save(update.stampKey, update.stamp)
+  notify()
+}
+const readCopy = () => {
+  const copy = read(update.copyKey, null)
+  return copy && typeof copy.version === 'string' && copy.data && typeof copy.data === 'object'
+    ? copy
+    : null
+}
+export const savedCopy = () => {
+  const copy = fresh ? null : readCopy()
+  return copy && { version: copy.version, at: copy.at }
+}
+export function removeCopy() {
+  try {
+    localStorage.removeItem(update.copyKey)
+  } catch {}
+  notify()
+}
+// Put back exactly what the last version had saved. Undo everything if storage refuses.
+export function putCopyBack() {
+  const { data } = readCopy()
+  const before = {}
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i)
+    if (update.mine(k)) before[k] = localStorage.getItem(k)
+  }
+  const write = (next, last) => {
+    for (const k of Object.keys(last)) if (!Object.hasOwn(next, k)) localStorage.removeItem(k)
+    for (const [k, v] of Object.entries(next)) if (update.mine(k)) localStorage.setItem(k, v)
+  }
+  try {
+    write(data, before)
+  } catch {
+    write(before, data)
+    throw Error('Couldn’t restore the copy. Your current progress is unchanged.')
+  }
+}
+// Practice lab work moves as one group, so its scores, code and history agree.
+export const hasPractice = (data = practice()) => {
+  const [guided, arrays, drills, mocks, crams, history, chats] = labKeys.map((k) => data?.[k])
+  const some = (v) => !!v && typeof v === 'object' && Object.keys(v).length > 0
+  return (
+    [guided?.drafts, guided?.answers, guided?.passed, arrays?.drafts, arrays?.done].some(some) ||
+    [drills?.topics, mocks, crams, chats].some(some) ||
+    [history?.guided?.events, history?.arrays?.events].some(some)
+  )
+}
+function restorePractice(data) {
+  const undo = []
+  try {
+    for (const k of labKeys) {
+      if (!data[k] || typeof data[k] !== 'object') continue
+      const prior = localStorage.getItem(k)
+      localStorage.setItem(k, JSON.stringify(data[k]))
+      undo.push(() => (prior === null ? localStorage.removeItem(k) : localStorage.setItem(k, prior)))
+    }
+  } catch {
+    for (const step of undo.reverse()) step()
+    throw Error('Course work was merged. Practice work didn’t fit in this browser’s storage.')
+  }
+  refreshPractice()
+}
+export function restore(data, replacePractice = () => true) {
   if (
     data?.format !== 'waypoint-v1' ||
     !data.course ||
@@ -196,11 +316,26 @@ export function restore(data) {
     Array.isArray(data.course)
   )
     throw Error('Select a Waypoint backup JSON file.')
-  const rows = Object.entries(data.course)
+  const sections = [data.course, data.added].filter((v) => v && typeof v === 'object' && !Array.isArray(v))
+  const all = sections.flatMap((v) => Object.entries(v))
+  // Rows from a newer version are kept as they are for when this copy is updated.
+  const later = all.filter(([id, v]) => unknown(id) && v && typeof v === 'object' && !Array.isArray(v))
+  const rows = all
+    .filter(([id]) => !unknown(id))
+    .map(([id, v]) => {
+      const name = Object.hasOwn(renamed, id) ? renamed[id] : id
+      return [name, usable(v, name), v]
+    })
   if (data.credit && !validLedger(data.credit))
     throw Error('Invalid practice credit. No data was imported.')
-  if (!rows.length || rows.some(([id, v]) => !ids.includes(id) || !valid(v, id)))
-    throw Error('This backup contains invalid or unknown lessons. No data was imported.')
+  const broken = ([id, kept, v]) =>
+    !ids.includes(id) ||
+    !v ||
+    typeof v !== 'object' ||
+    Array.isArray(v) ||
+    (Object.keys(v).length > 0 && !Object.keys(kept).length)
+  if (!all.length || rows.length + later.length < all.length || rows.some(broken))
+    throw Error('This backup contains invalid lessons. No data was imported.')
   if (typeof data.path === 'string') selectPath(data.path)
   if (data.credit) {
     collect(data.credit)
@@ -211,7 +346,24 @@ export function restore(data) {
     records[id] = merge(current(id), entry)
     save(key + id, records[id])
   }
+  const held = strangers()
+  for (const [id, entry] of later) {
+    if (!Object.keys(entry).length) continue
+    save(key + id, (held[id]?.updated || 0) > (entry.updated || 0) ? held[id] : entry)
+  }
+  if (Array.isArray(data.earned)) {
+    for (const name of data.earned)
+      if (typeof name === 'string' && /^(module|badge):[a-z-]+$/.test(name)) earned.add(name)
+    save(earnedKey, [...earned])
+  }
+  let labWork = 'none'
+  if (!fresh && data.practice && typeof data.practice === 'object' && hasPractice(data.practice)) {
+    labWork = !hasPractice() || replacePractice() ? 'loaded' : 'kept'
+    if (labWork === 'loaded') restorePractice(data.practice)
+  }
+  award()
   notify()
+  return { later: later.filter(([, v]) => Object.keys(v).length).length, practice: labWork }
 }
 export function download(name, data, type = 'application/json') {
   const a = document.createElement('a')
@@ -223,13 +375,22 @@ export function download(name, data, type = 'application/json') {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000)
 }
 export function backup() {
+  // Version 3.0.0 refuses lessons it doesn't know. Keep later lessons in their own
+  // section, so a backup made here still loads there if someone goes back.
+  const course = { general: records.general },
+    added = strangers()
+  for (const l of lessons)
+    if (Object.keys(records[l.id]).length) (l.since ? added : course)[l.id] = records[l.id]
   download('waypoint-' + day(0) + '.json', {
     format: 'waypoint-v1',
     saved: new Date(),
-    course: records,
+    course,
+    added,
     path: activePath.id,
     appVersion: APP_VERSION,
     credit: ledger(),
+    earned: [...earned],
+    practice: practice(),
   })
 }
 export function report() {
@@ -246,6 +407,7 @@ export function report() {
         title,
         column: l.columns[records[l.id].moves?.[i] ?? 0],
       })),
+      questions: l.prompts?.map((p) => p.ask),
       checks: l.tests?.map(([name]) => name),
       ...records[l.id],
     }))
@@ -298,7 +460,7 @@ export function stats() {
   const seen = recent(lessons)
   const done = lessons.filter(passes)
   const count = done.length
-  const milestones = units.filter((u) => countUnit(u) === u.lessons.length)
+  const milestones = units.filter((u) => countUnit(u) === u.lessons.length || earned.has('module:' + u.id))
   const complete = (id) => milestones.some((u) => u.id === id)
   const days = new Set(),
     errors = new Set()
@@ -343,8 +505,12 @@ export function stats() {
     ['Strategist', 'Complete web strategy and team leadership.', complete('strategy'), 'strategy'],
     ['Team lead', 'Complete the leadership module.', complete('leadership'), 'users'],
     ['App maker', 'Finish the React capstone.', complete('capstone'), 'rocket'],
+    ['Pattern spotter', 'Finish the coding interview module.', complete('coding'), 'coding'],
+    ['System thinker', 'Finish the front-end system design rounds.', complete('design'), 'design'],
+    ['Product mind', 'Finish product sense and metrics.', complete('product'), 'product'],
+    ['Storyteller', 'Finish the behavioral interview module.', complete('behavioral'), 'behavioral'],
     ['Summit', 'Finish the whole path.', count === lessons.length, 'peak'],
-  ].map(([label, task, won, icon]) => ({ label, task, won, icon }))
+  ].map(([label, task, won, icon]) => ({ label, task, won: won || earned.has('badge:' + icon), icon }))
   const route = activePath.lessons
   const left = route.filter((l) => !passes(l))
   const last = seen.find((l) => route.includes(l))
@@ -371,3 +537,5 @@ export function stats() {
     wins,
   }
 }
+award()
+window.addEventListener('pageshow', award)

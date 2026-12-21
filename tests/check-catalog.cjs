@@ -1,7 +1,7 @@
 'use strict'
 const assert = require('node:assert/strict')
 const { lessons, units, paths, byUnit } = require('../course/catalog.js')
-const { gradeBoard, describeBoard } = require('../course/workshop.js')
+const { gradeBoard, describeBoard, gradeRound, describeRound, readRound } = require('../course/workshop.js')
 const { build, version, name } = require('../scripts/build.cjs')
 assert.equal(new Set(lessons.map((l) => l.id)).size, lessons.length)
 assert.equal(new Set(paths.map((p) => p.id)).size, paths.length)
@@ -53,6 +53,25 @@ for (const l of lessons) {
         ).feedback,
         /capacity|points/,
       )
+  } else if (l.mode === 'round') {
+    assert.ok(l.prompts.length >= 3, l.id)
+    for (const p of l.prompts) {
+      assert.ok(p.ask?.trim() && p.model?.trim() && p.minutes > 0, l.id)
+      assert.ok(p.points.length >= 2 && p.points.every((v) => v.trim()), l.id + ': ' + p.ask)
+      assert.equal(new Set(p.points).size, p.points.length, l.id + ': ' + p.ask)
+    }
+    const all = l.prompts.map((p) => ({ notes: 'x', open: true, hits: p.points.map((_, n) => n) }))
+    assert.ok(gradeRound(l, all).ok, l.id)
+    for (let i = 0; i < all.length; i++) {
+      assert.ok(!gradeRound(l, all.with(i, { ...all[i], open: false })).ok, l.id)
+      assert.ok(!gradeRound(l, all.with(i, { ...all[i], hits: [] })).ok, l.id)
+    }
+    // Damaged or older answers must never break the lesson.
+    for (const saved of [undefined, null, 5, [], [null], [{ hits: [99, 'a'], open: 'yes', notes: 4 }]]) {
+      assert.equal(readRound(l, saved).length, l.prompts.length)
+      assert.ok(!gradeRound(l, saved).ok)
+    }
+    assert.ok(describeRound(l, all).includes(l.prompts[0].ask))
   } else
     assert.ok(
       ['js', 'react', 'html'].includes(l.mode) && l.solution && l.starter !== l.solution && l.tests.length,

@@ -2,14 +2,15 @@
 
 Use Node.js 22.13 or newer. Run `npm ci` to install the locked dependencies. A current desktop browser is best for the code editor.
 
-| Command | What it does |
-| --- | --- |
-| `npm start` | Serve the app at the printed loopback address. |
-| `npm test` | Check the catalog, solution cases, drill coverage, privacy controls and tutor requests with synthetic inputs. |
-| `npm run build` | Compile static assets and dependency notices in `dist/`. |
-| `npx playwright install chromium webkit` | Install the two browsers for integration checks. |
-| `npm run test:browser` | Open a disposable local server and a fresh Chromium profile. Run every lesson, test role switching, keyboard focus, XP, backups, drill navigation, work in two tabs, full storage and known wrong answers. |
-| `npm run test:browser -- --webkit` | Repeat with WebKit. |
+| Command                                  | What it does                                                                                                                                                                                                                              |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm start`                              | Serve the app at the printed loopback address.                                                                                                                                                                                            |
+| `npm test`                               | Check the catalog, solution cases, drill coverage, privacy controls and tutor requests with synthetic inputs.                                                                                                                             |
+| `npm run content`                        | Show what each role covers, which sources to recheck and common mistakes in lessons.                                                                                                                                                      |
+| `npm run build`                          | Compile static assets and dependency notices in `dist/`.                                                                                                                                                                                  |
+| `npx playwright install chromium webkit` | Install the two browsers for integration checks.                                                                                                                                                                                          |
+| `npm run test:browser`                   | Open a disposable local server and a fresh Chromium profile. Run every lesson, test role switching, keyboard focus, XP, backups, drill navigation, work in two tabs, full storage, known wrong answers, and updating from 3.0.0 and back. |
+| `npm run test:browser -- --webkit`       | Repeat with WebKit.                                                                                                                                                                                                                       |
 
 The browser tests start and stop their own local test server. Set `TEST_URL` to an existing, isolated development URL ending in a slash if needed. Never run automated lessons against a real learner’s browser profile. No live AI requests are required.
 
@@ -19,24 +20,25 @@ The browser tests start and stop their own local test server. Set `TEST_URL` to 
 - `course/app.jsx` contains navigation, search, progress, backup and settings. `course/study.jsx` handles lessons, history and help.
 - `course/runner.js` runs practice JavaScript in a worker and visual exercises in a sandboxed iframe. They are learning tools. Review saved drafts before importing them.
 - `course/progress.js` stores progress per browser origin and merges lesson histories by timestamp. XP is awarded once per lesson and once per completed module.
+- `course/upgrade.js` runs in the page head before anything reads storage. When the version changes, it copies the earlier work once. `course/updates.jsx` shows the notice, the steps and the notes from `course/releases.js`.
+- `course/round.jsx` runs spoken mock rounds. The learner scores the answers. Notes stay in the browser and no sound is recorded.
 - `course/team.js` and `course/workshop.js` contain fictional tickets, expected board states and feedback. The board uses no Jira credentials.
 - `lab/` holds the timed refresher, drills, practice reports, mock interviews and built-in help. `scripts/practice.cjs` lists scripts in their required load order.
 - `scripts/build.cjs` bundles the UI, local fonts and illustration. It injects the app name and the version from `package.json`. A build needs no secrets.
-- `tests/` covers curriculum, persistence, redirects, tutor behavior, browser layouts and accessibility interactions.
+- `scripts/content.cjs` and `scripts/watchlist.cjs` help to maintain the lessons. See [Edit and add lessons](content.md).
+- `tests/` covers curriculum, updates, persistence, redirects, tutor behavior, browser layouts and accessibility interactions.
 
 ## Add a lesson
 
-1. Pick a stable, unique, lowercase lesson ID. Keep published IDs stable across releases. Choose a fictional problem and a single learner outcome.
-2. Write the reason, a worked example, short steps, one task, a hint and the key takeaway. Link public documentation when useful. Credit sources and preserve their licenses.
-3. For a scenario, use `decision` with an explanation beside every option. Include a short follow-up and a sample answer. For a coding challenge, supply a starter, a working solution and observable checks including an edge case. For a board, define the allowed columns and each card’s expected destination.
-4. A new module needs an entry in the catalog, an icon and a place in at least one role. The final lesson is the milestone. If adding a drill topic, update the lab’s topic registry and coverage tests.
-5. Run both kinds of tests. Check 320 px width, a laptop viewport, dark and light themes, focus mode and keyboard navigation. Try a partially completed backup from the previous version.
+[Edit and add lessons](content.md) has the steps, the templates and the rules that protect saved work. Afterward, run both kinds of tests. Check 320 px width, a laptop viewport, dark and light themes, focus mode and keyboard navigation.
 
 Never commit learner histories, transcripts, API keys, customer data, proprietary examples or machine-specific configuration. Keep generated files in ignored output folders.
 
 ## Versioning
 
-The app version follows [Semantic Versioning](https://semver.org/). Update the package and lockfile together with `npm version patch --no-git-tag-version` or the appropriate minor or major increment. Review the changelog and recheck the rendered version in the header, Settings and Practice. Keep the storage schema version independent. If a change breaks backup compatibility, provide and test a migration first.
+The app version follows [Semantic Versioning](https://semver.org/). Update the package and lockfile together with `npm version patch --no-git-tag-version` or the appropriate minor or major increment. Add the version to `course/releases.js` and `CHANGELOG.md`. The tests fail if the three differ. Recheck the rendered version in the header, Settings and Practice.
+
+Saved work must survive an update and a step back. `course/upgrade.js` copies it before the new version writes anything, and older versions skip records they don’t know. Keep it that way: add fields, don’t change the meaning of old ones, and keep the backup format readable for the previous version. If a change can’t avoid that, write a migration and test it with real data from the last release. `tests/check-upgrade.cjs` and `tests/check-update.cjs` show how.
 
 ## Package a local release
 

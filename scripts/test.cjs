@@ -13,6 +13,7 @@ const browser = new Set([
   'check-portable.cjs',
   'check-recovery.cjs',
   'check-visual-mistakes.cjs',
+  'check-update.cjs',
 ])
 const interactive = process.argv.includes('--browser')
 async function run() {

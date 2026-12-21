@@ -4,14 +4,14 @@ import { simple } from 'acorn-walk'
 
 // Use a fresh originless frame for visual exercises and a terminable worker for JS.
 // Catch runaway synchronous loops before they can freeze a preview tab.
-function guarded(source) {
+function guarded(source, module = false) {
   const edits = []
   const check = ({ body }) => {
     const test = 'if(++window.__iterations>200000)throw Error("Loop stopped. Check your exit condition.")'
     edits.push([body.start, '{' + test + ';'], [body.end, '}'])
   }
   simple(
-    parse(source, { ecmaVersion: 'latest' }),
+    parse(source, { ecmaVersion: 'latest', sourceType: module ? 'module' : 'script' }),
     Object.fromEntries(
       ['ForStatement', 'WhileStatement', 'DoWhileStatement', 'ForOfStatement', 'ForInStatement'].map(
         (k) => [k, check],
@@ -91,7 +91,11 @@ function frameRun(frame, mode, code, tests, finish) {
   const react = mode === 'react'
   const contents = react
     ? '<div id="root"></div>'
-    : code.replace(/<script>([\s\S]*?)<\/script>/gi, (_, text) => '<script>' + guarded(text) + '</script>')
+    : code.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (tag, attributes, text) => {
+        const type = /\btype\s*=\s*["']?([^"'\s>]*)/i.exec(attributes)?.[1]?.toLowerCase()
+        if (type && type !== 'module' && type !== 'text/javascript') return tag
+        return '<script' + attributes + '>' + guarded(text, type === 'module') + '</script>'
+      })
   const app = react
     ? `
  const {useState,useEffect,useRef,useMemo,useId,useCallback,useReducer}=React

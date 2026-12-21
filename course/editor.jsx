@@ -80,8 +80,8 @@ export function Editor({ value, mode, onChange, submit, theme }) {
 }
 export function Code({ content, mode }) {
   const code = useMemo(() => {
-    if (mode === 'board' || (mode === 'choice' && !/[=;{}]|\b(function|const|let)\b/.test(content)))
-      return content
+    const prose = ['choice', 'round'].includes(mode) && !/[=;{}]|\b(function|const|let)\b/.test(content)
+    if (mode === 'board' || prose) return content
     const language =
       mode === 'html'
         ? /<[a-z][^>]*>/i.test(content)

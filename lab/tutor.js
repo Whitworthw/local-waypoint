@@ -453,6 +453,12 @@ class PracticeTutor {
     }
     this.showMode();
     this.composers = new Map();
+    // Questions typed before this tab reloaded to pick up work from another tab.
+    try {
+      const kept = JSON.parse(sessionStorage.getItem('js-tutor-questions')) || [];
+      sessionStorage.removeItem('js-tutor-questions');
+      for (const [thread, text] of kept) if (typeof text === 'string') this.composers.set(thread, text);
+    } catch {}
     this.active = null;
     this.autoResume = false;
     this.busy = false;
@@ -619,6 +625,13 @@ class PracticeTutor {
     $('tutorSend').disabled = this.busy || !el.value.trim();
     el.style.height = 'auto';
     if (el.scrollHeight) el.style.height = el.scrollHeight + 'px';
+  }
+  keepQuestions() {
+    if (this.active) this.composers.set(this.active, $('tutorInput').value || this.inFlight || '');
+    const kept = [...this.composers].filter(([, text]) => text.trim() && !/\bsk-/i.test(text));
+    try {
+      if (kept.length) sessionStorage.setItem('js-tutor-questions', JSON.stringify(kept));
+    } catch {}
   }
   sync(render = false) {
     if (!this.isOpen) return;

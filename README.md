@@ -1,6 +1,6 @@
 # Local Waypoint
 
-Practice front-end engineering, UX and team decisions in your browser. Build a React app, take a mock interview or run a sprint in a fictional checkout team.
+Practice front-end engineering, UX, interviews and team decisions in your browser. Build a React app, answer a mock system design round or run a sprint in a fictional checkout team.
 
 **[Download Local Waypoint for Mac, Windows or Linux](https://github.com/Whitworthw/local-waypoint/releases/latest/download/local-waypoint.zip)** · [Release notes and checksum](https://github.com/Whitworthw/local-waypoint/releases/latest)
 
@@ -14,24 +14,27 @@ That’s it. The course works offline. You can skip Node.js, Git, accounts and A
 
 ## Where to start
 
-| If you have… | Try… |
-| --- | --- |
-| 5 minutes | Search for a single lesson, use **Hint** and check your answer. |
-| 10 minutes | **Practice → 10-minute cram** uses missed questions and topics from practice chats. |
-| 30 minutes | **Practice → 30-minute refresher** alternates predictions and code. |
-| 40 minutes | **Practice → Mock interview** offers a search box, navigation tree or card list. |
-| A project in mind | Choose **React project board**, build it step by step and download your project. Running the exported React project separately requires Node.js. |
+| If you have…           | Try…                                                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 5 minutes              | Search for a single lesson, use **Hint** and check your answer.                                                                                   |
+| 10 minutes             | **Practice → 10-minute cram** uses missed questions and topics from practice chats.                                                               |
+| 30 minutes             | **Practice → 30-minute refresher** alternates predictions and code.                                                                               |
+| 40 minutes             | **Practice → Mock interview** offers a search box, navigation tree or card list.                                                                  |
+| An interview coming up | Choose your role and open **Interview practice** at the end of the path. Most topics finish with a spoken mock round, a timer and a scoring list. |
+| A project in mind      | Choose **React project board**, build it step by step and download your project. Running the exported React project separately requires Node.js.  |
 
-The full course has 17 modules, 131 lessons and 430 extra drills. Pick a role to change the order and scope. A lesson you pass counts everywhere it appears.
+The full course has 31 modules, 271 lessons and 430 extra drills. Pick a role to change the order and scope. A lesson you pass counts everywhere it appears.
 
-| Role path | What you’ll practice |
-| --- | --- |
-| Front-end & UX | JavaScript, HTML, CSS Grid, DOM events, React, test failures and deployment |
-| Design systems | Tokens, accessible components, migration, platform decisions and adoption |
-| Creative technology | Prototyping, motion, keyboard behavior, usability studies and handoff |
-| Web & marketing | Headless CMS design, localization, performance, analytics and experiments |
-| AI & customer delivery | Discovery, API integration, webhooks, AI evaluation and pilot rollout |
-| Engineering management | Capacity, feedback, product tradeoffs, incident response and leadership interviews |
+| Role path              | What you’ll practice                                                               | Interview practice                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Front-end & UX         | JavaScript, HTML, CSS Grid, DOM events, React, test failures and deployment        | Coding, JavaScript utilities, UI rounds, browser and security, system design, product sense |
+| Design systems         | Tokens, accessible components, migration, platform decisions and adoption          | UI rounds, browser and security, system design, component library depth                     |
+| Creative technology    | Prototyping, motion, keyboard behavior, usability studies and handoff              | UI rounds, creative coding, browser and security, product sense                             |
+| Web & marketing        | Headless CMS design, localization, performance, analytics and experiments          | Marketing technology, browser and security, product sense                                   |
+| AI & customer delivery | Discovery, API integration, webhooks, AI evaluation and pilot rollout              | Building with AI models, customer cases, coding, product sense                              |
+| Engineering management | Capacity, feedback, product tradeoffs, incident response and leadership interviews | Manager interviews, system design, product sense                                            |
+
+Every path also has behavioral stories and the job search, from the résumé to the offer. No course covers every interview. The [coverage map](docs/coverage.md) shows what is in here, what is missing and which facts can go out of date.
 
 ## Work through a sprint
 
@@ -41,11 +44,22 @@ Search for **Jira**. Write acceptance criteria, plan with eight points, find iss
 
 ## Keep your progress
 
-- Progress, XP, notes, code and chats live in this browser. Keep the extracted folder in place. Private windows, clearing site data or moving the file can make progress unavailable.
-- Before you update or move, save the course via **Progress → Save backup**. Save the drills and mock interviews via **Practice → Practice report → Move progress → Save progress**. Load the two files from the corresponding screens in the new copy.
-- The offline file and the optional local server use separate browser storage. You can transfer progress between them with those same backups.
+- Progress, XP, notes, code and chats live in this browser, not in the folder. A private window, another browser or clearing site data starts from zero.
+- **Progress → Save backup** puts the course and the practice lab in one file. Save one now and then, and before you update or move.
+- **Progress → Load backup** merges a file with what is already there.
+- The offline file and the optional local server use separate browser storage. Move between them with a backup.
 - A study report is for reviewing your work. Use the backup buttons for restoring progress. Review reports before sharing them. They can contain answers, code, notes and conversations.
 - Use sample data. Only import your own trusted backups. Practice code can run when you open a lesson.
+
+## Update to a new version
+
+Updates are manual. The app never checks for one or downloads anything.
+
+1. In your current copy, choose **Progress → Save backup**.
+2. Rename the old folder and keep it. Extract the [new ZIP](https://github.com/Whitworthw/local-waypoint/releases/latest/download/local-waypoint.zip) next to it.
+3. Open the new **Local Waypoint.html** in the same browser. If your lessons aren’t there, choose **Load backup**.
+
+To go back, open the old folder again. The app also keeps one copy of your progress from before the update under **Settings → Updates and what’s new**. That screen shows your version and these steps too. Version 3.0.0 saves the practice lab in a second file, so read the [update guide](docs/updating.md) if you come from there. It also covers the local server, Git and what was tested.
 
 ## Optional AI tutor
 
@@ -57,6 +71,7 @@ Built-in hints, live checks, examples and the practice lab’s built-in help wor
    ```sh
    node start.cjs --setup
    ```
+
 3. Open **[http://127.0.0.1:4173](http://127.0.0.1:4173)** or the address printed in the terminal. Keep the terminal open and select **Ask tutor**. In the practice lab, choose the AI option from the tutor menu.
 
 **Ctrl+C** stops the session. The setup prompt keeps the key in server memory for this run. It does not save it in browser storage, backups or the project. When you send an AI question, the local server sends the question, relevant lesson or draft, feedback and up to three recent exchanges to [OpenAI’s GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna). Check AI suggestions before using them.
@@ -64,14 +79,15 @@ Built-in hints, live checks, examples and the practice lab’s built-in help wor
 <details>
 <summary>Save a key for this computer or use a password manager</summary>
 
-| Command | Behavior |
-| --- | --- |
-| `node start.cjs --setup` | Use a hidden prompt for this session only. |
-| `node start.cjs --save` | Save a **plain text** key in `.local-waypoint/openai.key` under your home directory. Use only on a private computer. |
-| `node start.cjs` | Start with a saved key if one exists. Otherwise run with AI off. |
-| `node start.cjs --env` | Use `OPENAI_API_KEY` supplied by your environment or password manager. |
-| `node start.cjs --offline` | Start with AI off, ignoring any saved key. |
-| `node start.cjs --forget` | Remove the saved key. Stop running sessions too. |
+| Command                    | Behavior                                                                                                             |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `node start.cjs --setup`   | Use a hidden prompt for this session only.                                                                           |
+| `node start.cjs --save`    | Save a **plain text** key in `.local-waypoint/openai.key` under your home directory. Use only on a private computer. |
+| `node start.cjs`           | Start with a saved key if one exists. Otherwise run with AI off.                                                     |
+| `node start.cjs --env`     | Use `OPENAI_API_KEY` supplied by your environment or password manager.                                               |
+| `node start.cjs --offline` | Start with AI off, ignoring any saved key.                                                                           |
+| `node start.cjs --version` | Show the version of this copy.                                                                                       |
+| `node start.cjs --forget`  | Remove the saved key. Stop running sessions too.                                                                     |
 
 Never put keys in a command, lesson, chat, screenshot or Git commit. If a key is exposed, revoke it in the provider dashboard. See [OpenAI’s key safety guidance](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety).
 
@@ -88,11 +104,12 @@ npm ci
 npm start
 ```
 
-Open the printed local address. For the hidden key prompt, use `npm run setup` instead of `npm start`. See the [development guide](docs/development.md) for tests, the release build and how to add a lesson.
+Open the printed local address. For the hidden key prompt, use `npm run setup` instead of `npm start`. To update a checkout, use `git pull` and `npm ci`. See the [development guide](docs/development.md) for tests and the release build, and [Edit and add lessons](docs/content.md) for the content.
 
 ## Troubleshooting
 
 - **No HTML file?** Use the [ready-to-open ZIP](https://github.com/Whitworthw/local-waypoint/releases/latest/download/local-waypoint.zip). GitHub’s source archive requires the developer setup.
+- **Progress gone after an update?** Use the same browser as before, then **Progress → Load backup**. Your old folder still works.
 - **Browser blocks local files or storage?** Extract everything, then use `node start.cjs --offline` in the folder. The local server listens only on your computer.
 - **AI is off?** After setup, open the address the terminal prints. The double-click file always runs without AI.
 - **Port in use?** Stop the previous session first or set `WAYPOINT_PORT` to an available port. A new port has separate browser storage.

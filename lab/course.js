@@ -6,6 +6,12 @@ const make = (tag, text, cls) => {
   if (cls) el.className = cls;
   return el;
 };
+// Looks like an h3 but reads as the next level under the page title.
+const subtitle = (text) => {
+  const el = make('h3', text);
+  el.setAttribute('aria-level', '2');
+  return el;
+};
 const replace = (el, ...nodes) => el.replaceChildren(...nodes);
 const fmt = (value) =>
   JSON.stringify(value, null, 0)
@@ -621,7 +627,7 @@ function drawTrace() {
     const [caption, values, active, explanation] = walk.steps[step];
     panel.classList.add('worked');
     panel.append(
-      make('h3', walk.heading),
+      subtitle(walk.heading),
       make('div', mode === 5 ? 'Cart items' : 'Starting point', 'meta'),
       tiles(walk.start, mode === 5 && step ? [step - 1] : [], mode !== 5),
       make('div', caption, 'meta'),
@@ -633,7 +639,7 @@ function drawTrace() {
       partial = numbers.slice(0, step),
       sum = partial.reduce((a, b) => a + b, 0);
     panel.append(
-      make('h3', mode ? 'Add each round to the total' : 'Double each number'),
+      subtitle(mode ? 'Add each round to the total' : 'Double each number'),
       make(
         'pre',
         mode ? 'scores.reduce((total, score) => total + score, 0)' : 'scores.map(score => score * 2)',
@@ -691,7 +697,7 @@ function drawTrace() {
     });
     const move = mode === 2;
     panel.append(
-      make('h3', move ? 'Take out one tab and put it back' : 'Swap the highlighted cards'),
+      subtitle(move ? 'Take out one tab and put it back' : 'Swap the highlighted cards'),
       sel,
       make(
         'pre',
@@ -920,6 +926,7 @@ for (const [a, b, c, d, e] of [
   ],
 ])
   sheet($('news'), a, b, c, d, e);
+for (const h of $('news').querySelectorAll('h3')) h.setAttribute('aria-level', '2');
 const live = typeof LiveOutput === 'function' ? new LiveOutput() : null;
 const drills = typeof DrillTrainer === 'function' ? new DrillTrainer() : null;
 const mock = typeof MockInterview === 'function' ? new MockInterview() : null;
@@ -942,7 +949,9 @@ function expire(name) {
   if (document.hasFocus()) refresh();
 }
 function refresh() {
-  if (outdated.size && !document.hidden) location.reload();
+  if (!outdated.size || document.hidden) return;
+  tutor.keepQuestions();
+  location.reload();
 }
 window.addEventListener('focus', refresh);
 document.addEventListener('visibilitychange', refresh);

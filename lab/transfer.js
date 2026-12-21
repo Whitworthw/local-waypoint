@@ -218,6 +218,11 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       if (selected.size > sizeLimit) throw Error();
       data = JSON.parse(await selected.text());
+      if (data?.format === 'waypoint-v1') {
+        status.textContent =
+          'This backup holds the whole course and your practice. Load it from Progress → Load backup.';
+        return;
+      }
       if (!valid(data)) throw Error();
     } catch {
       status.textContent =

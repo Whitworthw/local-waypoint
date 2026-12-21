@@ -117,22 +117,31 @@ part(
 )
 part('Move the highlight with arrow keys', 'current === -1 && step === -1 ? size : current', 'current')
 
-const checks = (id, solution) => {
-  const { tests } = lessonById[id]
-  return tests.every(([, test]) => {
+// Each test gets its own run here. The solution must pass every one and the mistake must fail one.
+const tools = { setTimeout, clearTimeout, performance, structuredClone, console: { log() {} } }
+const checks = async (id, solution) => {
+  for (const [, test] of lessonById[id].tests) {
     try {
-      return vm.runInNewContext(solution + '\n;(' + test + ')', {}, { timeout: 2000 }) === true
+      const code = '"use strict";(async () => {' + solution + '\nreturn (' + test + ')})()'
+      const run = vm.runInNewContext(code, { ...tools }, { timeout: 2000 })
+      if (!(await run)) return false
     } catch {
       return false
     }
-  })
+  }
+  return true
 }
+const pending = []
 function lesson(id, find, replace) {
   const { solution } = lessonById[id]
-  assert.ok(checks(id, solution), id + ' solution')
   assert.ok(solution.includes(find), id + ' solution changed')
-  assert.ok(!checks(id, solution.replace(find, replace)), id + ' accepts a wrong answer')
-  count++
+  pending.push(
+    (async () => {
+      assert.ok(await checks(id, solution), id + ' solution')
+      assert.ok(!(await checks(id, solution.replace(find, replace))), id + ' accepts: ' + replace)
+      count++
+    })(),
+  )
 }
 lesson('data-reduce', 'sum + (card.minutes ?? 0)', '(sum + card.minutes) || 0')
 lesson('data-find', 'cards.every(c => c.approved)', '!cards.some(c => c.blocked)')
@@ -140,4 +149,33 @@ lesson('data-find', 'cards.find(c => c.id === id)', 'cards.findLast(c => c.id ==
 lesson('growth-events', 'ids.add(e.id)', 'if ([...ids].at(-1)?.id !== e.id) ids.add({ id: e.id })')
 lesson('quality-route', 'status!==200', 'status===503 || status===404')
 lesson('quality-route', 'status!==200', 'status>=400')
-console.log(count, 'plausible wrong answers were rejected and their reference answers passed.')
+lesson('code-cache', 'if (!this.items.has(key)) return undefined', '')
+lesson('code-window', 'Math.max(start, last.get(page) + 1)', 'last.get(page) + 1')
+lesson('util-memoize', '!answers.has(input)', '!answers.get(input)')
+lesson('util-retry', '|| !canRetry(error)', '')
+lesson('design-chat', 'a.seq - b.seq', 'String(a.seq).localeCompare(String(b.seq))')
+lesson('design-chat', 'known?.seq !== undefined && message.seq === undefined', 'false')
+lesson('product-rank', 'b.exact - a.exact', 'Math.round(b.exact) - Math.round(a.exact)')
+lesson('product-rank', 'Math.round(exact)', 'Math.floor(exact)')
+lesson('product-size', 'Math.ceil(2 * each / visitors)', 'Math.ceil(each / visitors)')
+lesson('product-interval', 'low > 0 || high < 0', 'low > 0')
+lesson('product-cohort', 'if (!group.length) return []', '')
+lesson('llm-parse', "typeof data.urgent !== 'boolean'", 'data.urgent === undefined')
+lesson('llm-search', 'dot / size', 'dot')
+lesson('llm-hybrid', '60 + i + 1', '1')
+lesson('llm-cite', 'cited.length > 0 && ', '')
+lesson('llm-tools', '!Object.hasOwn(tools, call.tool)', '!(call.tool in tools)')
+lesson('llm-tools', 'a.tool === call.tool && ', '')
+lesson('llm-loop', '!Object.hasOwn(tools, reply.tool)', 'false')
+lesson('llm-loop', "content = 'Error: ' + error.message", 'break')
+lesson('case-csv', "digits === '' || ", '')
+lesson('case-csv', "replaceAll(',', '')", "replace(',', '')")
+lesson('case-sync', 'old.name !== p.name || ', '')
+lesson('motion-map', 'Math.min(1, Math.max(0, share))', 'share')
+Promise.all(pending).then(
+  () => console.log(count, 'plausible wrong answers were rejected and their reference answers passed.'),
+  (e) => {
+    console.error(e.message)
+    process.exitCode = 1
+  },
+)

@@ -43,9 +43,29 @@ const run = async () => {
             await page.getByLabel('Move ' + card.id, { exact: true }).selectOption(String(card.to))
           await page.reload()
           await button(page, 'Check board').click()
+        } else if (l.mode === 'round') {
+          await button(page, 'Finish round').click()
+          await page.waitForSelector('.miss')
+          const questions = page.locator('.round > li')
+          for (const [i, prompt] of l.prompts.entries()) {
+            const question = questions.nth(i)
+            await question.locator('textarea').fill('Notes ' + i)
+            await question.getByRole('button', { name: 'Score it' }).click()
+            // The last answer starts with too few points, which must not pass.
+            const enough = Math.ceil(prompt.points.length / 2)
+            const last = i === l.prompts.length - 1
+            for (let n = 0; n < enough - (last ? 1 : 0); n++)
+              await question.locator('input[type=checkbox]').nth(n).check()
+          }
+          await button(page, 'Finish round').click()
+          await page.locator('.miss').getByText('cover at least half', { exact: false }).waitFor()
+          await page.reload()
+          await questions.last().locator('input[type=checkbox]').last().check()
+          assert.equal(await questions.first().locator('textarea').inputValue(), 'Notes 0')
+          await button(page, 'Finish round').click()
         } else if (l.mode === 'choice') {
           const choices = page.locator('.choices button')
-          await choices.nth((l.correct + 1) % 3).click()
+          await choices.nth((l.correct + 1) % l.choices.length).click()
           await button(page, 'Check answer').click()
           await page.waitForSelector('.miss')
           await choices.nth(l.correct).click()
@@ -59,8 +79,11 @@ const run = async () => {
             await code.getByText('// saved').waitFor()
             await page.locator('.output').getByText('"21"').waitFor()
           }
+          // An unfinished starter may throw. Only a finished exercise has to run without errors.
+          const before = errors.length
           await page.locator('.actionRow .primary').click()
           await page.waitForSelector('.miss')
+          errors.length = before
           await code.fill(l.solution)
           await page.locator('.actionRow .primary').click()
         }
@@ -132,6 +155,10 @@ const run = async () => {
         'learn/team-plan',
         'learn/team-daily',
         'learn/layout-grid',
+        'learn/ui-autocomplete',
+        'learn/design-round',
+        'learn/story-bank',
+        'learn/case-sql',
       ]) {
         await at(page, h)
         const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)

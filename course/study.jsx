@@ -26,10 +26,17 @@ import { labURL, byUnit, lessons, lessonById, change, records, passes, stats, pr
 import { Text, Modal, Pin, Tile, href } from './shared'
 import { run } from './runner'
 import { SprintBoard } from './board'
-import { gradeBoard, describeBoard } from './workshop.js'
+import { MockRound } from './round'
+import { gradeBoard, describeBoard, gradeRound, describeRound } from './workshop.js'
 import { Editor, Code, project } from './editor'
 import { shortcut } from './search.js'
-const modes = { js: 'JavaScript', react: 'React · JSX', html: 'HTML · CSS · JS', choice: 'Scenario' }
+const modes = {
+  js: 'JavaScript',
+  react: 'React · JSX',
+  html: 'HTML · CSS · JS',
+  choice: 'Scenario',
+  round: 'Mock round',
+}
 function sequence(l, s) {
   return s.path.lessons.includes(l) ? s.path.lessons : lessons
 }
@@ -49,7 +56,7 @@ function TutorMessage({ answer }) {
   )
 }
 function choiceContext(l, r) {
-  return ['choice', 'board'].includes(l.mode)
+  return ['choice', 'board', 'round'].includes(l.mode)
     ? [l.example, l.challenge, r.answer?.slice(0, 1100)].filter(Boolean).join('\n')
     : ''
 }
@@ -82,6 +89,7 @@ export function Tutor({ id, close }) {
             choiceContext(l, r),
             l.choices?.join(' | '),
             l.cards && describeBoard(l, r.moves || []),
+            l.prompts && describeRound(l, r.round).slice(0, 1800),
             r.choice != null ? l.choices?.[r.choice] : '',
             r.events?.findLast((e) => e.type === 'check')?.feedback,
             (r.draft ?? l.starter ?? '').slice(0, 2200),
@@ -338,10 +346,16 @@ function HistoryLog({ r, l }) {
 function Exercise({ l, theme, open, s }) {
   const r = records[l.id],
     board = l.mode === 'board',
-    choice = board || l.mode === 'choice',
+    spoken = l.mode === 'round',
+    pick = l.mode === 'choice',
+    choice = board || spoken || pick,
     moves = board ? (r.moves ?? l.cards.map(() => 0)) : [],
     visual = ['react', 'html'].includes(l.mode)
-  const draft = board ? describeBoard(l, moves) : (r.draft ?? l.starter),
+  const draft = board
+      ? describeBoard(l, moves)
+      : spoken
+        ? describeRound(l, r.round)
+        : (r.draft ?? l.starter),
     frame = useRef(),
     checks = useRef(),
     running = useRef(),
@@ -354,9 +368,18 @@ function Exercise({ l, theme, open, s }) {
   const [notes, setNotes] = useState(false)
   const [width, setWidth] = useState(100)
   const last = r.events?.findLast((e) => e.type === 'check')
-  const past = last && (choice && !board ? last.choice === r.choice : last.draft === draft) ? last : null
-  const tested = past,
-    ok = !!tested?.ok
+  const right = r.choice === l.correct
+  // An update can reorder answers. Show a saved result only while it still agrees with the lesson.
+  const tested = !last
+    ? null
+    : pick
+      ? last.choice === r.choice && last.ok === right
+        ? { ...last, feedback: l.reasons[r.choice] }
+        : null
+      : last.draft === draft
+        ? last
+        : null
+  const ok = !!tested?.ok
   const route = sequence(l, s)
   const next = route[route.indexOf(l) + 1] || route.find((lesson) => lesson !== l && !passes(lesson))
   const handleEdit = (patch) => {
@@ -382,13 +405,13 @@ function Exercise({ l, theme, open, s }) {
     if (busy) return
     const before = stats()
     const finish = (data) => {
-      const grade = board ? gradeBoard(l, moves) : null
-      const ok = board
+      const grade = board ? gradeBoard(l, moves) : spoken ? gradeRound(l, r.round) : null
+      const ok = grade
         ? grade.ok
         : choice
           ? l.correct === r.choice
           : !data.error && data.checks?.length === l.tests.length && data.checks.every((t) => t.ok)
-      const feedback = board
+      const feedback = grade
         ? grade.feedback
         : choice
           ? l.reasons[r.choice]
@@ -405,7 +428,7 @@ function Exercise({ l, theme, open, s }) {
         type: 'check',
         ok,
         feedback,
-        ...(choice && !board ? { choice: r.choice, draft: l.choices[r.choice] } : { draft }),
+        ...(pick ? { choice: r.choice, draft: l.choices[r.choice] } : { draft }),
       }
       const current = records[l.id]
       if (!choice && (current.draft ?? l.starter) !== draft) {
@@ -439,7 +462,9 @@ function Exercise({ l, theme, open, s }) {
   return (
     <section className="panel exercise">
       <div className="row between">
-        <h2>{board ? 'Sprint board' : choice ? 'Your call' : 'Your turn'}</h2>
+        <h2>
+          {board ? l.board || 'Sprint board' : spoken ? 'Mock round' : choice ? 'Your call' : 'Your turn'}
+        </h2>
         <span className="row xp">
           <Zap size={15} fill="currentColor" />
           {passes(l) ? '25 XP earned' : '+25 XP'}
@@ -450,6 +475,8 @@ function Exercise({ l, theme, open, s }) {
       </p>
       {board ? (
         <SprintBoard lesson={l} moves={moves} update={(moves) => handleEdit({ moves })} />
+      ) : spoken ? (
+        <MockRound lesson={l} round={r.round} update={(round) => handleEdit({ round })} />
       ) : choice ? (
         <div className="choices">
           {l.choices.map((v, i) => (
@@ -547,9 +574,17 @@ function Exercise({ l, theme, open, s }) {
           type="button"
           onClick={submit}
           className="btn primary"
-          disabled={busy || (choice && !board && !Number.isInteger(r.choice))}
+          disabled={busy || (pick && !Number.isInteger(r.choice))}
         >
-          {busy ? 'Checking…' : board ? 'Check board' : choice ? 'Check answer' : 'Run checks'}
+          {busy
+            ? 'Checking…'
+            : board
+              ? 'Check board'
+              : spoken
+                ? 'Finish round'
+                : choice
+                  ? 'Check answer'
+                  : 'Run checks'}
           {!choice && <kbd aria-hidden="true">{shortcut('↵')}</kbd>}
         </button>
         <button
@@ -581,7 +616,11 @@ function Exercise({ l, theme, open, s }) {
               {ok ? (bonus?.milestone ? 'Module complete' : 'You got it') : 'Try again'}
               {bonus && bonus.draft === draft && <span className="xp">+{bonus.points} XP</span>}
             </strong>
-            {(!ok || choice) && <p>{tested.feedback}</p>}
+            {(!ok || choice) && (
+              <p>
+                <Text>{tested.feedback}</Text>
+              </p>
+            )}
             {ok && (
               <p>
                 <Text>{l.takeaway}</Text>
@@ -605,7 +644,9 @@ function Exercise({ l, theme, open, s }) {
       {ok && l.challenge && (
         <div className="flow challenge">
           <h3>{l.unit === 'team' ? 'Write the handoff' : 'Try it out loud'}</h3>
-          <p>{l.challenge}</p>
+          <p>
+            <Text>{l.challenge}</Text>
+          </p>
           <textarea
             value={r.answer || ''}
             rows="4"
@@ -615,7 +656,9 @@ function Exercise({ l, theme, open, s }) {
           />
           <details>
             <summary>Compare with a sample answer</summary>
-            <p>{l.model}</p>
+            <p>
+              <Text>{l.model}</Text>
+            </p>
           </details>
         </div>
       )}

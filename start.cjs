@@ -8,7 +8,8 @@ const { createLocal } = require('./server/local.cjs')
 async function main(args) {
   if (
     args.length > 1 ||
-    (args.length && !['--setup', '--save', '--env', '--forget', '--offline', '--help'].includes(args[0]))
+    (args.length &&
+      !['--setup', '--save', '--env', '--forget', '--offline', '--version', '--help'].includes(args[0]))
   )
     throw Error('Unknown option. Run node start.cjs --help. Never put a key in a command.')
   const flag = args[0]
@@ -18,14 +19,22 @@ node start.cjs --setup     Enter a hidden key for this session
 node start.cjs --save      Save a key to your private home folder
 node start.cjs --env       Use OPENAI_API_KEY from your environment
 node start.cjs --offline   Ignore any saved key
-node start.cjs --forget    Delete the saved key`)
+node start.cjs --forget    Delete the saved key
+node start.cjs --version   Show the version of this copy`)
+  const fromSource = fs.existsSync(path.join(__dirname, 'scripts', 'build.cjs'))
+  if (flag === '--version') {
+    const [file, pattern] = fromSource
+      ? ['package.json', /"version": "([\d.]+)"/]
+      : ['dist/index.html', /data-version="([\d.]+)"/]
+    const [, version] = fs.readFileSync(path.join(__dirname, file), 'utf8').match(pattern)
+    return console.log('Local Waypoint v' + version)
+  }
   const store = settings()
   if (flag === '--forget') {
     store.remove()
     console.log('Saved key removed. Stop any running sessions that used it.')
     return
   }
-  const fromSource = fs.existsSync(path.join(__dirname, 'scripts', 'build.cjs'))
   let files
   if (fromSource) {
     try {

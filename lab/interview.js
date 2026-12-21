@@ -462,7 +462,7 @@ class MockInterview extends CodingExercise {
     this.workspace(
       root,
       make('div', 'Your task', 'meta'),
-      make('h3', first),
+      subtitle(first),
       rules,
       sample,
       demo,
@@ -471,7 +471,7 @@ class MockInterview extends CodingExercise {
     );
     const extras = make('div', undefined, 'mockFollow');
     extras.append(
-      make('h3', 'What the interviewer might ask next'),
+      subtitle('What the interviewer might ask next'),
       make('p', 'Say your answer out loud. Open each question to compare.'),
     );
     for (const [question, answer] of set.followups) {
