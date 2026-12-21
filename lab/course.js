@@ -24,20 +24,29 @@ let saved = {},
   job = null,
   timeout;
 const fresh = new URLSearchParams(location.search).get('fresh') === '1';
+// Each tab holds its own copy of the practice data. Once another tab changes a
+// record, this copy is out of date and must not be written over it. Drafts save
+// on every keystroke, so reloading on return brings back the work from both tabs.
+const outdated = new Set();
+function keep(name, data) {
+  if (fresh || outdated.has(name)) return false;
+  localStorage.setItem(name, JSON.stringify(data));
+  return true;
+}
 if (fresh) $('storage').textContent = 'Practice round. Changes aren’t saved.';
 const key = 'vanillajs-28-v1';
 try {
   if (!fresh) saved = JSON.parse(localStorage.getItem(key) || '{}') || {};
 } catch {}
-const seen = new Set(saved.done || []),
-  drafts = saved.drafts || {};
+const seen = new Set(Array.isArray(saved.done) ? saved.done : []),
+  drafts = saved.drafts && typeof saved.drafts === 'object' ? saved.drafts : {};
 let current = Number.isInteger(saved.current) && lessons[saved.current] ? saved.current : 0;
 const allTime = lessons.reduce((sum, d) => sum + d.minutes, 0);
 const num = (i) => String(i + 1).padStart(2, '0');
 const save = () => {
   if (fresh) return;
   try {
-    localStorage.setItem(key, JSON.stringify({ done: [...seen], current, drafts }));
+    keep(key, { done: [...seen], current, drafts });
   } catch {
     journal.warn();
   }
@@ -919,6 +928,24 @@ const library = new MethodGuide();
 const journal = new PracticeJournal();
 const tutor = new PracticeTutor();
 const morning = new MorningCram();
+const stores = [coach, mock, journal, tutor, morning].filter(Boolean);
+window.addEventListener('storage', (e) => {
+  const name = e.key;
+  if (fresh || (name !== key && !stores.some((s) => (s.storageName || s.key) === name))) return;
+  // If this tab holds work it couldn't save, keep it here instead of reloading.
+  if (!stores.some((s) => s.unsaved || s.storageWarning)) expire(name);
+});
+// Another tab saves its clock as it is hidden, which can land after this tab
+// already has focus. Reload right away then, before anything new is typed here.
+function expire(name) {
+  outdated.add(name);
+  if (document.hasFocus()) refresh();
+}
+function refresh() {
+  if (outdated.size && !document.hidden) location.reload();
+}
+window.addEventListener('focus', refresh);
+document.addEventListener('visibilitychange', refresh);
 $('arrayReport').onclick = $('mobileReport').onclick = () => go('report');
 $('reminder').ontoggle = () => {
   if ($('reminder').open) journal.help('reminder');

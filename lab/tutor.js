@@ -524,7 +524,7 @@ class PracticeTutor {
   persist() {
     if (fresh) return;
     try {
-      localStorage.setItem(this.storageName, JSON.stringify(this.chats));
+      if (keep(this.storageName, this.chats)) this.unsaved = false;
     } catch {
       this.unsaved = true;
     }

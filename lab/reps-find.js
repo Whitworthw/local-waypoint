@@ -17,7 +17,7 @@ const findReps = {
       'Show the first ticket price at or below budget. Return null if none fit. Free tickets count.',
       (prices, budget) => prices.find((p) => p <= budget) ?? null,
       [
-        [[18, 9, 4], 10],
+        [[18, 9, 4], 9],
         [[0, 6], 6],
         [[7, 5], 4],
       ],
@@ -459,7 +459,14 @@ const findReps = {
           5,
           7,
         ],
-        [[{ start: 1, end: 3 }], 3, 6],
+        [
+          [
+            { start: 1, end: 3 },
+            { start: 6, end: 8 },
+          ],
+          3,
+          6,
+        ],
         [[{ start: 3, end: 4 }], 2, 5],
       ],
       'Two meetings overlap when each starts before the other ends.',
@@ -554,7 +561,7 @@ const findReps = {
       'Position -1 reads the last message without removing it.',
     ],
     [
-      'Show the second most recent notification. Return null if there are fewer than two.',
+      'Alerts run from oldest to newest. Show the second most recent one. Return null if there are fewer than two.',
       (alerts) => alerts.at(-2) ?? null,
       [[['New', 'Sent', 'Saved']], [['One']], [['A', 'B']]],
       'Count backwards from -1 at the end to reach -2.',

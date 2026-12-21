@@ -201,6 +201,7 @@ class CodingExercise {
         'Spaces inside the text',
         'Nothing matches',
         'Empty list',
+        'Punctuation in the query',
       ],
       [
         'Rank and cap the results',
@@ -210,6 +211,7 @@ class CodingExercise {
         'Blank query',
         'No match',
         'Empty list',
+        'A match at a later word still ranks second',
       ],
     ];
     attempt.results.forEach((t, i) => {
@@ -299,13 +301,22 @@ class MockInterview extends CodingExercise {
   save() {
     if (fresh) return;
     try {
-      localStorage.setItem(this.key, JSON.stringify(this.data));
+      if (!keep(this.key, this.data) || !this.unsaved) return;
+      this.unsaved = false;
+      if ($('mockSave')) $('mockSave').textContent = this.saveNote;
     } catch {
       this.unsaved = true;
       if ($('mockSave'))
         $('mockSave').textContent =
           'Keep this tab open. Storage is unavailable. Export your report before leaving.';
     }
+  }
+  get saveNote() {
+    return fresh
+      ? 'Practice round. Changes aren’t saved.'
+      : this.unsaved
+        ? 'Keep this tab open and export your report.'
+        : 'Your drafts and attempts save in this browser.';
   }
   record(type, fields = {}) {
     this.part.events.push({ at: isoNow(), elapsedMs: this.elapsed, type, ...fields });
@@ -475,15 +486,7 @@ class MockInterview extends CodingExercise {
       };
       extras.append(extra);
     }
-    const note = make(
-      'p',
-      fresh
-        ? 'Practice round. Changes aren’t saved.'
-        : this.unsaved
-          ? 'Keep this tab open and export your report.'
-          : 'Your drafts and attempts save in this browser.',
-      'quiet',
-    );
+    const note = make('p', this.saveNote, 'quiet');
     note.id = 'mockSave';
     extras.append(platformPractice());
     root.append(moreAbout('Practice follow-up questions', extras), accordion);
@@ -536,7 +539,7 @@ function platformPractice() {
     [
       'How would you connect the search box to the results?',
       'Use the input event so typing, pasting and clearing all work. Keep focus in the input. Render each match as text.',
-      'input.addEventListener("input", () => {\n  const matches = solve(labels, input.value);\n  list.replaceChildren(...matches.map(label => {\n    const row = document.createElement("li");\n    row.textContent = label;\n    return row;\n  }));\n  statusEl.textContent = matches.length + " results";\n});',
+      'input.addEventListener("input", () => {\n  const matches = solve(labels, input.value);\n  list.replaceChildren(...matches.map(label => {\n    const row = document.createElement("li");\n    row.textContent = label;\n    return row;\n  }));\n  statusEl.textContent = matches.length +\n    (matches.length === 1 ? " result" : " results");\n});',
     ],
     [
       'Search stutters with 10,000 items. What do you check first?',
@@ -561,7 +564,7 @@ function platformPractice() {
     [
       'How would you open the menu without making it hard to use?',
       'Start with a real button. Keep aria-expanded in sync with the panel. Let Escape close the menu and return focus to the button. Keep the change instant for people who prefer less motion.',
-      'function closeMenu() {\n  panel.hidden = true;\n  trigger.setAttribute("aria-expanded", "false");\n  trigger.focus();\n}\npanel.addEventListener("keydown", event => {\n  if (event.key === "Escape") closeMenu();\n});',
+      'function closeMenu() {\n  panel.hidden = true;\n  trigger.setAttribute("aria-expanded", "false");\n  trigger.focus();\n}\nfor (const el of [trigger, panel]) {\n  el.addEventListener("keydown", event => {\n    if (event.key === "Escape" && !panel.hidden) closeMenu();\n  });\n}',
     ],
   ];
   for (const [q, a, code] of cards) box.append(moreAbout(q, make('p', a), make('pre', code)));

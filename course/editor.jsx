@@ -7,10 +7,22 @@ import { cssLanguage } from '@codemirror/lang-css'
 import { html, htmlLanguage } from '@codemirror/lang-html'
 import { oneDark, oneDarkHighlightStyle } from '@codemirror/theme-one-dark'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
-import { bracketMatching, syntaxHighlighting, defaultHighlightStyle } from '@codemirror/language'
+import {
+  bracketMatching,
+  syntaxHighlighting,
+  defaultHighlightStyle,
+  HighlightStyle,
+} from '@codemirror/language'
 import { highlightTree } from '@lezer/highlight'
 import { zipSync, strToU8 } from 'fflate'
 import { download } from './progress'
+// Darken the two default colors that fall below 4.5:1 on the light editor background.
+const darker = { '#085': '#00734a', '#e40': '#b83200' }
+const lightHighlightStyle = HighlightStyle.define(
+  defaultHighlightStyle.specs.map((spec) =>
+    darker[spec.color] ? { ...spec, color: darker[spec.color] } : spec,
+  ),
+)
 export function Editor({ value, mode, onChange, submit, theme }) {
   const ref = useRef(),
     view = useRef(),
@@ -21,7 +33,7 @@ export function Editor({ value, mode, onChange, submit, theme }) {
       parent: ref.current,
       doc: value,
       extensions: [
-        ...(theme === 'dark' ? [oneDark] : [syntaxHighlighting(defaultHighlightStyle)]),
+        ...(theme === 'dark' ? [oneDark] : [syntaxHighlighting(lightHighlightStyle)]),
         lineNumbers(),
         drawSelection(),
         history(),
@@ -33,6 +45,7 @@ export function Editor({ value, mode, onChange, submit, theme }) {
         mode === 'html' ? html() : javascript({ jsx: mode === 'react' }),
         EditorView.contentAttributes.of({
           'aria-label': 'Your code',
+          'aria-describedby': 'editorKeys',
           spellcheck: 'false',
           autocapitalize: 'off',
           autocorrect: 'off',

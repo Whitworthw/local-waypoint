@@ -21,13 +21,16 @@ const quality = {
         '<<<<<<< HEAD\n<button disabled={saving}><SaveIcon /></button>\n=======\n<button aria-label="Save"><SaveIcon /></button>\n>>>>>>> main',
       task: 'What should the resolved button contain?',
       options: [
-        ['Only the disabled prop. The icon is clear enough.', 'An icon alone may have no accessible name.'],
+        [
+          'Only the disabled prop. The icon is clear enough for everyone who sees it.',
+          'An icon alone may have no accessible name.',
+        ],
         [
           'Only the label. Disable the whole form using CSS.',
           'CSS styling alone does not block keyboard activation or preserve the pending logic.',
         ],
         [
-          'Keep aria-label="Save" and disabled={saving}. Check both the accessible name and repeated activation.',
+          'Both aria-label="Save" and disabled={saving}. Check them together.',
           'Both changes have a purpose. Verify the combined behavior.',
         ],
       ],
@@ -55,14 +58,17 @@ const quality = {
       task: 'A test sleeps 500 ms, then reads a toast that may need two seconds. What should change first?',
       options: [
         [
-          'Use a retrying assertion for the specific Saved status and isolate the test record.',
+          'Retry an assertion for the Saved status and isolate the test record.',
           'This waits for the intended result and keeps other tests from changing the record.',
         ],
         [
           'Sleep ten seconds after every click.',
           'This slows the suite and still relies on timing guesses.',
         ],
-        ['Retry the entire suite until one run passes.', 'A lucky run does not explain the failure.'],
+        [
+          'Retry the entire suite until one run passes, then merge on that result.',
+          'A lucky run does not explain the failure.',
+        ],
       ],
       correct: 0,
       hint: 'The test should wait for a condition you can observe.',
@@ -102,7 +108,7 @@ const result = screen(503,[])`,
         ],
         [
           'HTTP errors stay distinct from empty data',
-          `screen(503,[])==='error'&&screen(404,[1])==='error'`,
+          `screen(503,[])==='error'&&screen(404,[1])==='error'&&screen(403,[1])==='error'&&screen(204,[])==='error'`,
         ],
         ['Malformed data cannot pass', `[undefined,null,'x',{}].every(x=>screen(200,x)==='error')`],
         ['Good empty and populated states', `screen(200,[])==='empty'&&screen(200,[0])==='ready'`],
@@ -127,11 +133,11 @@ const result = screen(503,[])`,
       task: 'How do you handle a pull request that sends every form value to monitoring?',
       options: [
         [
-          'Approve until the issue is diagnosed and promise to delete logs later.',
+          'Approve until the issue is diagnosed and promise to delete the extra logs later.',
           'Exposure begins at collection. Cleaning up downstream copies can be difficult.',
         ],
         [
-          'Request an allowlist of safe diagnostic fields and test that sample private values never appear.',
+          'Allow only safe diagnostic fields and test that private values never appear.',
           'The team can trace the error while reducing exposure.',
         ],
         [
@@ -161,12 +167,12 @@ const result = screen(503,[])`,
       task: 'Saved documents still work in the old editor. The pause condition is met. What is your first move?',
       options: [
         [
-          'Expand the group to see if the rate averages down.',
+          'Expand the group to see if the rate averages down across more documents.',
           'That exposes more users after a known stop signal.',
         ],
         ['Delete the flag so the new path is consistent.', 'Removing the fallback makes recovery harder.'],
         [
-          'Pause expansion, route people back to the compatible editor and check that save errors recover.',
+          'Pause expansion, return people to the old editor and check recovery.',
           'This limits user impact and verifies the fallback before diagnosis continues.',
         ],
       ],
@@ -192,10 +198,13 @@ const result = screen(503,[])`,
       task: 'The build passed and desktop looks good. The release requires mobile retry verification. What belongs in the handoff?',
       options: [
         [
-          'Keep the rollout at 5%. Give the next owner the mobile reproduction, the expected result and the rollback rule.',
+          'Keep the rollout at 5%. Share the mobile steps, expected result and rollback rule.',
           'The next shift knows what is verified and what still blocks expansion.',
         ],
-        ['Call the release complete because CI passed.', 'CI does not prove the missing live behavior.'],
+        [
+          'Call the release complete because CI passed and the desktop layout already looks good.',
+          'CI does not prove the missing live behavior.',
+        ],
         ['Post only the deployment link.', 'The link omits the unresolved risk and decision rule.'],
       ],
       correct: 0,

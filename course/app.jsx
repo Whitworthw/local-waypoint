@@ -60,6 +60,7 @@ import {
   report,
 } from './progress'
 import { Tile, Modal, Pin, LessonLink, Medal, Bar, num, href } from './shared'
+import { search, shortcut } from './search.js'
 import { Lesson, Tutor } from './study'
 import { TutorSetup } from './tutor-setup'
 
@@ -81,7 +82,7 @@ function Header({ active, open }) {
             <small>v{APP_VERSION}</small>
           </span>
         </a>
-        <nav className="row">
+        <nav className="row" aria-label="Main">
           {tabs.map(([id, I, label]) => (
             <a key={id} href={'#' + id} aria-current={active === id ? 'page' : undefined} className="row">
               <I size={18} />
@@ -94,7 +95,7 @@ function Header({ active, open }) {
             className="icon"
             onClick={() => open('search')}
             aria-label="Search lessons"
-            title="Search lessons (⌘ K)"
+            title={'Search lessons (' + shortcut('K') + ')'}
           >
             <Search />
           </button>
@@ -236,6 +237,7 @@ function Week({ s }) {
           return (
             <span
               key={i}
+              role="img"
               className={(done ? 'done ' : '') + (i + offset === 0 ? 'today' : '')}
               title={d + (done ? ' · Practiced' : '')}
               aria-label={d + (done ? ' practiced' : ' not practiced')}
@@ -255,7 +257,7 @@ function Badges({ s, full }) {
   return (
     <section className={'panel awards ' + (full ? 'all' : '')} id="badges">
       <div className="row between">
-        <h2>Achievements</h2>
+        <h2 tabIndex={-1}>Achievements</h2>
         {full ? (
           <span className="muted">
             {earned} / {s.badges.length} earned
@@ -298,6 +300,8 @@ function PathPicker({ s, close }) {
             onClick={() => {
               selectPath(p.id)
               close()
+              // The new path replaces the button that opened this dialog.
+              requestAnimationFrame(() => document.querySelector('.pathSwitch')?.focus())
             }}
           >
             <Tile
@@ -343,7 +347,7 @@ function Path({ s, open }) {
           {plan.id === 'all' ? 'Choose a role' : 'Switch path'}
           <ChevronDown size={16} />
         </button>
-        <h1>{plan.title}</h1>
+        <h1 tabIndex={-1}>{plan.title}</h1>
         <div className="meta row">
           <span>
             <Layers />
@@ -418,7 +422,12 @@ function Move() {
     e.target.value = ''
     try {
       if (file.size > 20000000) throw Error('Use a backup smaller than 20 MB.')
-      const data = JSON.parse(await file.text())
+      let data
+      try {
+        data = JSON.parse(await file.text())
+      } catch {
+        throw Error('This file isn’t a Waypoint backup. Select the JSON file you saved from this course.')
+      }
       if (
         !confirm(
           'Merge this course backup? Passed lessons and attempts are kept. The most recent version of each lesson supplies its drafts, notes and bookmarks.',
@@ -474,7 +483,7 @@ function Move() {
 function Progress({ s }) {
   return (
     <main className="wrap page">
-      <h1>Your progress</h1>
+      <h1 tabIndex={-1}>Your progress</h1>
       {s.path.id !== 'all' && (
         <p className="progressScope">
           All paths share this progress and XP.{' '}
@@ -558,7 +567,7 @@ function Lab({ s }) {
     .slice(0, 4)
   return (
     <main className="wrap page">
-      <h1>Practice</h1>
+      <h1 tabIndex={-1}>Practice</h1>
       {review.length > 0 && (
         <section className="panel padded review">
           <h2>Worth revisiting</h2>
@@ -597,7 +606,7 @@ function Saved() {
   const list = lessons.filter((l) => records[l.id].saved || records[l.id].notes)
   return (
     <main className="wrap page slim">
-      <h1>Saved</h1>
+      <h1 tabIndex={-1}>Saved</h1>
       <section className="panel padded">
         <h2>Bookmarks &amp; notes</h2>
         {list.length ? (
@@ -624,12 +633,7 @@ function Saved() {
 function Find({ close, s }) {
   const [query, set] = useState('')
   const matches = query.trim()
-    ? lessons.filter((l) =>
-        [l.title, byUnit[l.unit].title, l.task, l.why, l.example, l.challenge, ...l.steps]
-          .join(' ')
-          .toLowerCase()
-          .includes(query.trim().toLowerCase()),
-      )
+    ? search(lessons, query, (l) => byUnit[l.unit].title)
     : [s.next, ...s.seen.filter((l) => l !== s.next).slice(0, 4)]
   return (
     <Modal title="Find a lesson" close={close}>
@@ -637,10 +641,7 @@ function Find({ close, s }) {
         placeholder="Search for Grid, Jira, React, CMS…"
         type="search"
         aria-label="Find a lesson"
-        autoFocus
-        ref={(node) => {
-          if (node && !node.value) node.focus()
-        }}
+        data-autofocus
         value={query}
         onChange={(e) => set(e.target.value)}
         onKeyDown={(e) => {
@@ -650,7 +651,13 @@ function Find({ close, s }) {
           }
         }}
       />
-      <small>{query ? matches.length + ' matches' : 'Up next & recent'}</small>
+      <small role="status">
+        {!query.trim()
+          ? 'Up next & recent'
+          : !matches.length
+            ? 'No matches. Try fewer words.'
+            : matches.length + (matches.length === 1 ? ' match' : ' matches')}
+      </small>
       {matches.map((l) => (
         <a className="row linkline" onClick={close} key={l.id} href={href(l)}>
           <Tile id={l.unit} />
@@ -669,6 +676,7 @@ function App() {
     [modal, open] = useState(new URLSearchParams(location.search).get('tutor') === 'ai' ? 'tutor' : null)
   const [theme, setTheme] = useState(document.documentElement.dataset.theme || 'dark')
   const [focus, setFocus] = useState(false)
+  const shown = useRef(route)
   const toggle = () => {
     const t = theme === 'light' ? 'dark' : 'light'
     setTheme(t)
@@ -710,8 +718,15 @@ function App() {
   }, [])
   useEffect(() => {
     document.title = (l ? l.title : tabs.find((t) => t[0] === active)[2]) + ' · ' + APP_NAME
-    if (route === '#progress/awards') document.getElementById('badges')?.scrollIntoView()
+    const awards = route === '#progress/awards' && document.getElementById('badges')
+    if (awards) awards.scrollIntoView()
     else window.scrollTo(0, 0)
+    // Start keyboard and screen reader users at the new heading. Leave the first load alone.
+    if (shown.current !== route) {
+      shown.current = route
+      const heading = awards ? awards.querySelector('h2') : document.querySelector('main h1')
+      heading?.focus({ preventScroll: true })
+    }
     if (l) change(l.id, { visited: Date.now() })
   }, [route])
   return (

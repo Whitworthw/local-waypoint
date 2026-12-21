@@ -260,6 +260,9 @@ return copy;`,
       'The start is before the first song',
       'The drop is past the last song',
       'The start is between two positions',
+      'The drop is before the first song',
+      'The drop is between two positions',
+      'The start is past the last song',
     ],
     cases: [
       [
@@ -289,6 +292,18 @@ return copy;`,
       ],
       [
         [['A', 'B'], 0.5, 1],
+        ['A', 'B'],
+      ],
+      [
+        [['A', 'B', 'C'], 0, -1],
+        ['A', 'B', 'C'],
+      ],
+      [
+        [['A', 'B', 'C'], 0, 1.5],
+        ['A', 'B', 'C'],
+      ],
+      [
+        [['A', 'B'], 2, 0],
         ['A', 'B'],
       ],
     ],
@@ -323,6 +338,9 @@ return copy;`,
       'A position is past the last card',
       'A position is negative',
       'A position falls between cards',
+      'The first position is past the last card',
+      'The second position is negative',
+      'The first position falls between cards',
     ],
     cases: [
       [
@@ -348,6 +366,18 @@ return copy;`,
       ],
       [
         [['A', 'B'], 1, 0.5],
+        ['A', 'B'],
+      ],
+      [
+        [['A', 'B'], 2, 0],
+        ['A', 'B'],
+      ],
+      [
+        [['A', 'B'], 0, -1],
+        ['A', 'B'],
+      ],
+      [
+        [['A', 'B'], 0.5, 1],
         ['A', 'B'],
       ],
     ],

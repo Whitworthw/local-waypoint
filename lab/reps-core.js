@@ -152,7 +152,7 @@ const coreReps = {
       'Both limits must hold for the same day. Use && to require both.',
     ],
     [
-      'Build live search. Keep names containing the query anywhere. Ignore case and outer query spaces. A blank query shows all names.',
+      'Build live search. Keep names containing the query anywhere. Ignore case and outer query spaces. A blank query shows all names. Return a new list.',
       (names, query) => {
         const term = query.trim().toLowerCase();
         return names.filter((name) => name.toLowerCase().includes(term));

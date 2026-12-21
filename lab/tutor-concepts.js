@@ -369,7 +369,9 @@ function explainConcept(question, context = {}) {
     );
   }
   const compare = (list) =>
-    list.map((k) => '`' + topics[k].label + '`\n' + (topics[k].useCase || topics[k].summary)).join('\n\n');
+    list
+      .map((k) => '`' + topics[k].label + '`\n' + topics[k].summary + ' ' + topics[k].useCase)
+      .join('\n\n');
   if (
     keys.length === 1 &&
     prior &&

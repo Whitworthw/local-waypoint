@@ -23,7 +23,7 @@ const growth = {
       task: 'The same event signup link appears on 30 pages and changes monthly. How should editors manage it?',
       options: [
         [
-          'Copy the entire button markup onto each page.',
+          'Copy the entire button markup onto each page so editors can change it there.',
           'Copies drift, and changing the component would require 30 edits.',
         ],
         [
@@ -31,7 +31,7 @@ const growth = {
           'This hides a content change behind an engineering release.',
         ],
         [
-          'Reference one validated link entry from the pages and preview the affected pages before publishing.',
+          'Reference one link entry from every page and preview the affected pages.',
           'One edit updates the references. A dependency preview shows the full effect.',
         ],
       ],
@@ -54,15 +54,15 @@ const growth = {
         'Preview a long translation and a right-to-left layout. Give each market an owner and a clear publish gate.',
       ],
       example:
-        'Market   Headline    Offer             Publish\nEN       Ready       Approved          Yes\nFR       Ready       Pending review    No\nAR       Draft       Missing           No',
+        'Locale   Headline    Offer             Publish\nen-US    Ready       Approved          Yes\nfr-FR    Ready       Pending review    No\nar-AE    Draft       Missing           No',
       task: 'The French headline is ready. The campaign requires a locally approved price, which is missing. What should go live?',
       options: [
         [
-          'Keep the last approved French page until the offer is ready. Ship approved markets separately.',
+          'Keep the last approved French page. Ship approved markets separately.',
           'The current page stays usable while the unapproved promotion remains out of view.',
         ],
         [
-          'Use the English price everywhere and translate it later.',
+          'Use the English price everywhere and translate the offer once it is approved.',
           'Language fallback cannot confirm currency, eligibility or review.',
         ],
         [
@@ -93,11 +93,11 @@ const growth = {
       task: 'The top linked guide was renamed. The new page has equivalent content. What should happen to its old URL?',
       options: [
         [
-          'Redirect all old pages to the home page.',
+          'Redirect all old pages to the home page so visitors can look for the guide.',
           'Visitors expecting the guide now have to search again.',
         ],
         [
-          'Permanently redirect it to the new guide in one hop and check that the destination works.',
+          'Permanently redirect it to the new guide in one hop and check it.',
           'The mapping preserves the visitor’s intent and avoids a chain.',
         ],
         ['Remove it and rely on a new sitemap.', 'A sitemap cannot repair an existing bookmark or email.'],
@@ -114,7 +114,7 @@ const growth = {
       id: 'growth-speed',
       title: 'Diagnose a slow campaign hero',
       minutes: 6,
-      why: 'A beautiful campaign feels blank for four seconds on a phone. Largest Contentful Paint (LCP) helps locate when the largest visible content first appears.',
+      why: 'A beautiful campaign feels blank for nearly three seconds on a phone. Largest Contentful Paint (LCP) helps locate when the largest visible content first appears.',
       steps: [
         'Confirm which element is the LCP candidate on real devices. Look at field data and reproduce a slow visit in a lab.',
         'Read the network waterfall. Separate server wait, resource discovery delay, download and render delay.',
@@ -129,11 +129,11 @@ const growth = {
           'That saves about 0.15 seconds. The browser spends much longer waiting to discover the image.',
         ],
         [
-          'Lazy-load the top hero after the visitor scrolls.',
+          'Lazy-load the top hero after the visitor scrolls to free up the connection.',
           'The hero is already visible. Deferring its request can make the wait longer.',
         ],
         [
-          'Put a responsive image in the initial HTML and verify its request starts sooner.',
+          'Put a responsive image in the initial HTML so its request starts sooner.',
           'The browser can now find the image without waiting for the script.',
         ],
       ],
@@ -192,6 +192,10 @@ const result = conversions([
           `conversions([{type:'signup',consent:true},{type:'signup',id:'',consent:true},{type:'signup',id:42,consent:true}])===0`,
         ],
         [
+          'A repeat later in the list counts once',
+          `conversions([{type:'signup',id:'s1',consent:true},{type:'signup',id:'s2',consent:true},{type:'signup',id:'s1',consent:true}])===2`,
+        ],
+        [
           'A later permitted event can count',
           `conversions([{type:'signup',id:'x'},{type:'signup',id:'x',consent:true},{type:'signup',id:'y',consent:true}])===2`,
         ],
@@ -215,7 +219,7 @@ const result = conversions([
       task: 'Which observation can you support from these numbers?',
       options: [
         [
-          'Completions rose 20%, but visitor conversion fell from 10% to 6%. Check traffic mix and form completion.',
+          'Completions rose 20%, but visitor conversion fell from 10% to 6%.',
           '120 is 20 more than 100. The overall rate fell four percentage points. Completion among starters also fell from 50% to 40%.',
         ],
         [
@@ -223,7 +227,7 @@ const result = conversions([
           'That figure describes the count. The denominator also changed.',
         ],
         [
-          'The form redesign caused every lost signup.',
+          'The form redesign caused every lost signup, so restoring it will fix the rate.',
           'The source mix could have changed. We need more evidence to assign cause.',
         ],
       ],
@@ -249,11 +253,11 @@ const result = conversions([
       task: 'What is the next responsible decision?',
       options: [
         [
-          'Roll out B because 8% is higher than 6%.',
+          'Roll out B because 8% is higher than 6% and the sample is large enough.',
           'Visitors who never loaded the script may be missing from B.',
         ],
         [
-          'Compare assignment logs to exposures, repair the mismatch and rerun under the agreed plan.',
+          'Compare both logs, repair the mismatch and rerun the agreed plan.',
           'This checks whether both denominators capture the same population.',
         ],
         [
@@ -266,7 +270,7 @@ const result = conversions([
       takeaway: 'A fair comparison depends on trustworthy assignment and measurement.',
       challenge: 'Write a two-line status update for a sponsor.',
       model:
-        'The new layout looks promising but the exposure split is inconsistent with the test plan. We will audit the two logging paths and hold rollout until we can trust the comparison.',
+        'We cannot call a result yet because the exposure split is 8,000 to 2,000 and the plan was 50/50. We will audit the two logging paths and hold rollout until we can trust the comparison.',
       docs: 'https://www.microsoft.com/en-us/research/group/experimentation-platform-exp/articles/diagnosing-sample-ratio-mismatch-in-a-b-testing/',
     }),
     decision({
@@ -288,11 +292,11 @@ const result = conversions([
           'Already delivered records could be duplicated. Identify which ones are missing first.',
         ],
         [
-          'Keep sending traffic because the page has no error message.',
+          'Keep sending traffic because the page has no error message and submits succeed.',
           'The successful interface hides an incomplete journey.',
         ],
         [
-          'Pause rollout, restore the verified path, reconcile IDs and replay only confirmed misses with deduplication.',
+          'Pause, restore the verified path and replay only the confirmed misses.',
           'This stops more loss and checks the downstream result.',
         ],
       ],

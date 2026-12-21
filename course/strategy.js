@@ -25,7 +25,7 @@ const strategy = {
           'Even if deployment became instant, review would still dominate the timeline.',
         ],
         [
-          'Pilot parallel review on a low-risk content type. Track elapsed time and corrections.',
+          'Pilot parallel review on low-risk content and track corrections.',
           'This tests the largest wait and watches for quality loss.',
         ],
         [
@@ -52,7 +52,7 @@ const strategy = {
         'Agree on the next decision date and explain what work is being deferred. Revisit the forecast when facts change.',
       ],
       example:
-        'Available  20 engineer-weeks after leave\nSupport     4\nRequired    7 accessibility fixes\nGrowth      6 experiment infrastructure\nRefresh     8 full redesign or 3 discovery',
+        'Available  20 engineer-weeks after leave\nSupport     4\nRequired    7 accessibility fixes\nGrowth      6 experiment infrastructure\nRefresh     8 full redesign, including 3 discovery',
       task: 'Accessibility and the growth experiment are commitments. Which plan fits the quarter while preserving support?',
       options: [
         [
@@ -64,7 +64,7 @@ const strategy = {
           'That changes an agreed commitment without resolving it with stakeholders.',
         ],
         [
-          'Plan support, accessibility, experiment infrastructure and three weeks of redesign discovery. Check the design dependency.',
+          'Plan support, both commitments and three engineer-weeks of discovery.',
           '4 + 7 + 6 + 3 fits the 20 available. The full refresh still needs a separate decision.',
         ],
       ],
@@ -91,11 +91,11 @@ const strategy = {
       task: 'The vendor is cheaper but has no demonstrated export. What do you recommend?',
       options: [
         [
-          'Require an export-and-restore trial with sample campaigns before ranking the viable options.',
+          'Require an export-and-restore trial before ranking the options.',
           'A missing requirement can outweigh a five-unit difference. The pilot checks that risk.',
         ],
         [
-          'Buy immediately because the first-year total is lower.',
+          'Buy immediately because the first-year total is the lower of the two.',
           'The estimate omits the impact of losing access to campaign rules.',
         ],
         [
@@ -125,11 +125,11 @@ const strategy = {
       task: 'What is the best opening for the one-on-one?',
       options: [
         [
-          '“You are unreliable. Why does this keep happening?”',
+          '“You are unreliable. Why does this keep happening to your handoffs?”',
           'A character judgment can make it harder to surface the actual problem.',
         ],
         [
-          '“Both handoffs missed the QA window. Can you walk me through what got in the way?”',
+          '“Both handoffs missed the QA window. What got in the way?”',
           'It states the behavior and invites information before choosing a remedy.',
         ],
         [
@@ -159,7 +159,7 @@ const strategy = {
       task: 'What does the pilot support?',
       options: [
         [
-          'Expand because the first draft took 19 minutes.',
+          'Expand because the first draft took only 19 minutes to write.',
           'The comparison leaves out review and corrections.',
         ],
         [
@@ -167,7 +167,7 @@ const strategy = {
           'Prompt count is activity. The team cares about correct documentation and elapsed time.',
         ],
         [
-          'Hold the rollout. Improve the input schema and add a prop check before repeating the pilot.',
+          'Hold the rollout, add a prop check and repeat the pilot.',
           '39 minutes exceeds 35 and error count also rose. A targeted change addresses both risks.',
         ],
       ],
@@ -202,7 +202,7 @@ const strategy = {
           'That overstates your contribution and gives no insight into how you led.',
         ],
         [
-          '“We used modern technology and had a successful launch.”',
+          '“We used modern technology and had a successful launch. Everyone worked hard, communicated well and delivered a great experience that our customers really loved.”',
           'The outcome and the decision are too vague to evaluate.',
         ],
       ],
@@ -234,7 +234,7 @@ const strategy = {
           'A long inventory leaves the main decision and risks unexplained.',
         ],
         [
-          'Keep the six-team pilot, restore previews for the affected teams and request one week for verification before expansion.',
+          'Hold at six teams, restore previews and verify for one week.',
           'The recommendation protects a required outcome and gives a clear next decision.',
         ],
         [

@@ -238,7 +238,7 @@ const layout = {
   grid-template-columns: 72px minmax(0, 1fr);
 }
 .title { overflow-wrap: anywhere }`,
-      task: 'Keep the first column at 80px and the 8px gap. Let the second track shrink with minmax and wrap the filename anywhere it needs to. Show the whole name.',
+      task: 'Keep the first column at 80px and the 8px gap. Let the second track shrink with minmax and wrap the filename with `overflow-wrap: anywhere`. Show the whole name.',
       starter: board(
         `.frame {
     display: grid;
@@ -272,10 +272,17 @@ const layout = {
           'Long text wraps without horizontal overflow',
           measure(
             220,
-            `getComputedStyle(box.querySelector('.name')).overflowWrap === 'anywhere' && box.scrollWidth <= box.clientWidth && box.querySelector('.name').scrollHeight <= box.querySelector('.name').clientHeight`,
+            `getComputedStyle(box.querySelector('.name')).overflowWrap === 'anywhere' && box.scrollWidth <= box.clientWidth && box.querySelector('.name').scrollHeight <= box.querySelector('.name').clientHeight && box.querySelector('.name').scrollWidth <= box.querySelector('.name').clientWidth`,
           ),
         ],
         ['The filename column grows with the panel', measure(640, `near(items[1].width,552)`)],
+        [
+          'The track shrinks even before the text can wrap',
+          measure(
+            240,
+            `(name => { name.style.overflowWrap = 'normal'; try { return near(name.getBoundingClientRect().width,152) } finally { name.style.overflowWrap = '' } })(box.querySelector('.name'))`,
+          ),
+        ],
       ],
       takeaway: 'Size the track and decide how content behaves inside it. These are separate jobs.',
       docs: mdn('CSS/Reference/Values/minmax'),
@@ -550,7 +557,7 @@ ${setup}const result = ${sample}`
 const js = {
   id: 'js',
   title: 'JavaScript essentials',
-  summary: 'Turn tiny interface decisions into functions, from a price label to a reusable stepper.',
+  summary: 'Turn tiny interface decisions into functions, from a button label to a reusable stepper.',
   milestone: 'Build the logic for a quantity stepper',
   lessons: [
     {
@@ -915,7 +922,7 @@ ages.map(days => days <= 7)
       tests: [
         [
           'Only open cards for this owner remain',
-          '(() => {const a={owner:"Sam",status:"open"}; const c=[a,{owner:"Sam",status:"closed"},{owner:"Z",status:"open"}]; const n=myOpen(c,"Sam");return n.length===1 && n[0]===a && c.length===3})()',
+          '(() => {const a={owner:"Sam",status:"open"}; const c=[a,{owner:"Sam",status:"draft"},{owner:"Z",status:"open"}]; const n=myOpen(c,"Sam");return n.length===1 && n[0]===a && c.length===3})()',
         ],
         [
           'Kept objects stay in order',
@@ -943,7 +950,9 @@ ages.map(days => days <= 7)
 sizes.find(n => n > 20)   // 28
 sizes.some(n => n > 20)   // true
 sizes.every(n => n > 20)  // false
-[].every(n => n > 20)     // true`,
+
+const none = []
+none.every(n => n > 20)   // true`,
       task: 'Return an object with selected (first matching id or null), blocked (any card is blocked), and ready (at least one card and all are approved). Each flag is a boolean.',
       ...build(
         'function toolbar(cards, id)',
@@ -964,6 +973,10 @@ sizes.every(n => n > 20)  // false
         [
           'An empty queue is never ready',
           '((t)=>t.ready===false && t.blocked===false && t.selected===null)(toolbar([],0))',
+        ],
+        [
+          'Unapproved work is not ready, and the first match wins',
+          '(() => {const a={id:1,blocked:false,approved:false}, b={id:1,blocked:false,approved:true}; const t=toolbar([a,b],1); return t.selected===a && t.blocked===false && t.ready===false})()',
         ],
       ],
       takeaway:
@@ -996,7 +1009,10 @@ times.reduce((sum, n) => sum + n, 0)
       hint: '`array.reduce((acc, item, index, array) => nextAcc, start)`. Add `(card.minutes ?? 0)` to sum. The parentheses handle missing minutes before the addition.',
       tests: [
         ['Add the values inside the cards', 'totalMinutes([{minutes:3},{minutes:5},{minutes:2}]) === 10'],
-        ['A missing estimate adds zero', 'totalMinutes([{}, {minutes:7}, {minutes:null}]) === 7'],
+        [
+          'A missing estimate adds zero',
+          'totalMinutes([{minutes:3}, {}, {minutes:7}, {minutes:null}]) === 10',
+        ],
         ['No cards means zero minutes', 'totalMinutes([]) === 0'],
       ],
       takeaway:
@@ -1093,9 +1109,10 @@ const next = rest.toSpliced(3, 0, item)
         'The comparison gets two items. A negative result puts a first, a positive result puts b first and zero keeps their relative order.',
         'Use `a - b` for ascending numbers. Swap them for descending order.',
       ],
-      example: `[12, 3, 7].toSorted()            // [12, 3, 7]
-[12, 3, 7].toSorted((a,b) => a-b)  // [3, 7, 12]
-[12, 3, 7].toSorted((a,b) => b-a)  // [12, 7, 3]`,
+      example: `const times = [12, 3, 7]
+times.toSorted()                 // [12, 3, 7]
+times.toSorted((a, b) => a - b)  // [3, 7, 12]
+times.toSorted((a, b) => b - a)  // [12, 7, 3]`,
       task: 'Return a new array of the same cards, shortest time first. All minutes are numbers. Preserve the order of tied cards and the original list.',
       ...build(
         'function quickest(cards)',
@@ -1147,7 +1164,7 @@ const fake = async () => ({
   ok: true, json: async () => ({ name: "Sam" })
 })
 await loadUser(fake)  // { name: "Sam" }`,
-      task: 'Call request once. On success the body is { cards: [...] }. Return that array, even if empty. Return null on a bad status, failed request or JSON error.',
+      task: 'Call request once. On success the body is { cards: [...] }. Return that array, even if empty. Return null on a bad status without reading the body. Also return null on a failed request or JSON error.',
       ...build(
         'async function loadCards(request)',
         'await loadCards(async () => ({\n  ok: true, json: async () => ({ cards: ["Menu"] })\n}))',
@@ -1209,7 +1226,7 @@ words
         ],
         [
           'A blank query returns open titles, quickest first',
-          `JSON.stringify(queue([{title:"Tabs",status:"open",minutes:12},{title:"Info",status:"open",minutes:2},{title:"Icon",status:"closed",minutes:1}]," ")) === '["Info","Tabs"]'`,
+          `JSON.stringify(queue([{title:"Tabs",status:"open",minutes:12},{title:"Info",status:"open",minutes:2},{title:"Icon",status:"draft",minutes:1}]," ")) === '["Info","Tabs"]'`,
         ],
         [
           'No matches or no cards gives an empty list',

@@ -8,7 +8,7 @@ Use Node.js 22.13 or newer. Run `npm ci` to install the locked dependencies. A c
 | `npm test` | Check the catalog, solution cases, drill coverage, privacy controls and tutor requests with synthetic inputs. |
 | `npm run build` | Compile static assets and dependency notices in `dist/`. |
 | `npx playwright install chromium webkit` | Install the two browsers for integration checks. |
-| `npm run test:browser` | Open a disposable local server and a fresh Chromium profile. Run every lesson, test role switching, keyboard focus, XP, backups and drill navigation. |
+| `npm run test:browser` | Open a disposable local server and a fresh Chromium profile. Run every lesson, test role switching, keyboard focus, XP, backups, drill navigation, work in two tabs, full storage and known wrong answers. |
 | `npm run test:browser -- --webkit` | Repeat with WebKit. |
 
 The browser tests start and stop their own local test server. Set `TEST_URL` to an existing, isolated development URL ending in a slash if needed. Never run automated lessons against a real learner’s browser profile. No live AI requests are required.

@@ -2,7 +2,7 @@ import { units, lessons, lessonById, byUnit, paths } from './catalog.js'
 export { units, lessons, lessonById, byUnit, paths }
 export const duration = (ls) => ls.reduce((total, l) => total + l.minutes, 0)
 export const durationText = (mins) =>
-  mins >= 60 ? Math.floor(mins / 60) + 'h ' + (mins % 60 ? (mins % 60) + 'm' : '') : mins + ' min'
+  mins >= 60 ? Math.floor(mins / 60) + 'h' + (mins % 60 ? ' ' + (mins % 60) + 'm' : '') : mins + ' min'
 export const key = 'waypoint.v1.'
 const today = (d) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-')
 export const day = (n) => {

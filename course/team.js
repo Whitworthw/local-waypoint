@@ -24,11 +24,11 @@ const team = {
       task: 'A support request says retry is confusing. Which extra acceptance criterion could a tester verify?',
       options: [
         [
-          'Use a nicer animation on the checkout form.',
+          'Use a nicer animation on the checkout form so that retrying feels less confusing.',
           '“Nicer” has no shared pass condition. A loading effect cannot tell someone what to do.',
         ],
         [
-          'On a decline, announce the error and let Tab reach Retry without re-entering the cart.',
+          'On a decline, announce the error and let Tab reach Retry. Keep the cart.',
           'A tester can hear the error, use the keyboard and check that the two items remain.',
         ],
         [
@@ -52,18 +52,18 @@ const team = {
       steps: [
         'During refinement, ask what a shopper should be able to do when this slice ships.',
         'Draw a path from UI to API and back. Split by user outcome, including the tests and design work for that outcome.',
-        'Link dependencies in both directions. In this team, “is blocked by” points to the issue that must finish first. Name an owner for each unknown.',
+        'Link each dependency once. Jira shows it on both issues. In this team, “is blocked by” points to the issue that must finish first. Name an owner for each unknown.',
       ],
       example:
         'SHOP-21  Keep the cart on decline\n  is blocked by → PAY-4  Return a safe error code\n  can start now → agree on a sample error response\nNext slice → suggest another payment method',
       task: 'The API contract is unclear. Which plan lets the team learn early without pretending the integration works?',
       options: [
         [
-          'Agree on an error example today, prototype the decline path against it and require a real integration check before Done.',
+          'Agree on an error example, prototype against it and require a real integration check.',
           'The example unblocks UI work. The live contract still needs proof.',
         ],
         [
-          'Split into one sprint for CSS, one for JavaScript and one for testing.',
+          'Split into one sprint for CSS, one for JavaScript and one for testing the finished integration.',
           'The team waits three sprints to see whether shoppers can recover.',
         ],
         [
@@ -119,7 +119,7 @@ const team = {
         },
         {
           id: 'SHOP-22',
-          title: 'Announce the error and focus Retry',
+          title: 'Announce the error and keep Retry reachable',
           points: 3,
           to: 1,
           why: 'The goal explicitly includes keyboard recovery.',
@@ -148,7 +148,7 @@ const team = {
       steps: [
         'A clause is a field, an operator and a value. For example, `project = SHOP` limits the search to one project.',
         'Join required conditions with `AND`. `currentUser()` means the person running the search. `openSprints()` selects active sprints.',
-        'Use `statusCategory != Done` to omit completed work across named statuses. Save the filter and check it against a known issue.',
+        'Use `statusCategory != Done` to omit completed work across named statuses. Save the filter and check it against a known issue. Jira Cloud now labels projects “spaces” and issues “work items”. Existing `project` queries still work.',
       ],
       example:
         'project = SHOP AND sprint in openSprints()\nAND assignee = currentUser()\nAND statusCategory != Done\nORDER BY updated DESC',
@@ -159,7 +159,7 @@ const team = {
           'This hides teammates and unassigned cards. It also includes completed and future work.',
         ],
         [
-          'project = SHOP OR sprint in openSprints()',
+          'project = SHOP OR sprint in openSprints() OR statusCategory != Done',
           'OR pulls in any SHOP item and other projects with open sprints.',
         ],
         [
@@ -239,11 +239,11 @@ const team = {
       task: 'A tested redirect takes one support point. A new page takes five. You have two support points and the checkout goal still matters. What do you do?',
       options: [
         [
-          'Add the page and delete the keyboard tests.',
+          'Add the page and delete the keyboard tests to make room for the extra three points.',
           'Quality cannot be traded away silently. The keyboard outcome is central to the goal.',
         ],
         [
-          'Confirm the redirect meets the need, agree on it with the team and log the larger request for refinement.',
+          'Confirm the redirect meets the need, agree on it and log the larger request.',
           'This addresses the deadline while keeping the forecast honest.',
         ],
         [
@@ -274,12 +274,12 @@ const team = {
       task: 'The pointer path works. QA hears the decline twice and cannot reach Retry. How should the team record it?',
       options: [
         [
-          'Close the ticket because the visual design matches.',
+          'Close the ticket because the visual design matches and the pointer path works.',
           'The agreed interaction fails. Matching a screenshot is insufficient.',
         ],
         ['Publish and check analytics next month.', 'Known blockers should be addressed before rollout.'],
         [
-          'Keep it open, attach the reproduction, assign a fix and ask QA to repeat the keyboard path.',
+          'Keep it open, attach the steps, assign a fix and ask QA to retest.',
           'A reviewer can now tell whether the fix actually resolves the defect.',
         ],
       ],
@@ -289,7 +289,7 @@ const team = {
       challenge: 'Write a bug report with expected and actual behavior. Include a retest step.',
       model:
         'On the test checkout, choose Decline and press Pay with Enter. Expected one announcement and a reachable Retry button. Actual two announcements and focus on the page body. After the fix, repeat using only the keyboard.',
-      docs: 'https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html',
+      docs: 'https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html',
     }),
     {
       id: 'team-close',

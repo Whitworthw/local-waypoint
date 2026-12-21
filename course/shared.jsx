@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import {
   X,
   Star,
@@ -67,9 +67,12 @@ export function Modal({ title, close, children, side = false }) {
   const r = useRef(),
     cb = useRef(close)
   cb.current = close
-  useEffect(() => {
+  // A layout effect closes the dialog while it is still on the page, so the browser
+  // can return focus to the control that opened it.
+  useLayoutEffect(() => {
     const el = r.current
     el.showModal()
+    el.querySelector('[data-autofocus]')?.focus()
     el.oncancel = (e) => {
       e.preventDefault()
       cb.current()

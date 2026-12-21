@@ -182,7 +182,7 @@ const sliceReps = {
         return copy;
       },
       [
-        [['A', 'B', 'C'], 'C'],
+        [['A', 'B', 'C', 'D'], 'C'],
         [['A', 'B'], 'X'],
         [[2, 4, 2], 2],
       ],
@@ -232,7 +232,7 @@ const sliceReps = {
       [
         [['A', 'B', 'C', 'D'], 'A', 'D'],
         [['A', 'B', 'C'], 'C', 'A'],
-        [['A', 'B'], 'A', 'X'],
+        [['A', 'B', 'C'], 'A', 'X'],
       ],
       'Look up the target again after removing the dragged tab because its position may have changed.',
     ],

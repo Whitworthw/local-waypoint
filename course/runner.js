@@ -22,6 +22,18 @@ function guarded(source) {
     source = source.slice(0, at) + txt + source.slice(at)
   return source
 }
+// The offline build uses production React, which reports a number and a web address.
+const reactErrors = {
+  31: 'React can’t show a plain object. Render one of its text or number fields instead.',
+  130: 'React got an empty component. Check that its name is defined and spelled the same way.',
+  185: 'Too many updates in a row. Check for an effect that sets state on every render.',
+  300: 'This render used fewer Hooks than the last one. Call every Hook before an early return.',
+  301: 'Too many re-renders. Set state in an event handler or an effect, not while rendering.',
+  310: 'This render used more Hooks than the last one. Call Hooks at the top level, never in a condition.',
+  321: 'Call Hooks inside a component, not outside it.',
+}
+export const explain = (message) =>
+  reactErrors[/Minified React error #(\d+);/.exec(message)?.[1]] || message
 function checks(tests) {
   return (
     'const __results=[];\n' +
@@ -92,7 +104,8 @@ function frameRun(frame, mode, code, tests, finish) {
   const script = (text) => '<script>' + text.replace(/<\/script/gi, '<\\/script') + '</script>'
   const nonce = Math.random().toString(36).slice(2)
   const msg = (e) => {
-    if (e.source === frame.contentWindow && e.data?.run === nonce) finish(e.data)
+    if (e.source === frame.contentWindow && e.data?.run === nonce)
+      finish(e.data.error ? { ...e.data, error: explain(String(e.data.error)) } : e.data)
   }
   const header = `window.__iterations=0;
  function __report(data){parent.postMessage({...data,run:"${nonce}"},"*")}

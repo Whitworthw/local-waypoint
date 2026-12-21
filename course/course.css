@@ -121,6 +121,10 @@ button:not(:disabled):active,
   outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
+h1[tabindex='-1']:focus,
+h2[tabindex='-1']:focus {
+  outline: 0;
+}
 svg {
   flex: none;
   stroke-width: 1.85;
@@ -303,6 +307,11 @@ a.linkline:hover {
 }
 .accent {
   color: var(--accent);
+}
+p a.accent,
+li a.accent {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .mint {
   color: var(--mint);
@@ -1265,6 +1274,16 @@ dialog.drawer {
 }
 .liveHead {
   border-top: 1px solid var(--line);
+}
+.editorKeys {
+  display: none;
+  font-weight: 450;
+  text-align: center;
+}
+@media (pointer: fine) and (min-width: 1101px) {
+  .workbox:has(.cm-focused) .editorKeys {
+    display: inline;
+  }
 }
 .liveHead i {
   background: var(--mint);

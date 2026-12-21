@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
     make('summary', 'Move progress'),
     make(
       'p',
-      'Save your refresher, 10 reps, arrays, mock interviews and cram sessions here. Load the file in another browser or on the new site. Include chats to personalize the cram session there.',
+      'Save your refresher, 10 reps, arrays, mock interviews and cram sessions here. Load the file in another browser or in a new copy of WP_NAME. Include chats to personalize the cram session there.',
     ),
     choice,
     button('Save progress', download),
@@ -203,7 +203,8 @@ document.addEventListener('DOMContentLoaded', () => {
       link.href = URL.createObjectURL(blob);
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-      status.textContent = 'Choose the js-progress file on the other site. Keep this file private.';
+      status.textContent =
+        'Load the js-progress file in the other browser or copy. Keep this file private.';
     } catch {
       status.textContent = 'Couldn’t save progress. You can still download your practice report.';
     }

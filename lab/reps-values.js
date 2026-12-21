@@ -216,7 +216,7 @@ const valueReps = {
       [
         [['Lee', 'LEE'], 'lee'],
         [['Maya'], 'Jo'],
-        [['Kit', 'DEV'], 'dev'],
+        [['Kit', 'DEV'], 'Dev'],
       ],
       'Compare lowercase copies and return the actual name from the list.',
     ],
@@ -224,7 +224,7 @@ const valueReps = {
       'Keep links whose labels start with prefix, ignoring case. Keep the original spelling and order. An empty prefix matches every label.',
       (labels, prefix) => labels.filter((label) => label.toLowerCase().startsWith(prefix.toLowerCase())),
       [
-        [['Help', 'Home', 'Search'], 'h'],
+        [['Help', 'Home', 'Search'], 'H'],
         [['One', 'Two'], 'TH'],
         [['A', 'b'], ''],
       ],
@@ -867,7 +867,7 @@ const valueReps = {
         if (copy.length >= 2) [copy[0], copy[1]] = [copy[1], copy[0]];
         return copy;
       },
-      [[['A', 'B', 'C']], [['Only']], [[]]],
+      [[['A', 'B', 'C']], [['Only']], [['A', 'B']]],
       'Check the length before writing either spot so no extra tab appears.',
     ],
     [

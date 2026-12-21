@@ -77,6 +77,10 @@ function App() {
       tests: [
         ['Keep the Reviews heading', `q("main h1")?.textContent.trim() === "Reviews"`],
         ['Show 3 left in a paragraph', `q("main p")?.textContent.trim() === "3 left"`],
+        [
+          'Calculate the number instead of typing it',
+          `!!q("main p") && !/\\b3\\b/.test(App.toString().replace(/\\/\\/.*|\\/\\*[^]*?\\*\\//g, ""))`,
+        ],
       ],
       takeaway:
         'Change done to 4 and watch the preview. When the number comes from the data, the label stays accurate.',
@@ -298,7 +302,7 @@ function App() {
   setNames(old => [...old, name])
   setDraft("")
 }`,
-      task: 'Finish add. Append each nonblank note, clear the field after adding, and keep earlier notes. IDs are provided.',
+      task: 'Finish add. Append each nonblank note, clear the field after adding, and keep earlier notes. Build a new array each time. IDs are provided.',
       starter: noteForm('    // Save the note here'),
       hint: 'After checking text.trim(), create const item = { id: next.current++, name: text.trim() }. Then setNotes(old => [...old, item]) and setText("").',
       solution: noteForm(`    const name = text.trim()
@@ -314,6 +318,11 @@ function App() {
             '  Check focus ',
             'q("li")?.textContent === "Check focus" && q("input").value === ""',
           ),
+        ],
+        [
+          'Copy the list instead of changing it',
+          // A local copy may use the same name, so only flag names that were not declared here.
+          `(src => ![...src.matchAll(/\\b(notes|old|prev)\\.(?:push|unshift|splice)\\(/g)].some(m => !new RegExp("(?:const|let|var)\\\\s+" + m[1] + "\\\\s*=").test(src)))(App.toString())`,
         ],
         [
           'Keep both notes in order',
@@ -474,7 +483,7 @@ const total = users.filter(u => u.active).length`,
       <li key={row.id}>
         <button aria-pressed={row.done}
           onClick={() => toggle(row.id)}>
-          {row.name} {row.done ? "✓" : ""}
+          {row.name} <span aria-hidden="true">{row.done ? "✓" : ""}</span>
         </button>
       </li>
     )}</ul>
@@ -654,6 +663,10 @@ const systems = {
           'Compact changes both spaces to 6px',
           `(await click(q("button")), getComputedStyle(q(".card")).padding === "6px" && getComputedStyle(q(".actions")).gap === "6px" && getComputedStyle(q(".card")).getPropertyValue("--card-inset").trim() === "6px")`,
         ],
+        [
+          'Padding and gap both read --card-inset',
+          `(q(".card").style.setProperty("--card-inset", "20px"), getComputedStyle(q(".card")).padding === "20px" && getComputedStyle(q(".actions")).gap === "20px")`,
+        ],
       ],
       takeaway:
         'A scale defines which sizes exist. A semantic token tells designers and engineers where each size belongs.',
@@ -737,6 +750,10 @@ const systems = {
         [
           'Disabled Share cannot trigger the callback',
           `(await click(qa("button")[1]), q("output").textContent === "1")`,
+        ],
+        [
+          'Other native props reach the button',
+          `(() => { const box = document.createElement("div"); flushSync(() => createRoot(box).render(React.createElement(Button, { title: "Tip", "aria-label": "Close" }, "x"))); const b = box.querySelector("button"); return b?.title === "Tip" && b.getAttribute("aria-label") === "Close" })()`,
         ],
       ],
       takeaway:
@@ -850,7 +867,7 @@ return <>
       why: 'A refactor left the Follow button looking correct, but it no longer tells assistive technology when it is selected. Catch the regression before release.',
       steps: [
         'Define the contract in terms a user can observe. Find the button by its role and name, check its starting state, press it, then check the next state.',
-        'In this lab the harness supplies the button and an activation function. Your test should return a boolean. It runs against a working button and three broken ones.',
+        'In this lab the harness supplies the button and an activation function. Your test should return a boolean. It runs against a working button and four broken ones.',
         'In a real project, use Testing Library to query by role and user-event for interactions. Add a keyboard check and compare screenshots of each state before releasing.',
       ],
       example: `// A project with Testing Library and jest-dom
@@ -882,6 +899,10 @@ expect(mute).toHaveAttribute("aria-pressed", "true")`,
         [
           'Reject a button that cannot turn off',
           `(await verify(qa("button")[2], () => click(qa("button")[2]))) === false`,
+        ],
+        [
+          'Reject a button that starts pressed',
+          `(await (async () => { const b = document.createElement("button"); b.textContent = "Follow"; b.setAttribute("aria-pressed", "true"); let n = 0; return verify(b, async () => b.setAttribute("aria-pressed", String(n++ === 0))) })()) === false`,
         ],
         [
           'Reject a mislabeled button',
@@ -1167,7 +1188,7 @@ const capstone = {
       minutes: 6,
       why: 'Your team wants one place to find a project and see its status. Start with a single screen and static data. No server or login needed.',
       steps: [
-        'First write the component here. This editor already mounts `App`. The next steps let you repeat the project on your Mac.',
+        'First write the component here. This editor already mounts `App`. The next steps let you repeat the project on your computer.',
         'For a local project, install a current Node.js LTS release. In Terminal, run the commands below in an empty workspace. Open the local address that Vite prints.',
         'Follow the files. `index.html` contains the root element. `src/main.jsx` puts React there. `src/App.jsx` describes the screen. Replace the demo files with the examples in the next two lessons.',
         'In this course editor, leave out imports and exports. In each new lesson you get a working checkpoint. To rehearse, try each change from memory in your own files first.',
@@ -1206,9 +1227,9 @@ npm run dev`,
       steps: [
         'Read one project. Its `id` identifies a row, `title` is the name, and `status` is either open or done.',
         'Define `Card` above App. Accept a `project` prop. In App, map the projects into one card per item.',
-        'On the Mac, replace `src/main.jsx` with the entry file below. It connects the root to App and removes the template CSS import. Keep the Vite-generated root in `index.html`.',
+        'On your computer, replace `src/main.jsx` with the entry file below. It connects the root to App and removes the template CSS import. Keep the Vite-generated root in `index.html`.',
       ],
-      example: `// src/main.jsx on your Mac
+      example: `// src/main.jsx on your computer
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import App from "./App.jsx"
@@ -1249,7 +1270,7 @@ function App() {
         'Create a normalized copy for matching. `filter` the original data first. Then `map` the matching rows into cards.',
         'For your local `src/App.jsx`, use the import and export below around your completed editor code. Keep the cards and data in that file for now.',
       ],
-      example: `// src/App.jsx on your Mac
+      example: `// src/App.jsx on your computer
 import { useState } from "react"
 
 // Paste all your editor code here,
@@ -1370,7 +1391,7 @@ const visible = files.filter(file =>
         'Run the local checks below. Exercise search, Done, zero results and Reset by keyboard on a narrow and wide screen. This lab checks the UI. It cannot verify your local build or deploy.',
         'For Vercel, use sample data. Check the team, project, access settings, Vite preset, `npm run build` and `dist`. A first deployment can go to production. Keep secrets out of client files. Publish only when ready.',
       ],
-      example: `# Inside your project folder on your Mac
+      example: `# Inside your project folder on your computer
 npm run build
 npm run preview
 # Open the printed URL. Test, then press Control+C.

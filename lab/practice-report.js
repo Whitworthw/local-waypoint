@@ -97,6 +97,7 @@ class PracticeJournal {
   constructor() {
     this.key = 'js-practice-history-v1';
     this.storageWarning = false;
+    this.notes = {};
     this.includeTutorChats = true;
     this.pending = null;
     this.data = { guided: this.empty(), arrays: this.empty() };
@@ -152,14 +153,20 @@ class PracticeJournal {
   warn() {
     this.storageWarning = true;
     for (const id of ['guidedStorage', 'storage', 'logWarning']) {
+      this.notes[id] ??= $(id).textContent;
       $(id).hidden = false;
       $(id).textContent = 'Browser storage unavailable. Download your report before closing this tab.';
     }
   }
+  recovered() {
+    this.storageWarning = false;
+    for (const [id, text] of Object.entries(this.notes)) $(id).textContent = text;
+    $('logWarning').hidden = true;
+  }
   save() {
     if (fresh) return;
     try {
-      localStorage.setItem(this.key, JSON.stringify(this.data));
+      if (keep(this.key, this.data) && this.storageWarning) this.recovered();
     } catch {
       this.warn();
     }
@@ -617,9 +624,9 @@ function downloadPractice(content, extension, generatedAt) {
 }
 
 async function copyPractice(text, preview, notice) {
-  // The Mac mini serves the LAN page over HTTP, where async clipboard access
-  // isn't always available. Keep a selectable preview as a final fallback.
-  const success = 'Copied. Paste it into your ChatGPT conversation for feedback.';
+  // Async clipboard access isn't available on every page, such as one served over
+  // plain HTTP. Keep a selectable preview as a final fallback.
+  const success = 'Copied. Paste it into ChatGPT for feedback.';
   if (navigator.clipboard?.writeText)
     try {
       await navigator.clipboard.writeText(text);

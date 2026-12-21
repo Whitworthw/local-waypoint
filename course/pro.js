@@ -59,7 +59,7 @@ const workflow = {
       steps: [
         'TypeScript checks the shapes of values before you run the app. In `title: string`, the name is on the left and the allowed type is on the right.',
         'A vertical bar means “one of these.” A question mark after a property name makes it optional. The arrow in a callback describes its inputs and return type.',
-        'Run the project’s type check, often `npx tsc --noEmit` in a configured TypeScript project. A successful JavaScript build alone may skip type checking.',
+        'Run the project’s type check. In a new Vite React TypeScript project, use `npx tsc -b`. Many other projects use `npx tsc --noEmit`. A successful JavaScript build alone may skip type checking.',
       ],
       example:
         "type CardProps = {\n  id: string\n  title: string\n  status: 'open' | 'done'\n  owner?: string\n  onOpen: (id: string) => void\n}\n\nfunction openCard(p: CardProps) {\n  p.onOpen(p.id)\n}",
@@ -155,7 +155,7 @@ const workflow = {
       takeaway: 'A good test fails when a user loses an ability they need.',
       challenge: 'Add two checks for the open dialog. What should happen with both Tab and Shift+Tab?',
       model:
-        'From the last control, Tab reaches the first control in the dialog. From the first, Shift+Tab goes to the last. Also try a short dialog and a long one.',
+        'Focus should never reach the page behind the dialog. In a custom dialog, Tab from the last control returns to the first and Shift+Tab from the first goes to the last. A native dialog may pass through the browser’s own controls before it wraps. Also try a short dialog and a long one.',
       docs: 'https://playwright.dev/docs/best-practices',
     }),
     decision({
@@ -312,7 +312,7 @@ const vercel = {
       why: 'A designer needs to test your layout on their phone while customers keep using the current version.',
       steps: [
         'Run the project’s build. A standard Vite app turns source files into browser files under `dist/`. In Vercel, select the correct team and import the repository. Set the project root to the app folder and check the Vite preset.',
-        'Check the production branch and access settings before connecting a repo. The first deployment may go live. For an existing Git-linked project, a feature branch normally creates a preview.',
+        'Check the production branch and access settings before connecting a repo. The first deployment of a new project is always a production deployment. For an existing Git-linked project, a feature branch normally creates a preview.',
         'Each build gets its own URL. A branch URL can move to newer builds. Match the deployment to the commit and test that exact URL. Confirm who can open it before sharing.',
       ],
       example:
@@ -416,7 +416,7 @@ const vercel = {
       id: 'vercel-api',
       title: 'Build a small function',
       minutes: 6,
-      why: 'The browser needs a count and today’s status. Sending every private project record to calculate two numbers exposes unnecessary data.',
+      why: 'The browser needs the open and done counts. Sending every private project record to calculate two numbers exposes unnecessary data.',
       steps: [
         'A Vercel Function runs server code when a request reaches a route. For a standalone function, `api/summary.js` can serve `/api/summary`.',
         'The example uses fixed public data. For private data, verify the session and check access to the requested board on the server before reading it. Only return fields this screen needs.',
@@ -789,7 +789,7 @@ const architecture = {
         'Use a browser performance trace to inspect a slow interaction. Look for long JavaScript tasks, expensive layout or too many mounted cards. Change one thing and measure again.',
       ],
       example:
-        'Metric    Good target     Mobile p75\nLCP       ≤ 2.5 s         1.9 s\nINP       ≤ 200 ms        410 ms\nCLS       ≤ 0.1           0.03\n\nTrace from a filter click\nJS 280 ms → layout 100 ms → paint',
+        'Metric    Good target     Mobile p75\nLCP       ≤ 2.5 s         1.9 s\nINP       ≤ 200 ms        410 ms\nCLS       ≤ 0.1           0.03\n\nTrace from one keypress in the filter\nJS 280 ms (sort + 4,000 card updates) → layout 100 ms → paint',
       task: 'The trace above shows a costly sort and 4,000 card updates on every keypress. Which experiment best targets the weak metric?',
       options: [
         [
@@ -811,7 +811,7 @@ const architecture = {
       challenge:
         'Explain the sample readings to a product manager. Say which experience you would improve first and how you would check progress.',
       model:
-        'The page appears quickly and stays steady. The delay happens after a tap. I’d reduce the work done on each filter change, replay the slow interaction and compare the mobile 75th percentile with our 200 ms target.',
+        'The page appears quickly and stays steady. The delay happens while someone types in the filter. I’d reduce the work done on each filter change, replay the slow interaction and compare the mobile 75th percentile with our 200 ms target.',
       docs: 'https://web.dev/articles/vitals',
     }),
     decision({
@@ -1072,7 +1072,7 @@ const leadership = {
         'Delegate a two-week trial of an AI review tool. Include privacy boundaries and a success measure.',
       model:
         'You own a two-week pilot on approved synthetic examples. Pick the review workflow and compare time and missed defects against a manual pass. Escalate any request for private code, new permissions or spending. Bring results and one failed example to Friday’s review.',
-      docs: 'https://handbook.gitlab.com/handbook/leadership/coaching/',
+      docs: 'https://handbook.gitlab.com/handbook/leadership/effective-delegation/',
     }),
     decision({
       id: 'lead-hiring',
@@ -1133,7 +1133,7 @@ const leadership = {
           'First isolate whether the issue is in the component or the integration. The pilot gives you evidence about both.',
         ],
         [
-          'Pause expansion, fix the shared behavior and retest the pilot.',
+          'Pause expansion, find and fix the cause, then retest the pilot.',
           'This protects users and tests whether the time saving survives a complete, accessible implementation.',
         ],
       ],

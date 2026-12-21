@@ -1,6 +1,6 @@
 import { decision } from './workshop.js'
 const accessDocs = 'https://www.w3.org/WAI/test-evaluate/involving-users/'
-const tokensDocs = 'https://www.designtokens.org/tr/drafts/format/'
+const tokensDocs = 'https://www.designtokens.org/tr/2025.10/format/'
 const dialogDocs = 'https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/'
 
 const studio = {
@@ -24,7 +24,7 @@ const studio = {
       task: 'Which prototype can answer whether keyboard users can cancel and return to their last control?',
       options: [
         [
-          'An autoplay video with a cursor moving through the flow.',
+          'An autoplay video with a cursor moving through every step of the flow.',
           'People cannot try their own key sequence in a video.',
         ],
         [
@@ -53,7 +53,7 @@ const studio = {
       steps: [
         'Label the dialog from its visible heading with `aria-labelledby`. Keep the native close button inside it.',
         'Call `showModal()` from the trigger. Opening a modal this way keeps the background out of the current interaction.',
-        'Use `close()` to dismiss it. Handle the close event so both the button and Escape restore focus. Check Escape manually in the preview.',
+        'Use `close()` to dismiss it. Browsers usually return focus to the element that had it. Safari may not focus a clicked button, so also call `trigger.focus()` in the close event. Check Escape manually in the preview.',
       ],
       example: 'trigger.onclick = () => panel.showModal()\npanel.onclose = () => trigger.focus()',
       task: 'Connect Preview and Cancel. Use a modal dialog labeled by the heading with id title. After closing, return focus to Preview.',
@@ -131,11 +131,11 @@ const studio = {
           'Fast movement can still be uncomfortable and the result still depends on motion.',
         ],
         [
-          'Keep the motion but hide the animation setting.',
+          'Keep the motion but hide the animation setting from the settings menu.',
           'This ignores a preference the browser already makes available.',
         ],
         [
-          'Update the visible status, announce the result politely and make any movement optional.',
+          'Update and announce the status. Make any movement optional.',
           'State and status convey the change even if the animation never runs.',
         ],
       ],
@@ -203,15 +203,15 @@ const studio = {
         'Propose a small change, a follow-up task and a criterion for improvement. Include people who use assistive technology.',
       ],
       example:
-        'Observed  Two people asked if “commit” publishes a file\nPossible cause  Label suggests a permanent change\nNext test  Compare “Save draft” with the existing label',
+        'Observed  Two people asked what “commit” means\nPossible cause  Label suggests a permanent change\nNext test  Compare “Save draft” with the existing label',
       task: 'How should you report this finding?',
       options: [
         [
-          '“Two people hesitated at Commit. We’ll test Save draft and watch for independent completion.”',
+          '“Two of five people asked what Commit means. We’ll test Save draft next.”',
           'This separates the observed signal from the proposed fix.',
         ],
         [
-          '“40% of all customers misunderstand the platform.”',
+          '“40% of all customers misunderstand the platform, so we should rename Commit.”',
           'You observed five people in a specific task and cannot support a population claim.',
         ],
         [
@@ -241,7 +241,7 @@ const studio = {
       task: 'A brand update should affect only primary actions. Which change has the smallest safe impact?',
       options: [
         [
-          'Replace every violet literal across all products.',
+          'Replace every violet literal across all products in one release.',
           'Equal colors can serve different purposes. This changes charts too.',
         ],
         [
@@ -249,7 +249,7 @@ const studio = {
           'The teams will have to repeat the migration at the next refresh.',
         ],
         [
-          'Remap the action token in each theme, verify component states and migrate consumers in stages.',
+          'Remap the action token in each theme. Check component states.',
           'The action role changes independently and the chart mapping stays stable.',
         ],
       ],
@@ -276,11 +276,11 @@ const studio = {
       task: 'One team searches remotely, another filters locally. Which pilot contract gives you useful evidence?',
       options: [
         [
-          'Place one team’s service credentials inside the browser component.',
+          'Place one team’s service credentials inside the browser component so both can search.',
           'A shared control cannot protect service credentials, and the other team has a different data source.',
         ],
         [
-          'Pass options and loading state in. Emit query and selection events. Test both integrations before recommending it.',
+          'Pass in options and loading state, emit events and test both integrations.',
           'The boundary preserves one interaction while allowing two data sources.',
         ],
         [

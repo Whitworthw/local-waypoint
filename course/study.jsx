@@ -22,22 +22,13 @@ import {
   Award,
   FileCode,
 } from 'lucide-react'
-import {
-  labURL,
-  byUnit,
-  lessons,
-  lessonById,
-  change,
-  records,
-  passes,
-  stats,
-  problem,
-} from './progress'
+import { labURL, byUnit, lessons, lessonById, change, records, passes, stats, problem } from './progress'
 import { Text, Modal, Pin, Tile, href } from './shared'
 import { run } from './runner'
 import { SprintBoard } from './board'
 import { gradeBoard, describeBoard } from './workshop.js'
 import { Editor, Code, project } from './editor'
+import { shortcut } from './search.js'
 const modes = { js: 'JavaScript', react: 'React · JSX', html: 'HTML · CSS · JS', choice: 'Scenario' }
 function sequence(l, s) {
   return s.path.lessons.includes(l) ? s.path.lessons : lessons
@@ -302,25 +293,46 @@ function Explain({ l }) {
     </article>
   )
 }
+// Build the contents on first open. A long history would otherwise highlight
+// every saved attempt again on each keystroke.
+function Fold({ label, tone, className, children }) {
+  const [opened, setOpened] = useState(false)
+  return (
+    <details
+      className={className}
+      onToggle={(e) => {
+        if (e.currentTarget.open) setOpened(true)
+      }}
+    >
+      <summary className={tone}>{label}</summary>
+      {opened && children()}
+    </details>
+  )
+}
 function HistoryLog({ r, l }) {
   const checks = r.events?.filter((e) => e.type === 'check')
   if (!checks?.length) return null
   return (
-    <details className="attempts">
-      <summary>Attempt history ({checks.length})</summary>
-      {checks
-        .slice()
-        .reverse()
-        .map((e, i) => (
-          <details key={i}>
-            <summary className={e.ok ? 'mint' : ''}>
-              {e.ok ? 'Passed' : 'Retry'} · {new Date(e.at).toLocaleString()}
-            </summary>
-            <Code content={e.draft || ''} mode={l.mode} />
-            <p>{e.feedback}</p>
-          </details>
-        ))}
-    </details>
+    <Fold className="attempts" label={'Attempt history (' + checks.length + ')'}>
+      {() =>
+        checks
+          .map((e, i) => (
+            <Fold
+              key={i}
+              tone={e.ok ? 'mint' : ''}
+              label={(e.ok ? 'Passed' : 'Retry') + ' · ' + new Date(e.at).toLocaleString()}
+            >
+              {() => (
+                <>
+                  <Code content={e.draft || ''} mode={l.mode} />
+                  <p>{e.feedback}</p>
+                </>
+              )}
+            </Fold>
+          ))
+          .reverse()
+      }
+    </Fold>
   )
 }
 function Exercise({ l, theme, open, s }) {
@@ -462,6 +474,9 @@ function Exercise({ l, theme, open, s }) {
                 <FileCode size={16} />
                 {modes[l.mode]}
               </span>
+              <span className="editorKeys" id="editorKeys">
+                Esc, then Tab to leave the editor
+              </span>
               <button
                 className="row subtle"
                 disabled={draft === l.starter}
@@ -535,7 +550,7 @@ function Exercise({ l, theme, open, s }) {
           disabled={busy || (choice && !board && !Number.isInteger(r.choice))}
         >
           {busy ? 'Checking…' : board ? 'Check board' : choice ? 'Check answer' : 'Run checks'}
-          {!choice && <kbd>⌘ ↵</kbd>}
+          {!choice && <kbd aria-hidden="true">{shortcut('↵')}</kbd>}
         </button>
         <button
           onClick={() => {
@@ -682,12 +697,13 @@ export function Lesson({ l, s, focus, setFocus, open, theme }) {
             href={href(d)}
             aria-label={d.title}
             title={d.title}
+            aria-current={d === l ? 'page' : undefined}
             key={d.id}
             className={d === l ? 'here' : passes(d) ? 'done' : ''}
           />
         ))}
       </div>
-      <h1>{l.title}</h1>
+      <h1 tabIndex={-1}>{l.title}</h1>
       {focus && (
         <button className="row subtle" onClick={() => setGuide(!guide)}>
           <BookOpen size={17} />

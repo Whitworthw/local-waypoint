@@ -69,7 +69,7 @@ const orderReps = {
       'Passing the whole row adds one item to the grid.',
     ],
     [
-      'Add a tag after trimming its edges. Skip the tag if nothing remains.',
+      'Add a tag after trimming its edges. Skip the tag if nothing remains. Return a new list.',
       (tags, text) => {
         const next = [...tags];
         const tag = text.trim();
@@ -98,7 +98,7 @@ const orderReps = {
       'Build one object for the new task and push it as one item.',
     ],
     [
-      'Add id to the end of saved only if it is missing. Keep the old order.',
+      'Add id to the end of saved only if it is missing. Keep the old order. Return a new list.',
       (saved, id) => {
         const next = [...saved];
         if (!next.includes(id)) next.push(id);
@@ -198,7 +198,7 @@ const orderReps = {
       'A second pop is safe even if the first one emptied the list.',
     ],
     [
-      'Remove the final breadcrumb only when it is "Draft". Return the updated path.',
+      'Remove the final breadcrumb only when it is "Draft". Return the updated path as a new list.',
       (path) => {
         const next = [...path];
         if (next.at(-1) === 'Draft') next.pop();
@@ -228,7 +228,7 @@ const orderReps = {
       'Save the return value from pop and keep the edited list for the second field.',
     ],
     [
-      'Remove all blank lines from the end of a caption. Keep earlier lines unchanged, including spaces.',
+      'Remove all blank lines from the end of a caption. Keep earlier lines unchanged, including spaces. Return a new list.',
       (lines) => {
         const next = [...lines];
         while (next.length && !next.at(-1).trim()) next.pop();
@@ -282,7 +282,7 @@ const orderReps = {
       'Remove the current song before reading the new front item.',
     ],
     [
-      'Drop the first folder only if it is "Home". Return the rest of the path in order.',
+      'Drop the first folder only if it is "Home". Return the rest of the path in order as a new list.',
       (folders) => {
         const path = [...folders];
         if (path[0] === 'Home') path.shift();
@@ -391,7 +391,7 @@ const orderReps = {
       'Spread the pinned list to insert its messages one by one in order.',
     ],
     [
-      'Add "All" at the front of filters only if the first label is different.',
+      'Add "All" at the front of filters only if the first label is different. Return a new list.',
       (filters) => {
         const next = [...filters];
         if (next[0] !== 'All') next.unshift('All');
@@ -619,7 +619,7 @@ const orderReps = {
       'You can mix single labels and lists in one call.',
     ],
     [
-      'Show regular actions first. Include admin actions only when isAdmin is true.',
+      'Show regular actions first. Include admin actions only when isAdmin is true. Return a new list.',
       (actions, admin, isAdmin) => actions.concat(isAdmin ? admin : []),
       [
         [['Read'], ['Edit'], true],
@@ -967,7 +967,7 @@ const orderReps = {
       [
         [['Cut', 'Copy'], 1, 'Paste'],
         [['Undo'], 0, 'Redo'],
-        [['A', 'B', 'C'], 2, 'D'],
+        [['A', 'B', 'C'], 1, 'D'],
       ],
       'Removing one item and adding one keeps every other position unchanged.',
     ],
@@ -1108,7 +1108,7 @@ const orderReps = {
       'An empty list has no last item. Check the length before using with.',
     ],
     [
-      'Change the color at index. For a negative, fractional or missing position, return an unchanged copy.',
+      'Change the color at index. If index is negative or past the last color, return an unchanged copy.',
       (colors, index, color) =>
         Number.isInteger(index) && index >= 0 && index < colors.length
           ? colors.with(index, color)
@@ -1116,9 +1116,9 @@ const orderReps = {
       [
         [['red', 'blue'], 0, 'gold'],
         [['gray'], -1, 'mint'],
-        [['navy', 'blue'], 0.5, 'red'],
+        [['navy', 'blue'], 2, 'red'],
       ],
-      'Check the position yourself when the editor should reject negative or partial positions.',
+      'Check the position yourself. with counts a negative index from the end and throws an error past the last item.',
     ],
     [
       'Mark the task at a valid index done. Keep all other fields and leave the original task untouched.',

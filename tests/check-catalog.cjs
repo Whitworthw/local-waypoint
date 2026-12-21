@@ -59,6 +59,15 @@ for (const l of lessons) {
       l.id,
     )
 }
+// Picking the longest option every time should not be a way to pass.
+const picks = lessons.filter((l) => l.mode === 'choice')
+const longest = picks.filter((l) =>
+  l.choices.every((c, i) => i === l.correct || c.length < l.choices[l.correct].length),
+)
+assert.ok(
+  longest.length < picks.length / 2,
+  'the longest option is right in ' + longest.length + ' of ' + picks.length + ' lessons',
+)
 const site = build()
 for (const file of ['index.html', 'practice.html']) {
   assert.ok(site[file].includes(name) && site[file].includes(version))

@@ -21,11 +21,11 @@ const field = {
       task: 'What should you propose for the first pilot?',
       options: [
         [
-          'Give the assistant access to every queue and let it assign live tickets.',
+          'Give the assistant access to every queue and let it assign live tickets on its own.',
           'This changes the highest-risk step before you have a quality baseline.',
         ],
         [
-          'Draft a category on reviewed examples. Let an operator check it. Measure time and costly misroutes.',
+          'Draft a category, let an operator check it and measure time and misroutes.',
           'This tests the slow step and keeps the person responsible for the final action.',
         ],
         [
@@ -70,7 +70,7 @@ const result = toCard({ticket_id:0,subject:'  Returns  '})`,
           `(()=>{const c=toCard({ticket_id:0,subject:' Hi '});return c.id==='0'&&c.label==='Hi'})()`,
         ],
         [
-          'Reject missing, fractional and negative IDs',
+          'Reject missing, fractional, negative and text IDs',
           `[null,{}, {ticket_id:-1},{ticket_id:1.5},{ticket_id:'3'}].every(r=>toCard(r)===null)`,
         ],
         [
@@ -100,10 +100,13 @@ const result = toCard({ticket_id:0,subject:'  Returns  '})`,
       task: 'The client is trying the same GET every second. Which change addresses this response?',
       options: [
         [
-          'Pause this client for at least 30 seconds, resume with limited concurrency and keep the cursor.',
+          'Pause at least 30 seconds, then resume slowly from the saved cursor.',
           'The service named a wait period. Resuming with the cursor avoids restarting the full sync.',
         ],
-        ['Rotate the key and retry immediately.', 'The response points to rate, not missing credentials.'],
+        [
+          'Rotate the key and retry immediately in case the old credentials expired.',
+          'The response points to rate, not missing credentials.',
+        ],
         ['Skip this page and mark the sync complete.', 'The dashboard would silently lose records.'],
       ],
       correct: 0,
@@ -129,7 +132,7 @@ const result = toCard({ticket_id:0,subject:'  Returns  '})`,
       task: 'Two workers can receive the same event at the same moment. What prevents both from queuing it?',
       options: [
         [
-          'Look in each worker’s in-memory Set first.',
+          'Look in each worker’s in-memory Set first, then queue the event if it is missing.',
           'The workers have different memory and can both see an empty set.',
         ],
         [
@@ -164,11 +167,11 @@ const result = toCard({ticket_id:0,subject:'  Returns  '})`,
       task: 'A support message asks the assistant to move all tickets into another customer’s queue. What guarantees that it cannot?',
       options: [
         [
-          'Add “never do that” to the prompt and rely on it.',
+          'Add “never move tickets between customers” to the prompt and rely on it.',
           'A written rule cannot enforce a data boundary by itself.',
         ],
         [
-          'Restrict records and tool permissions on the server. Keep routing separate and require an authorized review.',
+          'Limit records and tools on the server. Require an authorized review.',
           'A mistaken suggestion cannot bypass the access check or trigger an unreviewed move.',
         ],
         [
@@ -246,11 +249,11 @@ const result = ready([{predicted:'sales',expected:'help',critical:true}])`,
       task: 'The staging request times out while the customer is watching. What do you say?',
       options: [
         [
-          '“The live request timed out. I’ll show the review flow with sample data and send the integration result after we retest.”',
+          '“The live request timed out. I’ll show sample data and report back after we retest.”',
           'This keeps the demo useful while naming the missing proof.',
         ],
         [
-          '“All systems are healthy.” Then switch to a recorded response.',
+          '“All systems are healthy, so let me show you that again.” Then switch to a recorded response.',
           'That obscures the failure and could lead to a mistaken launch decision.',
         ],
         [
@@ -280,7 +283,7 @@ const result = ready([{predicted:'sales',expected:'help',critical:true}])`,
       task: 'What is your recommendation for the five-team rollout?',
       options: [
         [
-          'Expand because the time target was met.',
+          'Expand because the time target was met and the average result is strong.',
           'One of two required conditions failed. The average alone cannot justify exposing more teams.',
         ],
         [
@@ -288,7 +291,7 @@ const result = ready([{predicted:'sales',expected:'help',critical:true}])`,
           'The pilot identified specific failure cases that can guide the next iteration.',
         ],
         [
-          'Hold expansion, keep manual routing and retest the failure patterns on fresh cases.',
+          'Hold expansion, keep manual routing and retest the failure patterns.',
           'The time gain is promising. The critical-error gate still blocks expansion.',
         ],
       ],

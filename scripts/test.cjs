@@ -6,7 +6,14 @@ const http = require('node:http')
 const path = require('node:path')
 const root = path.join(__dirname, '..')
 const dir = path.join(root, 'tests')
-const browser = new Set(['check-path.cjs', 'check-transfer.cjs', 'check-browser.cjs', 'check-portable.cjs'])
+const browser = new Set([
+  'check-path.cjs',
+  'check-transfer.cjs',
+  'check-browser.cjs',
+  'check-portable.cjs',
+  'check-recovery.cjs',
+  'check-visual-mistakes.cjs',
+])
 const interactive = process.argv.includes('--browser')
 async function run() {
   let server

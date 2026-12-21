@@ -819,8 +819,8 @@ const hintSyntax = {
     read: 'Give a value and a backup. You get the backup only if the value is null or undefined. Zero, false and empty text all count as values.',
   },
   spread: {
-    call: 'const copy = [...items];\nconst combined = [...first, ...second];',
-    read: 'The three dots unpack values from a list or Set. Brackets collect them into a new array. Objects inside it are still shared.',
+    call: 'const copy = [...items];\nconst combined = [...first, ...second];\nconst merged = { ...base, ...changes };',
+    read: 'The three dots unpack values from a list or Set. Brackets collect them into a new array. Objects inside it are still shared. Braces copy fields into a new object. Later fields win.',
   },
   Map: {
     call: 'const table = new Map();\ntable.set(key, value);\ntable.get(key);\ntable.has(key);',

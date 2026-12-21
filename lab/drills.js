@@ -207,10 +207,14 @@ class DrillTrainer extends CodingExercise {
         const data = JSON.parse(e.newValue);
         if (!validDrillData(data)) return;
         if (!this.visible) this.data = data;
-        else
+        else {
           for (const [topic, rounds] of Object.entries(data.topics)) {
             if (topic !== this.topic) this.data.topics[topic] = rounds;
           }
+          // Both tabs have this skill open. Reload it on return, see course.js.
+          const same = JSON.stringify(data.topics[this.topic]) === JSON.stringify(this.rounds);
+          if (!same && !this.unsaved) expire(this.key);
+        }
       } catch {}
     });
   }
@@ -232,12 +236,21 @@ class DrillTrainer extends CodingExercise {
   save() {
     if (fresh) return;
     try {
-      localStorage.setItem(this.key, JSON.stringify(this.data));
+      if (!keep(this.key, this.data) || !this.unsaved) return;
+      this.unsaved = false;
+      if ($('drillSave')) $('drillSave').textContent = this.saveNote;
     } catch {
       this.unsaved = true;
       if ($('drillSave'))
         $('drillSave').textContent = 'Storage is full. Keep this tab open and export your report.';
     }
+  }
+  get saveNote() {
+    return fresh
+      ? 'Practice round. Changes aren’t saved.'
+      : this.unsaved
+        ? 'Keep this tab open and export your report.'
+        : 'Your place, drafts and results save in this browser.';
   }
   record(type, fields = {}) {
     if (this.round.done) return;
@@ -413,15 +426,7 @@ class DrillTrainer extends CodingExercise {
       );
     }
     this.markProgress();
-    const note = make(
-      'p',
-      fresh
-        ? 'Practice round. Changes aren’t saved.'
-        : this.unsaved
-          ? 'Keep this tab open and export your report.'
-          : 'Your place, drafts and results save in this browser.',
-      'quiet',
-    );
+    const note = make('p', this.saveNote, 'quiet');
     note.id = 'drillSave';
     const foot = make('div', undefined, 'drillFooter');
     foot.append(

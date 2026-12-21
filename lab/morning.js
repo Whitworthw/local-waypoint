@@ -104,7 +104,9 @@ class MorningCram {
     if (fresh) return;
     try {
       const snapshot = this.runs.map((r) => (r === this.run ? { ...r, elapsed: this.elapsed } : r));
-      localStorage.setItem(this.key, JSON.stringify(snapshot));
+      if (!keep(this.key, snapshot) || !this.unsaved) return;
+      this.unsaved = false;
+      $('cramNote').textContent = '';
     } catch {
       this.unsaved = true;
       $('cramNote').textContent = 'Keep this tab open. Your browser couldn’t save this session.';

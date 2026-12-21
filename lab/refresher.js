@@ -121,10 +121,7 @@ class Refresher {
     if (fresh) return;
     try {
       const elapsed = this.elapsed;
-      localStorage.setItem(
-        this.key,
-        JSON.stringify({ ...this.state, elapsed, roundTimes: this.timesAt(elapsed) }),
-      );
+      keep(this.key, { ...this.state, elapsed, roundTimes: this.timesAt(elapsed) });
     } catch {
       journal.warn();
     }
