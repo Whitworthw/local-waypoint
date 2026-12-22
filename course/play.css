@@ -721,6 +721,15 @@ input[role='switch']:checked::after {
 .feature p {
   margin-bottom: 12px;
 }
+.rehearse {
+  margin-bottom: 16px;
+}
+.pairs {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+}
+.prepare {
+  margin: 18px 0 8px;
+}
 .testGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr));

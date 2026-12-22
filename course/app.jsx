@@ -5,6 +5,10 @@ import { Fragment, useEffect, useState, useRef, useSyncExternalStore } from 'rea
 import {
   BookOpen,
   Bookmark,
+  Bot,
+  CalendarCheck,
+  Mic,
+  Puzzle,
   ChartNoAxesColumn,
   CodeXml,
   Sparkles,
@@ -59,9 +63,11 @@ import {
   day,
   isNew,
   report,
+  extras,
 } from './progress'
 import { Tile, Modal, Pin, LessonLink, Medal, Bar, num, href } from './shared'
-import { search, shortcut } from './search.js'
+import { findPages, search, shortcut } from './search.js'
+import { problems } from './bank/index.js'
 import { Lesson, Tutor } from './study'
 import { TutorSetup } from './tutor-setup'
 import { Backup, Updates, UpdateNotice } from './updates'
@@ -75,7 +81,7 @@ import { Careers } from './careers'
 import { Problems } from './problems'
 import { Room } from './room'
 import { Assist } from './assist'
-import { Plan } from './plan'
+import { Plan, PlanCard } from './plan'
 import { Stories } from './stories'
 import { How, Comfort } from './how'
 import { Count, showCalm } from './flair'
@@ -421,6 +427,7 @@ function Path({ s, open }) {
           {s.last && !all && <span className="resumeText">{s.next.title}</span>}
         </div>
       </section>
+      <PlanCard s={s} />
       <Today s={s} />
       <div className="grid">
         <div>
@@ -453,6 +460,16 @@ function Path({ s, open }) {
           ))}
         </div>
         <aside className="stack">
+          {!extras.plan.started && (
+            <a href="#plan" className="panel shortcut row">
+              <CalendarCheck />
+              <span className="grow">
+                <strong>Got an interview?</strong>
+                <small>Turn the date or a job ad into a daily plan</small>
+              </span>
+              <ChevronRight />
+            </a>
+          )}
           <Summary s={s} scoped />
           <Week s={s} />
           <Badges s={s} />
@@ -556,6 +573,7 @@ function Progress({ s }) {
             <div>Practice · {s.wins.size} × 5 XP</div>
             {s.bonus.quick > 0 && <div>Micro tests · {s.bonus.quick / 2} × 2 XP</div>}
             {s.bonus.arcade > 0 && <div>Arcade levels · {s.bonus.arcade / 10} × 10 XP</div>}
+            {s.bonus.problems > 0 && <div>Coding problems · {s.bonus.problems / 15} × 15 XP</div>}
             {s.bonus.company > 0 && <div>Company years · {s.bonus.company / 25} × 25 XP</div>}
             <small>
               Earn points once for each pass and level up every 250 XP. Check an answer or run practice
@@ -580,6 +598,7 @@ const quick = [
   ['report', FileText, 'Practice report', 'Review answers and move practice data.'],
 ]
 function Lab({ s }) {
+  const solved = Object.keys(extras.problems.solved).length
   const review = s.seen
     .filter((l) => {
       const e = records[l.id].events || []
@@ -589,12 +608,42 @@ function Lab({ s }) {
   return (
     <main className="wrap page">
       <h1 tabIndex={-1}>Practice</h1>
-      <div className="duo">
+      <a className="panel padded feature rehearse" href="#room">
+        <Mic className="accent" />
+        <h2>Interview room</h2>
+        <p>
+          A timed round with an interviewer who asks back. At the end you see what went well and the one
+          thing to practice next.
+        </p>
+        <span className="btn primary">
+          Start a round <ArrowRight />
+        </span>
+      </a>
+      <div className="duo pairs">
+        <a className="panel padded feature" href="#problems">
+          <Puzzle className="accent" />
+          <h2>Coding problems</h2>
+          <p>
+            {problems.length} problems in JavaScript, TypeScript or Python.{' '}
+            {solved ? solved + ' solved.' : 'Hints when you’re stuck.'}
+          </p>
+          <span className="btn">
+            Pick a problem <ArrowRight />
+          </span>
+        </a>
+        <a className="panel padded feature" href="#assist">
+          <Bot className="accent" />
+          <h2>Rounds with an AI assistant</h2>
+          <p>Direct an assistant in a small project and catch what it gets wrong.</p>
+          <span className="btn">
+            Open a project <ArrowRight />
+          </span>
+        </a>
         <a className="panel padded feature" href="#quick">
           <Zap className="accent" />
           <h2>Micro tests &amp; crams</h2>
           <p>Sixty seconds to five minutes. Misses come back until they stick.</p>
-          <span className="btn primary">
+          <span className="btn">
             Quick round <ArrowRight />
           </span>
         </a>
@@ -674,18 +723,21 @@ function Find({ close, s }) {
   const matches = query.trim()
     ? search(lessons, query, (l) => byUnit[l.unit].title)
     : [s.next, ...s.seen.filter((l) => l !== s.next).slice(0, 4)]
+  const places = findPages(query, problems)
+  const count = matches.length + places.length
+  const first = places[0]?.exact || !matches.length ? places[0]?.href : href(matches[0])
   return (
-    <Modal title="Find a lesson" close={close}>
+    <Modal title="Find a lesson, problem or page" close={close}>
       <input
-        placeholder="Search for Grid, Jira, React, CMS…"
+        placeholder="Search for Grid, SQL, interview room…"
         type="search"
         aria-label="Find a lesson"
         data-autofocus
         value={query}
         onChange={(e) => set(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && matches.length) {
-            location.hash = href(matches[0])
+          if (e.key === 'Enter' && count) {
+            location.hash = first || href(matches[0])
             close()
           }
         }}
@@ -693,10 +745,21 @@ function Find({ close, s }) {
       <small role="status">
         {!query.trim()
           ? 'Up next & recent'
-          : !matches.length
+          : !count
             ? 'No matches. Try fewer words.'
-            : matches.length + (matches.length === 1 ? ' match' : ' matches')}
+            : count + (count === 1 ? ' match' : ' matches')}
       </small>
+      {places.map((p) => (
+        <a className="row linkline" onClick={close} key={p.href} href={p.href}>
+          <span className="tile">
+            <Compass size={18} />
+          </span>
+          <div>
+            {p.title}
+            <small>{p.kind}</small>
+          </div>
+        </a>
+      ))}
       {matches.map((l) => (
         <a className="row linkline" onClick={close} key={l.id} href={href(l)}>
           <Tile id={l.unit} />

@@ -499,7 +499,8 @@ function bonusPoints() {
   const quick = Object.values(extras.quick.cards).filter((c) => c.right).length * 2
   const arcade = Object.values(extras.arcade.levels).filter(Boolean).length * 10
   const company = extras.company.finished * 25
-  return { quick, arcade, company, total: quick + arcade + company }
+  const problems = Object.keys(extras.problems.solved).length * 15
+  return { quick, arcade, company, problems, total: quick + arcade + company + problems }
 }
 export function stats() {
   const seen = recent(lessons)

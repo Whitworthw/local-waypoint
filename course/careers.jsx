@@ -1,4 +1,13 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Map as Route, Zap } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  CalendarCheck,
+  Check,
+  Map as Route,
+  Mic,
+  Zap,
+} from 'lucide-react'
 import { countUnit, byUnit, extras, lessonById, passes, paths, selectPath } from './progress'
 import { Bar, href } from './shared'
 import { mastery } from './quiz.js'
@@ -25,6 +34,24 @@ function Overview() {
       <p className="lead">
         Pick a role. You’ll see what it needs, how large companies test it and what to practice first.
       </p>
+      <div className="duo prepare">
+        <a className="panel padded row shortcut" href="#plan">
+          <CalendarCheck className="accent" />
+          <span className="grow">
+            <strong>Interview plan</strong>
+            <small>From your date and the job ad to one step a day</small>
+          </span>
+          <ArrowRight size={18} />
+        </a>
+        <a className="panel padded row shortcut" href="#stories">
+          <Mic className="accent" />
+          <span className="grow">
+            <strong>Story bank</strong>
+            <small>Your best stories, ready to tell in two minutes</small>
+          </span>
+          <ArrowRight size={18} />
+        </a>
+      </div>
       {groups.map((g) => (
         <section key={g}>
           <h2 className="groupTitle">{g}</h2>
