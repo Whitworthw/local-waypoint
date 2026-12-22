@@ -1,1 +1,786 @@
 /* Rounds with an AI assistant */
+.assistNext {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.assistNext strong {
+  display: block;
+  font-size: 20px;
+  line-height: 1.3;
+}
+.assistGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+.assistCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+}
+.assistCard strong {
+  font-size: 18px;
+  line-height: 1.3;
+}
+.assistCard p {
+  margin-bottom: 8px;
+}
+.assistState {
+  margin-top: auto;
+  color: var(--accent);
+  font-weight: 600;
+}
+.assistKnown > * + * {
+  margin-top: 14px;
+}
+.assistKnown p {
+  max-width: 72ch;
+}
+.assistKnown summary,
+.assistFlaw summary,
+.assistMore summary,
+.assistPoints summary {
+  display: list-item;
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 620;
+}
+.assistFacts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 18px 34px;
+}
+.assistFacts small {
+  display: inline;
+  margin-left: 6px;
+}
+.assistFacts p {
+  margin: 4px 0;
+}
+.assistFacts a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-right: 16px;
+  font-size: 14.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.assistIntro .panel {
+  max-width: 660px;
+}
+.assistIntro .panel > * + * {
+  margin-top: 18px;
+}
+.assistNote {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--inside);
+}
+.assistNote svg {
+  color: var(--accent);
+  margin-top: 2px;
+}
+
+/* Workspace */
+.assistBench {
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+  height: calc(100dvh - 56px);
+  animation: fade 0.25s ease;
+}
+:root:has(.assistBench) {
+  --bottom: env(safe-area-inset-bottom);
+}
+@media (max-width: 800px) {
+  :root:has(.assistBench) nav.row {
+    display: none;
+  }
+}
+.assistBar {
+  grid-column: 1 / -1;
+  gap: 8px;
+  padding: 6px 10px 6px 6px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.assistBar .icon {
+  min-width: 44px;
+  min-height: 44px;
+}
+.assistName {
+  line-height: 1.25;
+}
+.assistName h1 {
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assistName small {
+  font-size: 12.5px;
+}
+.assistSteps {
+  display: none;
+  gap: 5px;
+}
+.assistSteps i {
+  width: 26px;
+  height: 5px;
+  border-radius: 5px;
+  background: var(--line);
+}
+.assistSteps .done {
+  background: var(--mint);
+}
+.assistSteps .now {
+  background: var(--accent);
+}
+.assistBench .btn.small,
+.assistReview .btn {
+  min-height: 44px;
+}
+.assistTabs {
+  display: flex;
+  padding: 0 4px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.assistTabs button {
+  flex: 1 1 auto;
+  min-height: 46px;
+  padding: 0 4px;
+  font-size: 13.5px;
+  font-weight: 620;
+  text-align: center;
+  color: var(--quiet);
+  border-bottom: 2px solid transparent;
+}
+.assistTabs button:focus-visible {
+  outline-offset: -3px;
+}
+.assistTabs [aria-selected='true'] {
+  color: var(--text);
+  border-color: var(--accent);
+}
+.assistTabs .errorDot {
+  margin-left: 4px;
+}
+.assistDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.assistPart {
+  grid-area: 3 / 1;
+  display: none;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+}
+.show-task .is-task,
+.show-files .is-files,
+.show-code .is-code,
+.show-tests .is-tests,
+.show-assistant .is-assistant {
+  display: flex;
+  animation: fade 0.2s ease;
+}
+.assistHead {
+  flex: none;
+  min-height: 48px;
+  padding: 2px 8px 2px 16px;
+  font-size: 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.assistHead strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.assistHead > small {
+  padding-right: 8px;
+  font-size: 13px;
+}
+.assistScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.assistScroll:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Task */
+.assistPart.is-task,
+.assistPart.is-files {
+  overflow-y: auto;
+}
+.assistTask {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  max-width: 620px;
+  padding: 20px 18px 30px;
+}
+.assistTask > * {
+  max-width: 100%;
+}
+.assistTask h2 {
+  margin-top: -10px;
+}
+.assistTask .plain {
+  font-size: 15px;
+}
+.assistLook {
+  font-size: 15px;
+  color: var(--quiet);
+}
+.assistLook button {
+  min-height: 32px;
+  font-weight: 620;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.assistOptions {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.assistOptions button,
+.assistAsk button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  font-size: 15px;
+  line-height: 1.45;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.assistOptions button:hover:not(:disabled),
+.assistAsk button:hover {
+  border-color: var(--accent);
+}
+.assistOptions button:disabled {
+  opacity: 1;
+}
+.assistOptions .right {
+  background: var(--greenbg);
+  border-color: var(--mint);
+}
+.assistOptions .right svg {
+  color: var(--mint);
+}
+.assistOptions .wrong {
+  background: var(--badbg);
+  border-color: var(--red);
+}
+.assistOptions .wrong svg {
+  color: var(--red);
+}
+.assistWhy {
+  font-size: 15px;
+}
+.assistPlan {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  font-size: 15px;
+  font-weight: 620;
+}
+.assistPlan small {
+  font-weight: 450;
+}
+.assistPlan input,
+.assistPlan textarea {
+  font-weight: 450;
+  background: var(--panel);
+}
+.assistSkip {
+  min-height: 44px;
+}
+.assistPoints {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  font-size: 15px;
+}
+.assistPoints label {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.assistPoints input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* Files */
+.assistFiles {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 16px 12px 24px;
+}
+.assistFiles h3 {
+  padding: 0 10px 4px;
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--quiet);
+}
+.assistFiles ul,
+.assistPatch ul,
+.assistResults ul,
+.assistRows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.assistFiles li button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 10px;
+  font:
+    500 13.5px/1.35 Jet,
+    monospace;
+  border-radius: 9px;
+}
+.assistFiles li button:hover {
+  background: var(--inside);
+}
+.assistFiles li [aria-current] {
+  color: var(--accent);
+  background: var(--wash);
+}
+.assistFiles li .grow {
+  overflow-wrap: anywhere;
+}
+.assistFiles li small {
+  font-family: DM, sans-serif;
+  font-size: 12.5px;
+  color: var(--gold);
+}
+
+/* Code */
+.assistPart .editor {
+  flex: 1;
+  min-height: 0;
+}
+.assistPart .cm-editor {
+  height: 100%;
+}
+.assistPart .cm-scroller {
+  max-height: none;
+  min-height: 0;
+  font-size: 14px;
+  font-variant-ligatures: none;
+}
+#assist-assistant:focus {
+  outline: 0;
+}
+.assistReadme {
+  padding: 18px 20px 30px;
+}
+.assistReadme > * {
+  max-width: 68ch;
+}
+.assistReadme > * + * {
+  margin-top: 12px;
+}
+.assistReadme h3 {
+  margin-top: 22px;
+}
+.assistReadme ul {
+  margin-bottom: 0;
+  padding-left: 20px;
+}
+.assistReadme li + li {
+  margin-top: 6px;
+}
+.assistReadme pre {
+  padding: 10px 12px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 9px;
+  background: var(--code);
+  border: 1px solid var(--line);
+}
+.assistDiff {
+  overflow: hidden;
+  font:
+    450 13px/1.6 Jet,
+    monospace;
+  background: var(--code);
+}
+.assistDiff > div {
+  padding: 6px 0;
+}
+.assistDiff > div + div {
+  border-top: 1px dashed var(--dim);
+}
+.assistDiff > div > div {
+  display: grid;
+  grid-template-columns: 34px 18px minmax(0, 1fr);
+}
+.assistDiff span:first-child {
+  padding-right: 8px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--dim);
+}
+.assistDiff code {
+  padding: 0 8px 0 0;
+  font-size: inherit;
+  white-space: pre-wrap;
+  color: var(--text);
+  background: none;
+}
+.assistDiff .plus {
+  background: var(--greenbg);
+}
+.assistDiff .plus span {
+  color: var(--mint);
+}
+.assistDiff .minus {
+  background: var(--badbg);
+}
+.assistDiff .minus span {
+  color: var(--red);
+}
+
+/* Tests */
+.assistOld {
+  padding: 10px 16px;
+  font-size: 14.5px;
+  color: var(--gold);
+}
+.assistEmpty {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 18px 16px;
+}
+.assistResults {
+  padding: 4px 16px 8px;
+}
+.assistResults > .subtle {
+  min-height: 40px;
+  font-family: Jet, monospace;
+  font-size: 13px;
+}
+.assistResults li {
+  display: flex;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 14.5px;
+}
+.assistResults li svg {
+  margin-top: 3px;
+}
+.assistResults .ok svg {
+  color: var(--mint);
+}
+.assistResults .no svg {
+  color: var(--red);
+}
+.assistResults code {
+  display: block;
+  margin-top: 4px;
+  padding: 6px 9px;
+  font-size: 13px;
+  color: var(--red);
+  background: var(--badbg);
+}
+.assistLogs {
+  padding: 8px 16px 16px;
+}
+.assistLogs h3 {
+  font-size: 14px;
+}
+.assistLogs pre {
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Assistant */
+.assistChat {
+  padding: 16px 14px 28px;
+}
+.assistHello {
+  margin-bottom: 16px;
+  font-size: 14.5px;
+  color: var(--quiet);
+}
+.assistTurn {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 24px;
+  font-size: 15px;
+  animation: arrive 0.3s var(--ease);
+}
+.assistMine {
+  justify-self: end;
+  max-width: 90%;
+  padding: 10px 14px;
+  background: var(--wash);
+  border-radius: 14px 14px 4px 14px;
+}
+.assistReply {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.assistPatch {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.assistPatch li {
+  display: flex;
+  gap: 10px;
+  font:
+    500 13px/1.7 Jet,
+    monospace;
+}
+.assistPatch li .grow {
+  overflow-wrap: anywhere;
+}
+.assistPatch .row {
+  gap: 8px;
+}
+.assistMinus {
+  color: var(--red);
+}
+.assistSure {
+  justify-self: end;
+  min-height: 40px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.assistAsk {
+  display: grid;
+  gap: 8px;
+}
+.assistAsk h3 {
+  font-size: 15px;
+}
+dialog:has(.assistReview) {
+  width: 920px;
+}
+.assistReview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.assistReview strong small {
+  display: inline;
+}
+.assistReview .assistDiff {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.assistReview .assistOld {
+  padding: 6px 0 0;
+}
+.assistReview .pills {
+  overflow-x: auto;
+}
+.assistReview .pills button {
+  min-height: 44px;
+}
+.assistReview .editor {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.assistDecide {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -24px -24px;
+  padding: 14px 24px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.assistActions {
+  margin-top: 20px;
+}
+
+/* Feedback */
+.assistOne p {
+  max-width: 62ch;
+  margin: 6px 0 18px;
+  font-size: 18px;
+}
+.assistRows li {
+  display: flex;
+  gap: 14px;
+  padding: 15px 20px;
+}
+.assistRows li + li {
+  border-top: 1px solid var(--line);
+}
+.assistRows svg {
+  margin-top: 2px;
+  color: var(--dim);
+}
+.assistRows .yes svg {
+  color: var(--mint);
+}
+.assistRows .part svg {
+  color: var(--gold);
+}
+.assistRows .fail svg {
+  color: var(--red);
+}
+.assistRows small {
+  overflow-wrap: anywhere;
+}
+.assistFlaw > * + * {
+  margin-top: 8px;
+}
+.assistFlaw p {
+  max-width: 76ch;
+}
+.assistFate {
+  padding: 3px 10px;
+  font-size: 13px;
+  font-weight: 640;
+  color: var(--quiet);
+  background: var(--soft);
+  border-radius: 8px;
+}
+.assistFate.missed {
+  color: var(--red);
+  background: var(--badbg);
+}
+.assistFate.fixed,
+.assistFate.declined {
+  color: var(--mint);
+  background: var(--greenbg);
+}
+.page .assistWhere {
+  font:
+    500 13.5px/1.5 Jet,
+    monospace;
+  color: var(--quiet);
+}
+.assistFlaw .assistDiff {
+  margin: 8px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+@media (max-width: 400px) {
+  .assistBar {
+    gap: 2px;
+  }
+  .assistBar .icon {
+    min-width: 40px;
+  }
+  .assistBar .btn {
+    padding: 0 10px;
+  }
+  .assistBar .btn svg {
+    display: none;
+  }
+  .assistPatch .btn,
+  .assistDecide .btn {
+    padding: 0 10px;
+  }
+  .assistDecide {
+    gap: 7px;
+  }
+}
+@media (min-width: 801px) {
+  .assistBench {
+    height: calc(100dvh - 64px);
+  }
+}
+@media (min-width: 1000px) {
+  .assistBench {
+    grid-template:
+      auto minmax(0, 1.15fr) minmax(0, 0.2fr) minmax(0, 0.8fr) / minmax(260px, 320px) minmax(0, 1fr)
+      minmax(310px, 390px);
+  }
+  .assistTabs,
+  .assistSmall {
+    display: none;
+  }
+  .assistSteps {
+    display: flex;
+    margin-right: 6px;
+  }
+  .assistPart {
+    display: flex;
+    animation: none !important;
+  }
+  .assistPart.is-task {
+    grid-area: 2 / 1 / 4 / 2;
+    border-right: 1px solid var(--line);
+  }
+  .assistPart.is-files {
+    grid-area: 4 / 1;
+    border: solid var(--line);
+    border-width: 1px 1px 0 0;
+  }
+  .assistPart.is-code {
+    grid-area: 2 / 2;
+  }
+  .assistPart.is-tests {
+    grid-area: 3 / 2 / 5 / 3;
+    border-top: 1px solid var(--line);
+  }
+  .assistPart.is-assistant {
+    grid-area: 2 / 3 / 5 / 4;
+    border-left: 1px solid var(--line);
+  }
+  .assistBench .btn.small,
+  .assistFiles li button {
+    min-height: 36px;
+  }
+  .assistFiles li button {
+    min-height: 32px;
+  }
+  .assistFiles {
+    padding-top: 12px;
+  }
+  .assistHead {
+    min-height: 42px;
+  }
+}
