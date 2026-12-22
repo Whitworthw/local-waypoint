@@ -184,7 +184,7 @@ export function decide(game, index) {
   g.seen = [...g.seen, event.id]
   g.decisions = [...g.decisions, { id: event.id, area: event.area, grade: option.grade, week: g.week }].slice(-200)
   g.nextEvent = g.week + 2 + Math.floor(roll(g) * 2)
-  note(g, event.title + ': ' + option.label, ['bad', '', 'good'][option.grade])
+  note(g, `“${event.title}” ${fill(g, option.label, who)}`, ['bad', '', 'good'][option.grade])
   g.waiting = {
     kind: 'outcome',
     id: event.id,
@@ -253,7 +253,7 @@ export function ship(game, how) {
     trouble,
     weeks,
     tested: release.tested,
-    over: Math.round((release.size / release.plan - 1) * 100),
+    over: Math.round((release.size / release.plan - 1) * 100) || 0,
     then: 'plan',
   }
   return g

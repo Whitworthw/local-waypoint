@@ -67,7 +67,7 @@ export const roles = [
     path: 'frontend',
     does: 'Builds what people see and touch, and keeps it fast, clear and usable for everyone.',
     skills: [
-      ['Explain and write JavaScript without help', 'util-order', 'js'],
+      ['Explain and write JavaScript without help', 'util-order', 'utilities'],
       ['Build a working React screen in 45 minutes', 'ui-plan', 'interfaces'],
       ['Solve the common coding patterns', 'code-clarify', 'coding'],
       ['Design a front-end system out loud', 'design-scope', 'design'],

@@ -4,6 +4,7 @@
 //   npm run content -- new choice my-lesson Print a starting point for a new lesson
 const { lessons, units, paths, lessonById } = require('../course/catalog.js')
 const watchlist = require('./watchlist.cjs')
+const { readOn } = require('../course/careers-data.js')
 const staleAfter = 180
 const templates = {
   choice: `decision(
@@ -130,6 +131,8 @@ function report() {
   )
   for (const [id, [checked, what]] of old)
     console.log('  ' + id + ' (' + checked + ') ' + what + ' ' + (lessonById[id]?.docs || ''))
+  if (Date.now() - Date.parse(readOn) > staleAfter * 86400000)
+    console.log('  Careers (' + readOn + ') Read the pages in course/careers-data.js again.')
   const found = problems()
   for (const text of found) console.log('  ' + text)
   console.log(found.length ? found.length + ' to look at' : 'No common mistakes found')

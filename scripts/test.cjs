@@ -14,6 +14,7 @@ const browser = new Set([
   'check-recovery.cjs',
   'check-visual-mistakes.cjs',
   'check-update.cjs',
+  'check-studio.cjs',
 ])
 const interactive = process.argv.includes('--browser')
 async function run() {

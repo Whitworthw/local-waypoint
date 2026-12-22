@@ -533,3 +533,4 @@ kbd { display: inline-block; min-width: 24px; text-align: center; padding: 1px 6
 .sourceList li { break-inside: avoid; padding: 3px 0; }
 .sourceList .source { color: var(--text); font-size: 15px; }
 @media (max-width: 800px) { .cultures > div, .rounds > div { grid-template-columns: minmax(0, 1fr); } }
+.wrapButtons .btn, .page > .btn { max-width: 100%; white-space: normal; text-align: left; }

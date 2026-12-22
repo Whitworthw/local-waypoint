@@ -83,9 +83,9 @@ const cleaners = {
         id: p.id,
         name: text(p.name, 60) || 'Untitled',
         kind: oneOf(p.kind, ['web', 'react', 'ts'], 'web'),
-        html: text(p.html, 60000),
-        css: text(p.css, 60000),
-        js: text(p.js, 60000),
+        html: text(p.html, 200000),
+        css: text(p.css, 200000),
+        js: text(p.js, 200000),
         at: p.at,
         gone: p.gone === true,
       }))
