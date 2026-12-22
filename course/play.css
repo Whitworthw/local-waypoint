@@ -340,7 +340,8 @@ kbd { display: inline-block; min-width: 24px; text-align: center; padding: 1px 6
 .vital.warn { border-color: var(--red); }
 .vital.warn > span { color: var(--red); }
 .office { margin: 10px 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
-.office svg { display: block; width: 100%; height: clamp(150px, 26vw, 250px); }
+.office { --tall: clamp(150px, 26vw, 250px); }
+.office svg { display: block; overflow: visible; height: var(--tall); width: max(100%, calc(var(--tall) * 3.05)); margin-left: min(0px, calc((100% - var(--tall) * 3.05) / 2)); }
 .office .person { transform-box: fill-box; transform-origin: bottom; }
 .office.busy .person { animation: work 1.1s ease-in-out infinite; }
 .office.busy .screen { animation: blink 0.9s steps(2) infinite; }

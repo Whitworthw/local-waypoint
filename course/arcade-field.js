@@ -63,7 +63,7 @@ export function launch(f, options, seconds, measure) {
   f.target = null
   f.comets = options.map((text, i) => {
     const c = boxed(text, i, lane * (i + 0.5), 0, Math.min(230, lane - 8), measure)
-    c.y = -c.h / 2 - [0, 34, 14, 46][(i + options.length) % 4]
+    c.y = c.h / 2 + 8 + [0, 34, 14, 46][(i + options.length) % 4]
     c.wob = f.random() * tau
     return c
   })

@@ -271,7 +271,8 @@ function Game({ level }) {
                   .filter((b) => run.missed.includes(b.ask + (b.code || '')))
                   .map((b, i) => (
                     <li key={i}>
-                      <b>{b.ask}</b> <code>{b.options[0]}</code>
+                      <b>{b.ask}</b> {b.code && <code>{b.code}</code>} {b.code && '→ '}
+                      <code>{b.options[0]}</code>
                       <br />
                       <span>{b.why}</span>
                     </li>
@@ -646,7 +647,7 @@ function Sky({ run, answer, act, paused, color }) {
     const high = same ? Math.max(0, ...f.current.comets.map((c) => c.y)) : 0
     // The first comets give extra time to settle in.
     field.launch(f.current, options, run.fallTime * (run.solved === 0 ? 1.25 : 1), measure)
-    if (same && high > 0) for (const c of f.current.comets) c.y += high
+    if (same) for (const c of f.current.comets) c.y += Math.max(0, high - 60)
     shown.current = q.ask + q.code
   }, [key, run.down])
   useEffect(() => {

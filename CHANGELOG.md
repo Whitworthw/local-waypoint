@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.2.0
+
+### Added
+
+- 105 lessons in 12 new modules: TypeScript, testing, working with AI coding tools, APIs and data storage, SQL and data analysis, harder coding patterns, two on the Vercel platform (22 lessons), your first 90 days, HR, business operations and program planning. The 31 earlier modules keep their lessons and saved work.
+- Four role paths: back end, HR, operations and program planning.
+- SQL lessons run your query in the browser against small sample tables.
+- **Practice → Micro tests**: 260 questions, 42 of them on Vercel. A 60-second check, a test for each module and a cram that repeats what you missed.
+- **Today**: a short plan for 2, 10 or 25 minutes, an optional timer and lessons in small steps. **How this works** lists the research on learning with ADHD behind it, and what it doesn't prove.
+- **Comet Coder**: 24 arcade levels about programming, with a relaxed mode without a timer.
+- **Runway**: run a small company for a year, with 45 situations from real workplaces and a report card.
+- **Playground**: your own HTML, CSS, JavaScript, React and TypeScript with a console. Code runs in a sandbox that can't reach your progress or the network.
+- **Careers**: eleven roles with the skills, public hiring guides and a four-week plan. It names what wasn't public.
+- Settings for calm motion, sound and hiding scores.
+
+### Changed
+
+- Phones get a bottom bar, larger targets and full-screen lessons, games and playground.
+- Pages, dialogs and results move briefly. The system setting for less motion turns that off.
+
 ## 3.1.0
 
 ### Added

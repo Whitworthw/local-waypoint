@@ -3,7 +3,8 @@
 // Both templates are compiled project assets. No learner data is parsed as HTML.
 const { version } = require('../package.json')
 const asset = (type, bytes) => 'data:' + type + ';base64,' + Buffer.from(bytes).toString('base64')
-const escapeScript = (text) => text.replace(/<\/script/gi, '<\\/script')
+// `<!--` followed by `<script` would make the parser ignore the closing tag, so neither may stay as is.
+const escapeScript = (text) => text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')
 
 function portable(files) {
   const lab = files['practice.html'].toString()

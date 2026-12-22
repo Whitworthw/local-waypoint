@@ -142,7 +142,7 @@ function Desk({ first, save, quit }) {
       <div className="row between playRow">
         <button className="btn primary" onClick={() => run(!running)} disabled={!!g.waiting}>
           {running ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
-          {running ? 'Pause' : 'Run the week'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <div className="pills" role="group" aria-label="Speed">
           {['1×', '2×', '4×'].map((label, i) => (
@@ -226,9 +226,9 @@ function Office({ g, running }) {
   const sky = ['#33456b', '#3a5a72', '#5a4a6a', '#3b3a5c'][season]
   return (
     <div className={'office' + (running && !still ? ' busy' : '')} role="img" aria-label={`${['A kitchen table', 'A small office', 'A whole floor'][size]} with ${n} people`}>
-      <svg viewBox="0 0 640 210" preserveAspectRatio="xMidYMax slice">
-        <rect width="640" height="210" fill="var(--inside)" />
-        <rect y="168" width="640" height="42" fill="var(--soft)" />
+      <svg viewBox="0 0 640 210" preserveAspectRatio="xMidYMax meet">
+        <rect x="-600" width="1840" height="210" fill="var(--inside)" />
+        <rect x="-600" y="168" width="1840" height="42" fill="var(--soft)" />
         {Array.from({ length: size + 1 }, (_, i) => {
           const x = 320 + (i - size / 2) * 200 - 62
           return (
@@ -254,7 +254,7 @@ function Office({ g, running }) {
         <g>
           <rect x="566" y="96" width="50" height="40" rx="5" fill="var(--panel)" stroke="var(--line)" strokeWidth="2" />
           <path
-            d={'M572 ' + g.history.slice(-9).map(([, u], i, all) => `${i ? 'L' : ''}${572 + i * 5} ${130 - Math.min(28, (u / Math.max(...all.map((h) => h[1]), 1)) * 26)}`).join(' ') + (g.history.length ? '' : '130')}
+            d={(g.history.length ? 'M' : 'M572 130') + g.history.slice(-9).map(([, u], i, all) => `${i ? 'L' : ''}${572 + i * 5} ${130 - Math.min(28, (u / Math.max(...all.map((h) => h[1]), 1)) * 26)}`).join(' ')}
             stroke="var(--mint)"
             strokeWidth="2.5"
             fill="none"
@@ -298,7 +298,7 @@ function Release({ g, act }) {
         <h2>{r.name}</h2>
         <Bar value={Math.min(100, (r.done / r.size) * 100)} max={100} />
         <p>
-          {left ? `About ${left} more ${left === 1 ? 'week' : 'weeks'} at this speed.` : 'Ready. Run the week to decide.'}
+          {left ? `About ${left} more ${left === 1 ? 'week' : 'weeks'} at this speed.` : 'Ready. Press Run to decide.'}
         </p>
         <p className="muted">
           Planned as {r.plan} points of work{r.size > r.plan * 1.12 && r.done > r.plan * 0.5 ? `, but it looks more like ${Math.round(r.size)}` : ''}. Your team does {speed.toFixed(1)} a week.
