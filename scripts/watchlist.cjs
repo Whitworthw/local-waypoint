@@ -57,7 +57,7 @@ module.exports = {
   'aid-rules': ['2026-12-21', 'What coding tools read from a rules file'],
   'aid-round': ['2026-12-21', 'Company rules on AI in interviews'],
   'api-secrets': ['2026-12-21', 'OWASP guidance on secrets'],
-  'hr-ai': ['2026-12-21', 'Local laws on automated hiring decisions'],
+  'hr-ai': ['2026-12-22', 'Date the EEOC rule takes effect, Colorado from 2027 and other local hiring laws'],
   'hr-complaint': ['2026-12-21', 'EEOC guidance on harassment and retaliation'],
   'tsc-payment': ['2026-12-21', 'TypeScript defaults'],
 }

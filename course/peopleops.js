@@ -127,7 +127,7 @@ People team  contract  benefits      short survey`,
         id: 'hr-complaint',
         title: 'Take a complaint seriously',
         minutes: 7,
-        why: 'Someone says, “Please keep this between us.” What you do in the next hour matters to them, to others and legally.',
+        why: 'Someone says, “Please keep this between us.” What you do next matters to them, to others and often legally. The laws differ by place. The examples here follow US practice.',
         steps: [
           'Listen, thank them and write down facts: who, what, when, where, who else was there.',
           'Don’t promise secrecy. Say that you’ll share it only with those who need to know.',
@@ -157,7 +157,7 @@ need to know. Can you tell me what happened, in your own words?”`,
         takeaway: 'Listen, write down facts, never promise secrecy, and start the proper process.',
         challenge: 'A week later the employee is left out of a project. What do you do?',
         model:
-          'I’d take that as possible payback until I know more. I’d write down the date and the facts, tell the investigator or the employment lawyer today, and ask who made that decision and when. I’d also tell the employee that I’ve seen it and what happens now. The company has to protect people who speak up, whatever the investigation finds.',
+          'I’d take that as possible payback until I know more. I’d write down the date and the facts, tell the investigator or the employment lawyer today, and ask who made that decision and when. I’d also tell the employee that I’ve seen it and what happens now. In the US, punishing someone for a complaint they reasonably believed in can be illegal, whatever the investigation finds.',
         docs: 'https://www.eeoc.gov/harassment',
       }),
       decision({
@@ -204,7 +204,7 @@ need to know. Can you tell me what happened, in your own words?”`,
         steps: [
           'Turnover is the number of people who left in a period divided by the average number of people there.',
           'Always show the count next to the percentage. Look at several periods.',
-          'Separate those who chose to leave from those who were let go.',
+          'Separate those who chose to leave, those who were let go and those who moved within the company.',
           'Protect people. Don’t show survey results for very small groups, because answers can be traced.',
         ],
         example: `Team A   3 of 10 left   30%   2 moved within the company
@@ -239,13 +239,13 @@ Team B  12 of 80 left   15%   9 chose to leave, 7 to the same competitor`,
         why: 'AI tools screen résumés, write job ads and answer policy questions. A mistake here affects someone’s income, and several places regulate it.',
         steps: [
           'Low risk: a first draft of a job ad, a summary of a policy. A person checks it.',
-          'High risk: ranking or rejecting people. Test it for unfair differences between groups and keep a person responsible.',
-          'Tell candidates when a tool is used, if the law or your policy asks for it. New York City, for example, requires audits and notices for some hiring tools.',
+          'High risk: ranking or rejecting people. Compare results between groups and keep a person responsible. In December 2026, the EEOC voted to drop the four-fifths rule from its guidelines. Unfair effects can still break the law.',
+          'Know the local rules on telling people. New York City requires a yearly bias audit and a notice for some hiring tools. Illinois has rules too, and Colorado’s start in 2027.',
           'Never put personal data into a tool that your company hasn’t approved.',
         ],
         example: `Tool picks 40 of 100 men     40%
 Tool picks 20 of 100 women   20%
-20 / 40 = 0.5   → below 0.8, a common warning line in US practice`,
+20 / 40 = 0.5   → below 0.8 (four-fifths), so look closer. It isn’t proof.`,
         task: 'A vendor offers a tool that rejects the bottom half of applicants automatically. What do you ask for first?',
         options: [
           [
@@ -279,7 +279,7 @@ Tool picks 20 of 100 women   20%
           'Tell managers first, with answers to the ten hardest questions.',
           'Say what changes, for whom, when, why, and what isn’t decided yet. In that order.',
           'Don’t dress it up. If the reason is cost, say cost.',
-          'Offer a way to ask for an exception, and say how those are decided.',
+          'Offer a way to ask for an exception, and say how those are decided. For health or disability, a change may be a legal right and not a favor.',
         ],
         example: `From March 1, teams work in the office three days a week, up from two.
 Why: new colleagues told us they learn too slowly.
@@ -305,7 +305,7 @@ Exceptions: health, care and distance. Ask Mia. You’ll hear back in 5 days.`,
         takeaway: 'Managers first, plain reasons, clear exceptions and a person to ask.',
         challenge: 'Someone asks in the meeting: “Is this a way to make people quit?” Answer.',
         model:
-          'No. If we wanted fewer people, we’d say so and do it properly. The reason is that new colleagues told us they learn too slowly when their team isn’t there. I know that it’s hard for some of you, especially with children or a long trip. That’s what the exceptions are for. We’ll look at it again in June and share whether it helped.',
+          'I’d say this only if it’s true: “No. If we wanted fewer people, we’d say so and do it properly. The reason is that new colleagues told us they learn too slowly when their team isn’t there. I know that it’s hard for some of you, especially with children or a long trip. That’s what the exceptions are for. We’ll look at it again in June and share whether it helped.” If I didn’t know, I’d say that and find out.',
       }),
       round({
         id: 'hr-round',
@@ -331,7 +331,7 @@ Exceptions: health, care and distance. Ask Mia. You’ll hear back in 5 days.`,
               'Asked about anything else going on, such as leave or a complaint',
             ],
             model:
-              'I can hear that you’re frustrated, and I want to help you solve it. Friday won’t work. I need to understand a few things first. What exactly isn’t good enough, since when, and what have you told Sam? What did the last review say? Has Sam been ill, on leave or raised a concern lately? If we act without that, it’s unfair to Sam and risky for the company.',
+              'I can hear that you’re frustrated, and I want to help you solve it. Friday won’t work. I need to understand a few things first. What exactly isn’t good enough, since when, and what have you told Sam? What did the last review say? Has Sam raised a concern lately? I’ll check on our side whether there was leave or a complaint. If we act without that, it’s unfair to Sam and risky for the company.',
           },
           {
             ask: 'It turns out that the last review was good and Sam has never heard any criticism. What now?',

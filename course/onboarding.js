@@ -128,7 +128,7 @@ Fri   Added three missing steps to the setup guide`,
         steps: [
           'Set a limit, such as 20 minutes of trying. Then ask.',
           'Say what you want to achieve, what you tried and what happened. Paste the exact error.',
-          'Ask in the team’s channel, not in a private message. Others learn too, and more people can answer.',
+          'Ask in the team’s channel unless it’s private. Others learn too, and more people can answer.',
           'When you have the answer, write it where the next person will look.',
         ],
         example: `Trying to: run the shop locally
@@ -155,7 +155,7 @@ I think:   an old database is running. OK to stop it?`,
         takeaway: 'Try for a set time, then ask with goal, attempt, result and guess.',
         challenge: 'You asked the same question twice this month. What do you do about it?',
         model:
-          'I’d own it and say, “You explained this to me before, sorry. I’m writing it down now.” Then I’d put it in my notes with a word I’d search for, and in the team guide if it’s missing there. Asking twice happens. Asking a third time means that my system for remembering doesn’t work.',
+          'I’d own it and say, “You explained this to me before, sorry. I’m writing it down now.” Then I’d put it in my notes with a word I’d search for, and in the team guide if it’s missing there. Asking twice happens to everyone. A note that I can find again keeps it from happening a third time.',
       }),
       decision({
         id: 'start-manager',
@@ -198,7 +198,7 @@ I think:   an old database is running. OK to stop it?`,
         id: 'start-culture',
         title: 'Read a company’s values as instructions',
         minutes: 6,
-        why: 'Big companies publish how they work, and they mean it. Interviewers ask about it, and reviews are written in the same words.',
+        why: 'Many large companies publish how they want to work. Interviewers may ask about it, and colleagues use the same words every day.',
         steps: [
           'Amazon lists 16 Leadership Principles and asks candidates for examples of them. Netflix describes giving context instead of control. Apple says that experts lead experts.',
           'Translate each value into something you can see. “Disagree openly” means that a plan gets questions before it starts, not after.',

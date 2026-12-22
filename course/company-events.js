@@ -39,13 +39,13 @@ export const events = [
     'Notice changes early, and ask in private before you guess.',
     [
       [
-        'Ask in your weekly talk how things are going',
+        'Ask {name} in private how things are going',
         '{name} was close to burning out and hadn’t told anyone. You move one project together.',
         2,
         { morale: 6, energy: 8 },
       ],
       [
-        'Wait. The work is still fine',
+        'Wait and watch. The work is still fine, and people have phases',
         'Nobody asked. {name} starts to look at job ads.',
         0,
         { morale: -3 },
@@ -76,7 +76,7 @@ export const events = [
         { morale: 3, rep: 2, skill: 1 },
       ],
       [
-        'Hire the friend. Trust is worth more than skill',
+        'Hire the friend. You know them, and trust is harder to find than skill',
         'It’s fun for two weeks. Then the others start doing the hard parts.',
         0,
         { morale: -4 },
@@ -105,13 +105,13 @@ export const events = [
     'Find out what’s behind the offer, and check that pay is fair for all.',
     [
       [
-        'Ask what else matters, check the pay of the whole team, then answer tomorrow',
+        'Ask what else matters, and answer after a look at everyone’s pay',
         'It’s partly money and partly boredom. You raise the pay by 10% and offer the lead of the next release.',
         2,
         { cash: -4000, morale: 6 },
       ],
       [
-        'Match it at once',
+        'Match it at once. Losing them now would cost far more than 20%',
         '{name} stays. Three weeks later, everyone knows the number.',
         1,
         { cash: -7000, morale: -2 },
@@ -142,7 +142,7 @@ export const events = [
         { morale: 5, quality: 4 },
       ],
       [
-        'Decide it yourself and move on',
+        'Pick the better design yourself, tell them both and move on',
         'It’s decided. They still don’t talk.',
         1,
         { progress: 4, morale: -3 },
@@ -172,7 +172,7 @@ export const events = [
         { morale: 6, rep: 1 },
       ],
       [
-        'Say thanks and tell {name} later',
+        'Say thanks now, and tell {name} afterward how well it went',
         'Better than nothing. {name} would have liked to hear it in the room.',
         1,
         { morale: 1 },
@@ -293,7 +293,7 @@ export const events = [
         { progress: 10, morale: 4 },
       ],
       [
-        'Yes, just this once, and Monday off',
+        'Yes, just this once. Everyone gets Monday off in return',
         'It works. People are tired, but you keep your word.',
         1,
         { progress: 14, energy: -12, morale: -1 },
@@ -317,12 +317,17 @@ export const events = [
     'Agree on shared hours and write decisions down.',
     [
       [
-        'Try it for three months with three shared hours a day',
+        'Try it for three months, with three shared hours a day',
         'You start to write decisions down. It helps everybody, also those in the office.',
         2,
         { morale: 5, quality: 2 },
       ],
-      ['Yes, no rules needed', 'Questions wait overnight. So do answers.', 1, { morale: 3, progress: -8 }],
+      [
+        'Yes, right away. Good people don’t need rules about hours',
+        'Questions wait overnight. So do answers.',
+        1,
+        { morale: 3, progress: -8 },
+      ],
       ['No. We’re an office company', '{name} finds a job that says yes.', 0, { morale: -6, progress: -8 }],
     ],
     team(4),
@@ -337,13 +342,13 @@ export const events = [
     'Managing is a different job, not a prize. Ask what the person wants.',
     [
       [
-        'Ask what they want, and offer a trial or a senior expert role',
+        'Ask what they want. Offer a trial or an expert role',
         'They want to stay an expert. You find a title and pay that fit.',
         2,
         { cash: -2000, morale: 6, quality: 3 },
       ],
       [
-        'Promote them. They’ve earned it',
+        'Promote them. They’ve earned it, and the team looks up to them',
         'They’re in meetings all day and miss their old work. So do you.',
         0,
         { progress: -12, morale: -3 },
@@ -392,7 +397,7 @@ export const events = [
     'Give a range and the reason. A single date sounds like a promise.',
     [
       [
-        '“Six to ten weeks. In two weeks I’ll know more, and I’ll tell you.”',
+        '“Six to ten weeks. I’ll narrow it down in two.”',
         'They nod. Honest answers are rare.',
         2,
         { rep: 3 },
@@ -408,7 +413,12 @@ export const events = [
           { rep: -8, morale: -4 },
         ],
       ],
-      ['“Twelve weeks, to be safe.”', 'They ask why everyone else is faster.', 1, { rep: -2 }],
+      [
+        '“Twelve weeks, to be safe. Then we can only surprise you.”',
+        'They ask why everyone else is faster.',
+        1,
+        { rep: -2 },
+      ],
     ],
   ),
   e(
@@ -421,7 +431,7 @@ export const events = [
     'Make bad news safe and early, or you’ll get it late.',
     [
       [
-        'Thank them for telling you, then ask to see finished pieces every week',
+        'Thank them, then ask to see finished pieces every week',
         'Next month, the first warning comes three weeks early.',
         2,
         { morale: 2, progress: 6 },
@@ -433,7 +443,7 @@ export const events = [
         { morale: -7 },
       ],
       [
-        'Do the reports yourself from now on',
+        'Collect the facts and write the weekly reports yourself from now on',
         'They’re accurate, and you’ve got no time left.',
         1,
         { progress: -6 },
@@ -463,7 +473,7 @@ export const events = [
         { progress: -15, morale: -4 },
       ],
       [
-        'The big customer first. Money talks',
+        'The big customer first. They pay the bills, and the login still works',
         'They sign. Others keep failing to sign in.',
         1,
         { cash: 8000, quality: -5, users: -3 },
@@ -481,14 +491,14 @@ export const events = [
     'Plan with what happened last time, and cut the work into pieces.',
     [
       [
-        'Look at the last three together and split the work into pieces',
+        'Look at the last three together and split the work',
         'There’s testing, review and a surprise with the data. You plan for eight days and finish in seven.',
         2,
         { progress: 8 },
       ],
       ['Plan for two days', 'It takes two weeks.', 0, { progress: -12 }],
       [
-        'Triple every estimate without telling anyone',
+        'Triple every estimate in your own plan, without telling anyone',
         'The plan fits better. When people find out, they feel tricked.',
         1,
         { morale: -4 },
@@ -506,13 +516,13 @@ export const events = [
     'A meeting needs a decision or a discussion. For updates, write.',
     [
       [
-        'Move updates to one written note and keep the meetings that decide something',
+        'Write updates down, and meet only to decide something',
         'Everyone gets a free morning back.',
         2,
         { progress: 12, morale: 5 },
       ],
       [
-        'Cancel all meetings',
+        'Cancel all meetings for a month and see which ones people miss',
         'It’s heaven for a week. Then two people build the same thing.',
         1,
         { progress: 5, morale: 1, debt: 4 },
@@ -543,7 +553,7 @@ export const events = [
       ],
       ['Trust them. They said soon', 'Soon is a long time.', 0, { progress: -18 }],
       [
-        'Build your own payment service',
+        'Build your own payment service, so that you never depend on anyone again',
         'It works a little. Payments are harder than they look.',
         0,
         { progress: -25, debt: 12 },
@@ -585,13 +595,13 @@ export const events = [
     'One person leads. Restore first, find the cause later.',
     [
       [
-        'You lead, one person rolls back, one writes to customers',
+        'You lead, one rolls back, one writes to customers',
         'It’s back after 14 minutes. Customers thank you for the clear messages.',
         2,
         { rep: 1, users: -1 },
       ],
       [
-        'Everyone looks for the cause',
+        'Everyone drops everything and looks for the cause until it’s found',
         'You find it after two hours. It was the release from an hour ago.',
         0,
         { rep: -8, users: -7, morale: -3 },
@@ -623,7 +633,7 @@ export const events = [
         [6, 'It happened again, with someone else and the same table.', { rep: -6, users: -4 }],
       ],
       [
-        'Take away everyone’s access except yours',
+        'Take away everyone’s access to the database except yours',
         'It’s safe, and every small thing now waits for you.',
         1,
         { progress: -14, quality: 3 },
@@ -647,7 +657,7 @@ export const events = [
         { quality: 5, progress: -3 },
       ],
       [
-        'Check that the backups run every night',
+        'Check that the backups run every night and set an alarm if they don’t',
         'They do. Whether they can be read is another question.',
         1,
         { quality: 1 },
@@ -682,7 +692,7 @@ export const events = [
         { rep: 6, users: 3, progress: -4 },
       ],
       [
-        'Hire two more people for support',
+        'Hire two more people for support, so that nobody waits longer than a day',
         'It works, and costs you every month.',
         1,
         { cash: -9000, rep: 4 },
@@ -706,13 +716,13 @@ export const events = [
     'Stop, simplify, automate. In that order.',
     [
       [
-        'Stop sending it for two weeks and see who asks',
+        'Stop for two weeks and see who asks',
         'One person asks, for one number. You put it on the team page.',
         2,
         { progress: 9, morale: 5 },
       ],
       [
-        'Automate it',
+        'Write a script that fills in the slides by itself every Friday',
         'It takes four days. The slides are now made by a script, for nobody.',
         1,
         { progress: -4, morale: 2 },
@@ -762,7 +772,12 @@ export const events = [
         2,
         { cash: -3000 },
       ],
-      ['Pay. There’s no time for this', 'It’s simple and expensive.', 1, { cash: -9000 }],
+      [
+        'Pay the new price. There’s no time for this before the release',
+        'It’s simple and expensive.',
+        1,
+        { cash: -9000 },
+      ],
       [
         'Move everything this weekend',
         'It takes three weekends and one outage.',
@@ -788,7 +803,7 @@ export const events = [
         { quality: 8, progress: -3, debt: -6 },
       ],
       [
-        'Run each test three times automatically',
+        'Run each test three times automatically and count one green as a pass',
         'It’s green more often and much slower.',
         1,
         { progress: -4 },
@@ -833,13 +848,13 @@ export const events = [
     'Look for the need behind the demand, then decide with numbers.',
     [
       [
-        'Ask what they want to achieve and offer an export instead',
+        'Ask what they need it for, and offer an export',
         'They wanted a monthly report. The export does it, and others like it too.',
         2,
         { rep: 3, users: 2 },
       ],
       [
-        'Build it. They’re 20% of the revenue',
+        'Build it exactly as they want it. They’re 20% of the revenue',
         'They stay. You now look after a feature for one customer.',
         1,
         { cash: 6000, debt: 10, progress: -12 },
@@ -863,7 +878,7 @@ export const events = [
     'Check the measurement first, then split the number.',
     [
       [
-        'Check the tracking, then split it by device and country',
+        'Check the tracking, then split by device and country',
         'It’s only on phones. The button is hidden behind the cookie notice. It’s fixed in an hour.',
         2,
         { users: 6, quality: 3 },
@@ -874,7 +889,12 @@ export const events = [
         0,
         { cash: -5000, users: 1 },
       ],
-      ['Wait a week. Numbers go up and down', 'After a week, you’ve lost a week.', 0, { users: -5 }],
+      [
+        'Wait a week. Numbers go up and down, and most drops fix themselves',
+        'After a week, you’ve lost a week.',
+        0,
+        { users: -5 },
+      ],
     ],
     users(150),
   ),
@@ -954,7 +974,12 @@ export const events = [
         2,
         { quality: 2 },
       ],
-      ['Launch it now', 'The 9% never come back. Nobody knows why.', 0, { users: -2, debt: 3 }],
+      [
+        'Launch it now. Every day of waiting costs you 9% of sales',
+        'The 9% never come back. Nobody knows why.',
+        0,
+        { users: -2, debt: 3 },
+      ],
       ['Run it for one more day', 'It’s 5% now. Tomorrow it’ll be something else.', 1, {}],
     ],
     users(300),
@@ -969,13 +994,13 @@ export const events = [
     'Know why your customers chose you, and get better at that.',
     [
       [
-        'Ask ten customers why they stay, and get better at that',
+        'Ask ten customers why they stay, and improve that',
         '“You answer within an hour.” You make it a promise on your page.',
         2,
         { rep: 6, users: 3 },
       ],
       [
-        'Copy their best features quickly',
+        'Copy their best features quickly, before your customers notice them',
         'You’re now a slower version of them.',
         0,
         { progress: -15, debt: 8 },
@@ -1020,13 +1045,13 @@ export const events = [
     'Start with a task that takes customers too long, not with the technology.',
     [
       [
-        'Find the task that customers hate, and test whether AI does it well',
+        'Find a task that customers hate, and test AI on it',
         'They hate sorting receipts. A test with 200 real ones is right 94% of the time, and people can correct the rest.',
         2,
         { users: 6, rep: 4, progress: -6 },
       ],
       [
-        'Add a chat window to every page',
+        'Add a chat window to every page, so that investors can see the AI',
         'It answers questions that nobody has, and sometimes invents prices.',
         0,
         { rep: -6, cash: -5000, debt: 6 },
@@ -1056,7 +1081,12 @@ export const events = [
         0,
         { debt: -15, progress: -40, users: -5 },
       ],
-      ['After the next release', 'You said that before the last one, too.', 0, { debt: 8, morale: -6 }],
+      [
+        'After the next release. Customers pay for features, not for tidy code',
+        'You said that before the last one, too.',
+        0,
+        { debt: 8, morale: -6 },
+      ],
     ],
     (g) => g.debt > 30,
   ),
@@ -1153,13 +1183,13 @@ export const events = [
     'Money is a relationship. Read the terms and ask others who took it.',
     [
       [
-        'Talk to two founders they funded, then negotiate the terms',
+        'Call two founders they funded, then negotiate',
         'You get the money and one meeting a month.',
         2,
         { cash: 80000, rep: 3 },
       ],
       [
-        'Take it at once',
+        'Take it at once. Nobody else has offered, and cash is cash',
         'The money is great. The daily calls aren’t.',
         1,
         { cash: 80000, morale: -7, progress: -8 },
@@ -1178,13 +1208,13 @@ export const events = [
     'If you lose money on each customer, more customers don’t help.',
     [
       [
-        'Stop, and find out why people leave after two months',
+        'Stop, and find out why people leave so early',
         'They leave because the start is hard. With a better start, each one is worth $41.',
         2,
         { quality: 5, cash: 2000, users: 3 },
       ],
       [
-        'Double it. Growth is everything',
+        'Double it. Growth is everything, and the profit comes later',
         'You now lose money twice as fast.',
         0,
         { cash: -14000, users: 8 },
@@ -1228,13 +1258,13 @@ export const events = [
     'Test a price on new customers, and be fair to old ones.',
     [
       [
-        'Raise it by 20% for new customers and watch for four weeks',
+        'Raise it by 20% for new customers, then watch',
         'Just as many sign up. Existing customers keep their price for a year.',
         2,
         { cash: 7000, rep: 1, price: 2 },
       ],
       [
-        'Raise it for everyone tomorrow',
+        'Raise it by 20% for everyone tomorrow. They clearly like the product',
         'You earn more, and your inbox is on fire.',
         0,
         { cash: 9000, rep: -9, users: -7, price: 2 },
@@ -1251,14 +1281,14 @@ export const events = [
   e(
     'forecast',
     'money',
-    'December',
+    'Your calendar',
     'The big season',
     'In six weeks, demand will probably double. Your team is already busy.',
     'ops-forecast',
     'Turn demand into hours, then mix quick help with less demand.',
     [
       [
-        'Calculate the hours, book temporary help and answer common questions on the page',
+        'Work out the hours, and book temporary help for the peak',
         'It’s busy, not chaotic. You even make it home for dinner.',
         2,
         { cash: 6000, users: 6, rep: 4, energy: -4 },
@@ -1270,13 +1300,331 @@ export const events = [
         { rep: -8, energy: -20, morale: -6, users: 3 },
       ],
       [
-        'Hire three permanent people right away',
-        'The season is great. In January, you have three people too many.',
+        'Hire three permanent people right away. You’ll need them sooner or later',
+        'The season is great. When it’s over, you have three people too many.',
         1,
         { cash: -15000, users: 6, rep: 3 },
       ],
     ],
     (g) => g.week % 52 > 26 && g.users > 200,
+  ),
+  // Hard moments that many managers meet without warning
+  e(
+    'runway',
+    'money',
+    'Your bank account',
+    'The money is running out',
+    'At this speed, the cash lasts only a few months. The team can tell that something’s wrong. “Are our jobs safe?”',
+    'people-layoff',
+    'Say what you know, what you don’t and when you’ll know more. Never promise jobs that you can’t promise.',
+    [
+      [
+        'Cut other costs first, and tell the team what you know today',
+        'It’s a hard hour. Then someone finds two contracts to cancel. Nobody has to go for now, and nobody was promised more than that.',
+        2,
+        { cash: 7000, morale: -3, rep: 6 },
+      ],
+      [
+        'Cut costs quietly, so that nobody worries before there’s a decision',
+        'You save money. But people notice the canceled contracts and fill the silence with rumors.',
+        1,
+        { cash: 7000, morale: -8 },
+      ],
+      [
+        '“All jobs are safe.”',
+        'Everyone breathes out. You don’t.',
+        0,
+        { morale: 4 },
+        [5, 'The numbers got out. “You told us that we were safe.”', { morale: -14, rep: -8 }],
+      ],
+    ],
+    (g) => g.team.length >= 3 && g.cash < 45000,
+  ),
+  e(
+    'paygap',
+    'people',
+    'A teammate',
+    'Same job, different pay',
+    '{name} finds out that a newer colleague earns 12% more for the same work. “Is there a reason?”',
+    'hr-calibrate',
+    'Pay needs a reason that you could explain to both people. If there’s none, fix it for everyone it affects.',
+    [
+      [
+        'Check the reasons for all roles, then close the gaps you can’t explain',
+        'There was no reason. You raise two salaries and write down how pay is set. It costs money, and it settles the question.',
+        2,
+        { cash: -5000, morale: 7, rep: 4 },
+      ],
+      [
+        'Give {name} a raise today and ask them to keep it between the two of you',
+        '{name} is happy. The next person with the same question won’t be. In the US, most employees may talk about their pay anyway.',
+        1,
+        { cash: -2500, morale: 1 },
+        [
+          6,
+          'The quiet raise wasn’t quiet. Two more people ask about their pay.',
+          { morale: -7, cash: -2500 },
+        ],
+      ],
+      ['“Please don’t compare salaries.”', 'Now everyone compares salaries.', 0, { morale: -9, rep: -3 }],
+    ],
+    team(3),
+  ),
+  e(
+    'leave',
+    'people',
+    'A teammate',
+    'Four months away',
+    '{name} is having a baby and will be away for four months. Nobody else knows how billing works.',
+    'plan-risk',
+    'People will be away. Plan the cover early, and leave them alone while they’re gone.',
+    [
+      [
+        'Congratulate them, plan the handover together and book cover',
+        '{name} teaches two people before leaving. The one thing you forgot takes a morning, not a phone call to a new parent.',
+        2,
+        { cash: -4000, morale: 7, skill: 1 },
+      ],
+      [
+        'Congratulate them, and share the work among those who stay',
+        'It works for a month. Then everyone does a job and a quarter.',
+        1,
+        { morale: 2, energy: -10, progress: -5 },
+      ],
+      [
+        'Congratulate them, and ask them to stay reachable for urgent billing questions',
+        'Everything is urgent. {name} answers with a baby on one arm and starts to look around for another job.',
+        0,
+        { morale: -9, rep: -4 },
+      ],
+    ],
+    team(3),
+  ),
+  e(
+    'adjust',
+    'people',
+    'A teammate',
+    '“I lose track in long calls”',
+    '{name} tells you in private that they have ADHD. Tasks that are only said out loud get lost.',
+    'hr-change',
+    'Ask what would help. Small changes are often free, and in many places support for a disability is a legal right.',
+    [
+      [
+        'Ask what would help, and try it for a month',
+        'Each task now ends as one written line with a date. {name} drops less, and so does everyone else.',
+        2,
+        { energy: 5, morale: 5, progress: 5 },
+      ],
+      [
+        'Ask for a doctor’s note first, so that it’s fair to everyone',
+        'You may be allowed to ask. But three weeks go by for something that costs one written line.',
+        1,
+        { morale: -3, progress: -3 },
+      ],
+      [
+        '“We all forget things sometimes. Just write a list.”',
+        '{name} already has four lists. They won’t bring it up again.',
+        0,
+        { morale: -7, energy: -4 },
+      ],
+    ],
+    team(2),
+  ),
+  e(
+    'pasted',
+    'operations',
+    'A teammate',
+    'Pasted into a free AI tool',
+    '{name} wanted a quick summary and pasted a customer list into a free AI tool. Names, emails, notes. “Was that okay?”',
+    'ops-incident',
+    'When someone reports a mistake, thank them first. Then find out what left the house, and give people a safe tool.',
+    [
+      [
+        'Thank them, find out what was shared and get advice on who must be told',
+        'You delete what you can and check the contracts. Two customers get an honest note. A week later, there’s an approved tool.',
+        2,
+        { cash: -2500, rep: 4, morale: 4 },
+      ],
+      [
+        'Ban all AI tools from today, and ask everyone to sign the new rule',
+        'The rule is clear. The customer list is still out there, and people now use their phones.',
+        1,
+        { morale: -5, progress: -5 },
+      ],
+      [
+        'Tell {name} not to do it again, and leave it there',
+        'You both hope that nobody asks.',
+        0,
+        {},
+        [
+          7,
+          'A customer asks where their data went. You knew for weeks.',
+          { rep: -13, cash: -6000, users: -4 },
+        ],
+      ],
+    ],
+    (g) => g.team.length >= 2 && g.users > 60,
+  ),
+  e(
+    'generated',
+    'product',
+    'A teammate',
+    '900 lines before lunch',
+    '{name} built the export with an AI tool. All tests are green. “I don’t know exactly how it works, but it works.”',
+    'aid-review',
+    'Whoever ships the code answers for it. If nobody can explain it, it isn’t finished.',
+    [
+      [
+        'Split it into parts, and merge what {name} can explain',
+        'Two parts go in today. In the third, {name} finds a query that would have shown one customer the data of another.',
+        2,
+        { quality: 6, debt: -2, progress: 6 },
+      ],
+      [
+        'Ask a second AI tool to review it, and merge if it finds nothing serious',
+        'It finds three small things and misses that nobody on the team could repair this at night.',
+        1,
+        { progress: 10, debt: 7 },
+      ],
+      [
+        'Merge it. The tests are green',
+        'Fast. Everyone wants to work like that now.',
+        0,
+        { progress: 14, debt: 10 },
+        [
+          5,
+          'The export fails, and nobody can say why. It takes a week to understand it.',
+          { progress: -16, quality: -8, rep: -5 },
+        ],
+      ],
+    ],
+    team(2),
+  ),
+  e(
+    'pager',
+    'operations',
+    'A teammate',
+    'Awake again',
+    'The alarm woke {name} four times this week. Three times, there was nothing to do.',
+    'people-oncall',
+    'An alarm should wake a person only if that person has to act. Share the nights that are left.',
+    [
+      [
+        'Give {name} tomorrow off, and mute alarms that need no action',
+        'Two alarms move to the morning and one gets fixed. The next week has one short night, and someone else takes it.',
+        2,
+        { energy: 9, quality: 4, progress: -4 },
+      ],
+      [
+        'Pay extra for each night, and keep the alarms so that nothing gets missed',
+        'The money is fair. {name} is still tired.',
+        1,
+        { cash: -2500, energy: -5, morale: 1 },
+      ],
+      [
+        'Praise {name} in front of everyone for their commitment',
+        'Applause doesn’t replace sleep.',
+        0,
+        { energy: -10, morale: -3 },
+        [3, 'At 3 am, {name} slept through the one alarm that mattered.', { users: -5, rep: -7 }],
+      ],
+    ],
+    (g) => g.team.length >= 2 && g.releases > 0,
+  ),
+  e(
+    'bankdetails',
+    'money',
+    'An email',
+    'New bank details',
+    'Your supplier writes that their bank account has changed. The invoice is real: $9,400, due today.',
+    'ops-process',
+    'Check changed bank details over a number you already had. Never use the contact from the message.',
+    [
+      [
+        'Call the supplier on the number from your contract',
+        '“We haven’t changed anything.” You warn the team, and from now on two people check each new account.',
+        2,
+        { rep: 3, morale: 3 },
+      ],
+      [
+        'Reply to the email and ask them to confirm the new account in writing',
+        'The answer comes in two minutes: “Confirmed.” It feels too quick, so you wait. The real supplier charges a late fee.',
+        1,
+        { cash: -500, energy: -2 },
+      ],
+      [
+        'Pay it today. Late fees are expensive, and the amount is right',
+        'The amount was right. The account belonged to someone else, and the supplier still wants the money.',
+        0,
+        { cash: -9400, morale: -4 },
+      ],
+    ],
+    (g) => g.cash > 20000,
+  ),
+  e(
+    'candidate',
+    'people',
+    'An interview',
+    'Perfect answers, long pauses',
+    'A candidate looks to the side before each answer. Then it’s perfect. A colleague whispers, “They’re using AI.”',
+    'loop-ai',
+    'Say the rules before you start, ask follow-up questions, and judge the work and not where someone looks.',
+    [
+      [
+        'Repeat the rules on AI, then ask them to change their solution live',
+        'They change it, explain why and mention that they look away to think. You’d have lost a good person.',
+        2,
+        { morale: 4, rep: 4, progress: 4 },
+      ],
+      [
+        'Say nothing, and note your doubt in the feedback for the others',
+        'The doubt decides, and nobody asked the candidate. You’ll never know.',
+        1,
+        { energy: -3, rep: -2 },
+      ],
+      [
+        'End the interview. You can tell when someone’s cheating',
+        'They were thinking. They write about it, politely and in public.',
+        0,
+        { rep: -9, morale: -4 },
+      ],
+    ],
+    team(2),
+  ),
+  e(
+    'erase',
+    'operations',
+    'A customer',
+    '“Delete everything about me”',
+    'A former customer wants all of their data gone. It’s in the app, in the newsletter tool and in a few old exports.',
+    'ops-runbook',
+    'Know where personal data lives. Many laws set a deadline, and some records have to stay.',
+    [
+      [
+        'Check who’s asking, delete it everywhere and say what must stay',
+        'It takes a day, because nobody had a list of places. Now there’s one. The next request takes an hour.',
+        2,
+        { rep: 6, quality: 2, progress: -3 },
+      ],
+      [
+        'Delete the account in the app, and confirm that everything is gone',
+        'Fast and friendly. It just isn’t true.',
+        1,
+        { rep: 1 },
+        [
+          4,
+          'The former customer gets your newsletter. “You said that everything was gone.”',
+          { rep: -9, users: -2 },
+        ],
+      ],
+      [
+        'Ask them to come back. You could offer three free months',
+        'They asked for one thing, and it wasn’t that. Next, they write to the regulator.',
+        0,
+        { rep: -8, cash: -3000 },
+      ],
+    ],
+    users(60),
   ),
 ]
 export const eventById = Object.fromEntries(events.map((v) => [v.id, v]))

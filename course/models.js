@@ -400,7 +400,7 @@ const result = [
         minutes: 14,
         why: 'An assistant with tools works in a loop: the model asks for a tool, your code runs it and the model reads the result. Without a limit, a confused model can go around all night.',
         steps: [
-          'Keep the history and send it each time. The model only knows what you send.',
+          'Keep the history and send it each time. The model only knows what you send. Real APIs also want the model’s own tool request in there. This exercise leaves it out.',
           'If a tool fails, add the error to the history. The model can often fix its input. The loop must not crash.',
           'Stop after a fixed number of steps, and hand over to a person along with the history.',
         ],

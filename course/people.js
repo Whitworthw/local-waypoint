@@ -50,7 +50,7 @@ export default [
         steps: [
           'A formal plan names the gap, the help, the dates and what happens if it does not work. Mean it. Some people do get back on track.',
           'Decide with HR and your manager, based on what you wrote down. The person should have heard every concern before.',
-          'Prepare the meeting with HR: who is there, what you say first, pay, access and the handover. Keep it short, and do not argue about the past.',
+          'Prepare the meeting with HR: who is there, what you say first, pay, access and the handover. Rules on notice and final pay differ by state and country. Keep it short, and do not argue about the past.',
         ],
         example:
           'Open   “We have decided to end your employment.\n        Today is your last day.”\nHR     pay, benefits, laptop\nThen   listen, answer, thank them for real contributions\nTeam   same day: “Robin has left the company.\n        I can’t share more. Here is who covers what.”',
@@ -290,7 +290,7 @@ export default [
         minutes: 7,
         why: 'Two of the nine people on your team were laid off this morning. The other seven are sad, angry and wondering who is next.',
         steps: [
-          'Meet the team the same day. Say what happened, what you know and what you don’t. Never promise that it is over unless you are certain.',
+          'Ask HR what you may share, then meet the team the same day. Say what happened, what you know and what you don’t. Never promise that it is over unless you are certain.',
           'Cut the plan on purpose. Seven people cannot carry the work of nine. Say which projects stop.',
           'Talk to each person that week. Stay in touch with the people who left, and help them in the ways your company allows.',
         ],

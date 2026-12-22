@@ -1,9 +1,10 @@
 // What companies say in public about their roles and interviews. Every fact comes from a page in
 // `sources`, read on the date below. Change the date only after reading the pages again.
-export const readOn = '2026-12-21'
+export const readOn = '2026-12-22'
 const amazon = 'https://atoz.amazon/en-us/jobs/hiring-process/interview-prep/'
 export const sources = {
   amazonSde: ['Amazon', 'Software engineer II', amazon + 'software-development-engineer-ii'],
+  amazonFee: ['Amazon', 'Front-end engineer', amazon + 'front-end-engineer'],
   amazonTopics: ['Amazon', 'Software topics', amazon + 'software-development-topics'],
   amazonSdm: ['Amazon', 'Engineering manager', amazon + 'software-development-manager'],
   amazonPm: ['Amazon', 'Product manager', amazon + 'product-manager'],
@@ -15,6 +16,11 @@ export const sources = {
   amazonMarketing: ['Amazon', 'Marketing manager', amazon + 'marketing-manager'],
   amazonVendor: ['Amazon', 'Vendor manager', amazon + 'vendor-manager'],
   amazonUx: ['Amazon', 'User experience', amazon + 'user-experience'],
+  amazonField: [
+    'Amazon',
+    'Field manager assessment for graduates',
+    'https://atoz.amazon/en-us/jobs/hiring-process/online-assessment/university/field-manager',
+  ],
   amazonLp: ['Amazon', 'Leadership principles', 'https://atoz.amazon/en-us/discover/leadership-principles'],
   metaHiring: ['Meta', 'Hiring process', 'https://www.metacareers.com/hiring-process'],
   metaBootcamp: [
@@ -24,7 +30,27 @@ export const sources = {
   ],
   appleTips: ['Apple', 'Interview tips', 'https://www.apple.com/careers/us/interview_tips.html'],
   appleWork: ['Apple', 'Work at Apple', 'https://www.apple.com/careers/us/work-at-apple.html'],
+  appleCorporate: [
+    'Apple',
+    'Corporate functions',
+    'https://www.apple.com/careers/us/work-at-apple/teams/corporate-functions.html',
+  ],
+  appleOperations: [
+    'Apple',
+    'Operations and supply chain',
+    'https://www.apple.com/careers/us/work-at-apple/teams/operations-and-supply-chain.html',
+  ],
   netflix: ['Netflix', 'Culture', 'https://jobs.netflix.com/culture'],
+  googleProcess: [
+    'Google',
+    'How we hire',
+    'https://www.google.com/about/careers/applications/how-we-hire/',
+  ],
+  googleTips: [
+    'Google',
+    'Interview tips',
+    'https://www.google.com/about/careers/applications/interview-tips',
+  ],
   googleHiring: [
     'Google',
     'Structured interviewing',
@@ -33,33 +59,49 @@ export const sources = {
   googleOkr: ['Google', 'Goals with OKRs', 'https://rework.withgoogle.com/en/guides/set-goals-with-okrs'],
   googleEng: ['Google', 'Engineering practices', 'https://google.github.io/eng-practices/'],
   googleSre: ['Google', 'Site reliability book', 'https://sre.google/sre-book/table-of-contents/'],
+  microsoft: ['Microsoft', 'Hiring tips', 'https://careers.microsoft.com/v2/global/en/hiring-tips'],
+  microsoftInterview: [
+    'Microsoft',
+    'Interview tips',
+    'https://careers.microsoft.com/v2/global/en/hiring-tips/interview-tips.html',
+  ],
+  microsoftTech: [
+    'Microsoft',
+    'Technical interviews',
+    'https://careers.microsoft.com/v2/global/en/hiring-tips/technical-interviewing.html',
+  ],
   gitlab: ['GitLab', 'People group handbook', 'https://handbook.gitlab.com/handbook/people-group/'],
+  gitlabHr: [
+    'GitLab',
+    'People business partner',
+    'https://handbook.gitlab.com/job-description-library/people-group/people-business-partner/',
+  ],
 }
 export const market = [
   {
     n: '67%',
-    text: 'of surveyed employers say their entry-level staff use AI at work. The skill they value most is judging when to use it.',
+    text: 'of 311 surveyed employers say their entry-level staff use AI at work. The AI skill they value most is judgment about using it.',
     from: 'NACE, 2027 outlook',
     url: 'https://www.naceweb.org/job-market/trends-and-predictions/employers-want-ai-skills-but-draw-lines-around-ai-use',
     lesson: 'aid-judge',
   },
   {
     n: '47%',
-    text: 'of them don’t accept AI in a job search at all. In a live interview, almost none do, unless they say so.',
+    text: 'of them don’t accept AI in a job search at all. Of those who do, nearly all still reject it in an interview or assessment.',
     from: 'NACE, 2027 outlook',
     url: 'https://www.naceweb.org/job-market/trends-and-predictions/employers-want-ai-skills-but-draw-lines-around-ai-use',
     lesson: 'loop-ai',
   },
   {
     n: '59%',
-    text: 'put more weight on people skills than before. That’s why behavioral rounds decide so much.',
+    text: 'of employers put more weight on soft skills, such as judgment and adapting to change. Real stories from your work can show both.',
     from: 'ZipRecruiter, 2027',
     url: 'https://www.ziprecruiter-research.org/economic-insights-research/2027-labor-market-predictions',
     lesson: 'story-bank',
   },
   {
     n: '31%',
-    text: 'raised the experience they ask for in entry-level jobs. Finished projects help to close that gap.',
+    text: 'of employers raised the experience they ask for in entry-level jobs. If you’re short on it, a finished project gives you something to show.',
     from: 'ZipRecruiter, 2027',
     url: 'https://www.ziprecruiter-research.org/economic-insights-research/2027-labor-market-predictions',
     lesson: 'loop-portfolio',
@@ -84,12 +126,12 @@ export const roles = [
     rounds: [
       [
         'Amazon',
-        'For engineer II: 90 minutes with two coding questions, 20 minutes of system design scenarios and a short work style survey. Then four interviews of 55 minutes. Your code should be correct, not a sketch.',
-        'amazonSde',
+        '90 minutes with two coding questions, 20 minutes of design scenarios and a short work style survey. Then a 60-minute phone screen and four interviews of 55 minutes. At least one question is about front-end system design. Your code should be correct, not a sketch.',
+        'amazonFee',
       ],
       [
         'Meta',
-        'Many interviews include a built-in AI assistant that you’re expected to use. You can practice in the same tool first. Outside AI tools aren’t allowed.',
+        'Some interviews include a built-in AI assistant. You can practice in the same tool first. Outside AI tools aren’t allowed. The whole process usually takes two to three months.',
         'metaHiring',
       ],
     ],
@@ -111,13 +153,23 @@ export const roles = [
     rounds: [
       [
         'Amazon',
-        'The engineer guide names data structures, algorithms, coding, object-oriented design, databases, distributed computing and operating systems as topics.',
+        'The topics include data structures, algorithms, coding, object-oriented design, databases, distributed computing and operating systems.',
         'amazonTopics',
       ],
       [
+        'Amazon, engineer II',
+        'An online assessment with two coding questions in 90 minutes, system design scenarios and a work style survey. Then four interviews of 55 minutes.',
+        'amazonSde',
+      ],
+      [
         'Meta',
-        'You choose from Python, Java, TypeScript, C++, C#, Kotlin, Swift, Rust and Go. Plain JavaScript isn’t on the list, so practice with types.',
+        'For the coding interview with AI, the listed languages are Python, Java, TypeScript, C++, C#, Kotlin, Swift, Rust and Go. Plain JavaScript isn’t among them, so ask, or practice with types.',
         'metaHiring',
+      ],
+      [
+        'Microsoft',
+        'Technical rounds are short, about 45 minutes. You write code that runs, in the language you know best, and you’re expected to test it.',
+        'microsoftTech',
       ],
     ],
     task: 'Build a small API with a database, a limit for each user and one test that fails without the limit.',
@@ -143,8 +195,8 @@ export const roles = [
       ],
       [
         'Apple',
-        'Experts lead experts. Teams debate a lot, and expect you to know your craft in depth.',
-        'appleWork',
+        'Expect open questions about past work. Some roles add a presentation, a case study or an exercise. Your recruiter can arrange accommodations.',
+        'appleTips',
       ],
     ],
     task: 'Cut your portfolio to two projects. For each, name one decision that you’d change now.',
@@ -166,8 +218,13 @@ export const roles = [
       ['Amazon', amazonLoop + ' Expect two or three behavioral questions in each one.', 'amazonPm'],
       [
         'Amazon, technical',
-        'The technical version adds questions about how systems work, because you make trade-offs with engineers.',
+        'Half of the phone screen is about building technical products from start to finish. Later interviews look at technical depth and work with partners.',
         'amazonPmt',
+      ],
+      [
+        'Google',
+        'Everyone on the panel uses the same scoring guide. Some roles ask for a small project or a case study. The whole process typically takes six to eight weeks.',
+        'googleProcess',
       ],
     ],
     task: 'Write one page about a product you use: the problem, who has it, one number and one thing to stop.',
@@ -187,10 +244,10 @@ export const roles = [
     ],
     rounds: [
       ['Amazon', amazonLoop + ' About half of the phone screen is behavioral.', 'amazonProgram'],
-      ['Amazon, technical', 'At least one of the interviews is a system design question.', 'amazonTpm'],
+      ['Amazon, technical', 'Expect at least one question about system design.', 'amazonTpm'],
       [
         'Google',
-        'Its public goals guide suggests three to five objectives with about three results each. Reaching 60 to 70% is the sweet spot.',
+        'Not an interview guide, but useful: its goals guide suggests three to five objectives with about three results each. Reaching 60 to 70% is the sweet spot.',
         'googleOkr',
       ],
     ],
@@ -217,11 +274,21 @@ export const roles = [
       ],
       [
         'Amazon',
-        'The vendor manager guide is the closest public one: an online assessment, then five interviews of 55 minutes.',
+        'Students and graduates who apply as field managers take a 60-minute online assessment. About half of it is work with metrics. Have a calculator and paper ready.',
+        'amazonField',
+      ],
+      [
+        'Amazon, vendor manager',
+        'A related business role with a public guide: an online assessment, then five interviews of 55 minutes.',
         'amazonVendor',
       ],
+      [
+        'Apple',
+        'Its operations page describes the teams, from planning to logistics. It doesn’t describe the interviews.',
+        'appleOperations',
+      ],
     ],
-    gap: 'I found no public preparation guide for operations or area managers at these companies. Ask your recruiter for the rounds.',
+    gap: 'We found no public guide to the interviews for experienced operations or area managers at these companies. Ask your recruiter for the rounds.',
     task: 'Time one thing that you do every week. Draw the steps, remove one and time it again.',
   },
   {
@@ -240,16 +307,26 @@ export const roles = [
     rounds: [
       [
         'Google',
-        'Same questions, a scoring guide and trained interviewers. Google says that this saves about 40 minutes per interview, and that rejected candidates were happier with it.',
+        'Same questions, a scoring guide and trained interviewers. In Google’s own data, ready-made questions and guides save about 40 minutes per interview, and rejected candidates were happier with the process.',
         'googleHiring',
       ],
       [
         'GitLab',
-        'Not one of the largest companies, but its people handbook is open to everyone. It’s the best public example of how a people team works day to day.',
+        'Not one of the largest companies, but its people handbook is open to everyone. It shows how a people team works day to day.',
         'gitlab',
       ],
+      [
+        'GitLab, HR partner',
+        'The job page lists the steps: 30 minutes with a recruiter, 50 with a director and 50 with people team members, then the leaders you’d support. It also shows what each level is responsible for.',
+        'gitlabHr',
+      ],
+      [
+        'Apple',
+        'The people team covers business partners, pay, employee relations, support, recruiting and training. Use the list to decide which part fits you.',
+        'appleCorporate',
+      ],
     ],
-    gap: 'None of these companies publishes a preparation guide for HR interviews. Use the general guides and the mock round here.',
+    gap: 'We found no HR interview guide from Amazon, Apple, Google, Meta or Netflix. Use GitLab’s page, the general guides and the mock round here.',
     task: 'Write five questions and a scoring guide for a role you know. Try them on a friend.',
   },
   {
@@ -310,7 +387,16 @@ export const roles = [
       ['Run a demo that survives a failure', 'field-demo', 'field'],
     ],
     rounds: [
-      ['Amazon', 'For customer success managers: four to five interviews of 60 minutes.', 'amazonCsm'],
+      [
+        'Amazon',
+        'Four to five interviews of 60 minutes. These managers support companies that sell on Amazon, so the job is only partly like customer success in software.',
+        'amazonCsm',
+      ],
+      [
+        'Microsoft',
+        'Usually two to four conversations of up to an hour. Prepare real examples. Use AI to prepare if you like, but not in the interview unless they say you can.',
+        'microsoftInterview',
+      ],
     ],
     task: 'Interview someone about a task they hate. Write their need in one sentence without naming a tool.',
   },
@@ -328,10 +414,15 @@ export const roles = [
       ['Explain a system you’re responsible for', 'design-scope', 'design'],
     ],
     rounds: [
-      ['Amazon', amazonLoop + ' At least one is about system design.', 'amazonSdm'],
+      [
+        'Amazon',
+        amazonLoop +
+          ' Half of the phone screen is about system design, and at least one later question is too.',
+        'amazonSdm',
+      ],
       [
         'Netflix',
-        'Managers give context instead of orders, and one informed person decides. Read about the keeper test before you talk to them.',
+        'Managers give context instead of orders, and one informed person decides. Read about its keeper test before you talk to them: would a manager fight to keep this person?',
         'netflix',
       ],
     ],
@@ -374,13 +465,13 @@ export const cultures = [
   ],
   [
     'Google',
-    'Public guides favor structured interviews, clear goals, kind and exact code reviews, and reviews without blame.',
-    'googleEng',
-    'quality-review',
+    'Interviews are structured, and AI help isn’t allowed in them. If a question is unclear, ask, or take a moment to think. Bring examples with data.',
+    'googleTips',
+    'story-shape',
   ],
   [
     'Meta',
-    'New engineers have long started in a bootcamp and shipped early. Now AI is part of many interviews, so show how you check its work.',
+    'In 2009, Meta described a bootcamp in which new engineers ship early. Today some interviews include AI, so practice checking its work.',
     'metaBootcamp',
     'aid-review',
   ],
@@ -392,14 +483,15 @@ export const cultures = [
   ],
   [
     'Netflix',
-    'High freedom, high expectations. People look for dissent before a decision and commit after it.',
+    'High freedom, high expectations. People are asked to seek other views before a decision and to commit after it.',
     'netflix',
     'story-conflict',
   ],
 ]
 export const missing = [
   'Internal onboarding guides at all five companies. They aren’t public, so nobody outside can honestly claim to teach them.',
-  'Google’s own careers pages. They couldn’t be read when this was written, so Google appears here only through its public guides.',
-  'Preparation guides for HR interviews and for operations or area managers. None was found at these companies.',
-  'Apple’s pages about corporate and operations roles. The addresses found no longer worked.',
+  'Netflix’s own interview guide. We found its culture page, but no public page about the interview steps.',
+  'Interview guides for HR and for experienced operations or area managers. None was found at these five companies.',
+  'Apple’s interview steps by role. Its pages describe the teams and give general tips, but no rounds.',
+  'Amazon’s rule on AI in interviews. The pages we read don’t mention one, so ask your recruiter.',
 ]

@@ -97,7 +97,7 @@ Training    9 d                     ← not on the longest chain`,
         ],
         example: `Need      Customer export with “region” field
 By        March 14, first version March 1
-Why       Launch in Canada can't be billed without it
+Why       Without it, billing in Canada is manual
 Owner     Priya (data team), agreed Jan 20
 If late   We launch with a manual list, 4 h of work a day`,
         task: 'The other team said yes in a meeting. A week later their plan doesn’t mention your item. What now?',

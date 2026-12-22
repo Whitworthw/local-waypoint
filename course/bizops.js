@@ -21,9 +21,9 @@ export default [
         example: `Refund request   work     wait     can do per day
 Read ticket      4 min    1 h      120
 Check order      6 min    2 h       80
-Approve          2 min    3 days    15   ← pile of 90
+Approve          2 min    3 days    15   ← pile of 45
 Pay out          3 min    1 h      160`,
-        task: 'Customers wait four days for a refund. Which change helps most?',
+        task: 'Customers wait more than three days for a refund. Which change helps most?',
         options: [
           [
             'Hire a second person to read tickets, since that’s where every request starts.',
@@ -31,7 +31,7 @@ Pay out          3 min    1 h      160`,
           ],
           [
             'Buy software that shortens the order check from six minutes to one.',
-            'Five minutes saved per case in a process that takes four days. Nobody would notice.',
+            'Five minutes saved per case in a process that takes days. Nobody would notice.',
           ],
           [
             'Let the support team approve refunds under $50 themselves.',
@@ -44,7 +44,7 @@ Pay out          3 min    1 h      160`,
         challenge:
           'The approver worries about abuse if support approves small refunds. What do you propose?',
         model:
-          'Let’s try it for four weeks with a limit of $50 per refund and two per customer. You check a random 5% each week. If more than 1% look wrong, we stop. Last quarter, 80% of requests were under $50, so you’d get about three a day instead of 15, and those are the ones that need your judgment.',
+          'Let’s try it for four weeks with a limit of $50 per refund and two per customer. You check ten random ones each week. If more than one looks wrong, we pause and talk. Last quarter, 80% of requests were under $50, so you’d get about three a day instead of 15, and those are the ones that need your judgment.',
       }),
       decision({
         id: 'ops-slo',
@@ -63,7 +63,7 @@ Used     640 by day 12   → slow down risky changes`,
         options: [
           [
             'There’s unused room for risk. Ship smaller changes more often and watch the budget.',
-            'Perfect numbers with rare releases mean that the business is paying for safety nobody asked for.',
+            'Perfect numbers with rare releases may mean that customers wait for improvements to get safety they never asked for.',
           ],
           [
             'The goal is too low, so raise it to 99.99%, because the team can clearly do it.',
@@ -79,7 +79,7 @@ Used     640 by day 12   → slow down risky changes`,
         takeaway: 'Set a target that customers need, then spend the difference on moving faster.',
         challenge: 'Explain to a sales leader why you don’t promise 100%.',
         model:
-          'Nobody can keep that promise, and the customer’s own internet fails more often than we do. We promise 99.9%, which is at most about 43 minutes in a month. Each extra nine costs roughly several times more, and that money would come out of features you’re asking for. If a customer needs more, let’s talk about what an outage costs them and price it.',
+          'Nobody can keep that promise, and the customer’s own internet may fail more often than we do. We promise 99.9%, which is at most about 43 minutes in a month. Each extra nine usually costs a lot more, and that money would come out of features you’re asking for. If a customer needs more, let’s talk about what an outage costs them and price it.',
         docs: 'https://sre.google/sre-book/service-level-objectives/',
       }),
       decision({
@@ -163,7 +163,7 @@ Yearly audit export        5 h × 1 per year       = 5 h a year`,
         id: 'ops-incident',
         title: 'Run an incident calmly',
         minutes: 6,
-        why: 'Ten people in a call, all talking, nobody deciding. Clear roles save more time than clever people do.',
+        why: 'Ten people in a call, all talking, nobody deciding. Clear roles help more than extra people.',
         steps: [
           'One person leads and decides. They don’t fix anything themselves.',
           'One person fixes, with helpers. One writes to customers and leaders at fixed times.',
@@ -194,7 +194,7 @@ Yearly audit export        5 h × 1 per year       = 5 h a year`,
         takeaway: 'One leader, clear roles, fixed update times. Restore first, explain later.',
         challenge: 'Write the customer message for this incident at 14:30.',
         model:
-          'Between 13:50 and 14:24, about three in ten payments failed. Payments are working again now. If yours failed, you can safely try again. No one was charged for a failed payment. We’re watching closely and will share what happened by tomorrow at noon. We’re sorry for the trouble.',
+          'Between 13:50 and 14:24, about three in ten payments failed. Payments are working again now. If yours failed, you can safely try again. We’ve checked that no failed payment was charged. We’re watching closely and will share what happened by tomorrow at noon. We’re sorry for the trouble.',
         docs: 'https://sre.google/sre-book/managing-incidents/',
       }),
       decision({
@@ -233,14 +233,14 @@ Better  “The test and live windows look the same. Deleting needs no
         takeaway: 'Facts, several causes, a few actions with owners. No names as causes.',
         challenge: 'A leader asks in the review: “So whose fault was it?” What do you say?',
         model:
-          'Sam ran the command, and Sam told us within two minutes, which saved us an hour. The more useful question is why one command could do this at all. The windows looked the same, and nothing asked for a confirmation. Anyone in the team could have done it. If we fix those two things, it can’t happen again, whoever is on shift.',
+          'Sam ran the command, and Sam told us within two minutes, which saved us an hour. The more useful question is why one command could do this at all. The windows looked the same, and nothing asked for a confirmation. Anyone in the team could have done it. If we fix those two things, it’s far less likely to happen again, whoever is on shift.',
         docs: 'https://sre.google/sre-book/postmortem-culture/',
       }),
       decision({
         id: 'ops-money',
         title: 'Read a simple profit statement',
         minutes: 7,
-        why: 'Every operations decision ends in money. You don’t need to be an accountant, but you need these five lines.',
+        why: 'Every operations decision ends in money. You don’t need to be an accountant, but you need the ideas behind these few lines.',
         steps: [
           'Revenue minus the direct cost of what you sold is gross profit.',
           'Gross profit minus salaries, rent and marketing is operating profit.',
@@ -351,7 +351,7 @@ People         119 h ÷ 6 productive h ≈ 20`,
               'Kept the oldest or most urgent cases in mind',
             ],
             model:
-              'We clear 20 more than we receive, so 2,400 would take 120 working days. That’s too slow. If we refunded items under $30 as soon as the parcel is scanned, and that’s half of them, those would need almost no work. I’d also add two temporary people for four weeks. I’d start with the oldest cases, because those customers are the most upset.',
+              'We clear 20 more than we receive, so 2,400 would take 120 working days. That’s too slow. If we refunded items under $30 as soon as the parcel is scanned, and that’s half of them, those would need little more than a spot check. I’d also add two temporary people for four weeks. I’d start with the oldest cases, because those customers are the most upset.',
           },
           {
             ask: 'Two months later you’re at six days. How do you keep it there?',

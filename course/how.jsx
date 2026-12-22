@@ -38,15 +38,15 @@ const ideas = [
     title: 'Answer from memory',
     here: 'Recall questions in lessons, micro tests, and crams that ask before they tell.',
     evidence:
-      'Small lab studies found that self-testing helps college students with ADHD about as much as it helps their classmates. It didn’t make up for shallow first reading, so each lesson also asks you to build or decide something.',
+      'Three of four small lab studies found that self-testing helps college students with ADHD about as much as their classmates. One found no benefit. It didn’t make up for weaker first learning in students who weren’t taking medication, so each lesson also asks you to build or decide something.',
     links: [['https://pmc.ncbi.nlm.nih.gov/articles/PMC10397724/', 'Minear and colleagues, 2023']],
-    strength: 'Good evidence, small studies',
+    strength: 'Fairly good evidence, but only four small studies',
   },
   {
     title: 'Feedback now, not later',
     here: 'Every answer is checked at once, with the reason. Progress shows after each step.',
     evidence:
-      'Across 37 comparisons, people with ADHD chose small rewards now over bigger ones later more often than others did. A result in two seconds beats a grade next week.',
+      'Across 37 comparisons, people with ADHD chose small rewards now over bigger ones later more often than others did. The difference was small to medium. We take it as a reason to show results at once.',
     links: [['https://eprints.soton.ac.uk/420008', 'Meta-analysis of delay choices']],
     strength: 'Good evidence for the pattern. Using it in lesson design is our inference.',
   },
@@ -54,26 +54,26 @@ const ideas = [
     title: 'One step in view',
     here: 'Lessons reveal one instruction at a time. Focus mode hides everything but the exercise.',
     evidence:
-      'Worked examples followed by practice and spaced review are recommended for learners in general by the US Department of Education’s research arm. Less on screen means less to filter out.',
+      'A 2007 guide from the US Department of Education’s research arm recommends worked examples mixed with practice, review after a break, and quizzes. It’s about school learners in general. Showing one step at a time is our own idea: less on screen means less to filter out.',
     links: [
       ['https://ies.ed.gov/ncee/wwc/PracticeGuide/1', 'IES practice guide'],
       ['https://udlguidelines.cast.org/', 'CAST design guidelines'],
     ],
-    strength: 'Strong for learners in general, not tested for ADHD alone',
+    strength: 'Strong for quizzes, moderate for examples and spacing. One step in view is our inference.',
   },
   {
     title: 'See the time',
     here: 'Every lesson shows its length. The timer is optional and never locks you out.',
     evidence:
-      'A review of 55 studies found that judging time is harder with ADHD. We found no solid trial showing that a visible timer fixes it, so use it only if it helps you.',
+      'A review of 55 studies found that judging time is harder with ADHD. Most tasks lasted milliseconds to several seconds, not a whole afternoon. We found no solid trial showing that a visible timer fixes it, so use it only if it helps you.',
     links: [['https://eprints.soton.ac.uk/456003', 'Meta-analysis of timing studies']],
-    strength: 'Good evidence for the problem, little for the fix',
+    strength: 'Good evidence for very short times, little for the fix',
   },
   {
     title: 'Decide when in advance',
     here: 'The “When I…, I’ll…” line on your Today card.',
     evidence:
-      'Plans in that form helped children with ADHD hold back impulses in lab tasks. They haven’t been tested much with adults with ADHD, but they cost ten seconds to try.',
+      'Plans in that form helped children with ADHD hold back a response in a lab task. That’s a long way from starting a lesson as an adult, but a plan takes ten seconds to try.',
     links: [
       [
         'https://www.socmot.uni-konstanz.de/publications/implementation-intentions-facilitate-response-inhibition-adhd-children',
@@ -86,9 +86,11 @@ const ideas = [
     title: 'Games for energy, exercises for skill',
     here: 'The arcade and the company game use the same ideas as the lessons and link back to them.',
     evidence:
-      'Reviews find that games raise interest and effort in people with ADHD. Carry-over to other tasks is weak, so games here support the exercises and never replace them.',
-    links: [['https://link.springer.com/article/10.1007/s00787-025-02788-5', 'Review, 2025']],
-    strength: 'Mixed evidence',
+      'A review of eight trials with children and teenagers found gains in two memory tests, but no clear change in everyday self-control. Those games trained attention and memory, not job skills. So games here are for fun and repetition, and never replace the exercises.',
+    links: [
+      ['https://link.springer.com/article/10.1007/s00787-025-02788-5', 'Review and meta-analysis, 2025'],
+    ],
+    strength: 'Weak evidence for carry-over, children and teenagers only',
   },
 ]
 export function How() {
