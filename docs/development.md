@@ -22,6 +22,13 @@ The browser tests start and stop their own local test server. Set `TEST_URL` to 
 - `course/progress.js` stores progress per browser origin and merges lesson histories by timestamp. XP is awarded once per lesson and once per completed module.
 - `course/upgrade.js` runs in the page head before anything reads storage. When the version changes, it copies the earlier work once. `course/updates.jsx` shows the notice, the steps and the notes from `course/releases.js`.
 - `course/round.jsx` runs spoken mock rounds. The learner scores the answers. Notes stay in the browser and no sound is recorded.
+- `course/extras.js` cleans and merges everything saved besides lessons: micro tests, plans, games and pens. Its keys start with `waypoint.v1.app:`, which older versions ignore.
+- `course/quiz.js` and `course/questions.js` hold the micro tests. The first option is the right one, and the app shuffles them.
+- `course/arcade-engine.js` and `course/company-engine.js` are the rules of the two games, without any drawing. `arcade-field.js` moves and draws the arcade. Levels are in `arcade-levels.js`, workplace situations in `company-events.js`.
+- `course/pen.js` runs playground code in a sandboxed frame with its own origin and no network. Keep `allow-same-origin` out of that frame, or code could read saved progress.
+- `course/sql.js` is a small SQL engine for the lessons. It isn’t a full database.
+- `course/careers-data.js` holds what companies publish about their roles, with a link for each fact and the date it was read.
+- `course/play.css` has motion, mobile layout and the pages above. Animate only `transform` and `opacity`.
 - `course/team.js` and `course/workshop.js` contain fictional tickets, expected board states and feedback. The board uses no Jira credentials.
 - `lab/` holds the timed refresher, drills, practice reports, mock interviews and built-in help. `scripts/practice.cjs` lists scripts in their required load order.
 - `scripts/build.cjs` bundles the UI, local fonts and illustration. It injects the app name and the version from `package.json`. A build needs no secrets.

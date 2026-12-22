@@ -19,6 +19,8 @@ p { text-wrap: pretty; }
 @keyframes ringIn { from { stroke-dasharray: 0 100; } }
 @keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 main { animation: arrive 0.36s var(--ease) backwards; }
+/* A moving parent would shift the fixed frame that checks run in, and widen the page. */
+main.study { animation-name: fade; }
 .arrive { animation: arrive 0.34s var(--ease) backwards; }
 .stack > *, .labGrid > *, .duo > *, .testGrid > * { animation: arrive 0.42s var(--ease) backwards; }
 .stack > :nth-child(2), .labGrid > :nth-child(2), .duo > :nth-child(2), .testGrid > :nth-child(2) { animation-delay: 45ms; }
@@ -251,7 +253,7 @@ p.reply { color: var(--text) !important; }
 .shopRow small, .switchRow small { display: block; color: var(--quiet); font-weight: 450; font-size: 13.5px; margin-top: 2px; }
 .shopRow .btn { flex: none; }
 .controls { margin-top: 12px !important; font-size: 14.5px; line-height: 1.75; }
-kbd { display: inline-block; min-width: 24px; text-align: center; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--inside); font: 600 12.5px/1.5 Jet, monospace; }
+kbd { color: var(--text); display: inline-block; min-width: 24px; text-align: center; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--inside); font: 600 12.5px/1.5 Jet, monospace; }
 
 /* Comet Coder: in a level. It fills the screen under the header. */
 .arcade { position: relative; display: flex; flex-direction: column; width: min(860px, 100%); height: calc(100dvh - 64px); margin: 0 auto; overflow: hidden; }

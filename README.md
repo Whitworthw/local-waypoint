@@ -1,6 +1,6 @@
 # Local Waypoint
 
-Practice front-end engineering, UX, interviews and team decisions in your browser. Build a React app, answer a mock system design round or run a sprint in a fictional checkout team.
+Practice engineering, data, design, operations and people skills for a job in 2027. Solve short lessons, take a 60-second test, blast bugs in an arcade game or run a small company. It all works in your browser, on a phone or a computer.
 
 **[Download Local Waypoint for Mac, Windows or Linux](https://github.com/Whitworthw/local-waypoint/releases/latest/download/local-waypoint.zip)** · [Release notes and checksum](https://github.com/Whitworthw/local-waypoint/releases/latest)
 
@@ -16,14 +16,18 @@ That’s it. The course works offline. You can skip Node.js, Git, accounts and A
 
 | If you have…           | Try…                                                                                                                                              |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 5 minutes              | Search for a single lesson, use **Hint** and check your answer.                                                                                   |
+| 1 minute               | **Practice → 60-second check** asks five questions and brings back what you missed.                                                               |
+| 5 minutes              | Search for a single lesson, or play one level of **Comet Coder**.                                                                                 |
 | 10 minutes             | **Practice → 10-minute cram** uses missed questions and topics from practice chats.                                                               |
 | 30 minutes             | **Practice → 30-minute refresher** alternates predictions and code.                                                                               |
 | 40 minutes             | **Practice → Mock interview** offers a search box, navigation tree or card list.                                                                  |
 | An interview coming up | Choose your role and open **Interview practice** at the end of the path. Most topics finish with a spoken mock round, a timer and a scoring list. |
+| 20 minutes to play     | **Play → Runway**: keep a company alive for a year and handle problems from real workplaces.                                                      |
+| A role in mind         | **Careers** shows what eleven roles need, how large companies test them and what to practice first.                                               |
+| An idea to try         | **Practice → Playground** runs your own HTML, CSS, JavaScript, React or TypeScript.                                                               |
 | A project in mind      | Choose **React project board**, build it step by step and download your project. Running the exported React project separately requires Node.js.  |
 
-The full course has 31 modules, 271 lessons and 430 extra drills. Pick a role to change the order and scope. A lesson you pass counts everywhere it appears.
+The full course has 43 modules, 376 lessons, 260 micro-test questions and 430 extra drills. Pick a role to change the order and scope. A lesson you pass counts everywhere it appears.
 
 | Role path              | What you’ll practice                                                               | Interview practice                                                                          |
 | ---------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -33,8 +37,16 @@ The full course has 31 modules, 271 lessons and 430 extra drills. Pick a role to
 | Web & marketing        | Headless CMS design, localization, performance, analytics and experiments          | Marketing technology, browser and security, product sense                                   |
 | AI & customer delivery | Discovery, API integration, webhooks, AI evaluation and pilot rollout              | Building with AI models, customer cases, coding, product sense                              |
 | Engineering management | Capacity, feedback, product tradeoffs, incident response and leadership interviews | Manager interviews, system design, product sense                                            |
+| Back end & full stack  | APIs, data storage, SQL, testing, TypeScript, Vercel and system design             | Coding, harder patterns, system design, web security                                        |
+| HR & people operations | Structured hiring, onboarding, complaints, reviews, people data and AI rules       | An HR mock round, manager interviews                                                        |
+| Business operations    | Processes, service levels, incidents, forecasts, unit costs and SQL                | An operations mock round, product sense                                                     |
+| Program planning       | Goals, breaking work down, dependencies, risks, status and written decisions       | A planning mock round, product sense                                                        |
 
 Every path also has behavioral stories and the job search, from the résumé to the offer. No course covers every interview. The [coverage map](docs/coverage.md) shows what is in here, what is missing and which facts can go out of date.
+
+## Built for a busy or restless mind
+
+**Today** gives you a plan for 2, 10 or 25 minutes. Lessons show one step at a time, answers are checked at once and missed questions return later. You can turn off motion, sound, scores and steps in **Settings**. **How this works** links the studies on learning with ADHD behind these choices and says how strong the evidence is. It isn’t medical advice.
 
 ## Work through a sprint
 

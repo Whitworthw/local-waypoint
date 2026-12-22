@@ -139,8 +139,8 @@ export const paths = [
   [
     'all',
     'Full course',
-    'Front-End & UX Engineering',
-    'Follow the whole course, from the basics to a React project.',
+    'Learn it, build it, get hired',
+    'Everything in order: engineering, design, data, operations, people and interviews.',
     order,
   ],
   [
