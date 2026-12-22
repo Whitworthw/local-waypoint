@@ -7,6 +7,9 @@ const count = (v, max = 1e9) => (Number.isFinite(v) && v >= 0 ? Math.min(Math.fl
 const at = (v) => (Number.isFinite(v) && v > 0 && v < Date.now() + 400 * 86400000 ? v : 0)
 const oneOf = (v, list, fallback) => (list.includes(v) ? v : fallback)
 
+const isId = (v) => typeof v === 'string' && /^[a-z0-9-]{1,60}$/.test(v)
+const names = (v, max) => [...new Set((Array.isArray(v) ? v : []).filter(isId))].slice(0, max)
+export const languages = ['js', 'ts', 'py']
 export const minutesChoices = [2, 10, 25]
 const cleaners = {
   // Micro tests. cards: { questionId: { box, due, right, wrong, at } }
@@ -91,11 +94,96 @@ const cleaners = {
       }))
     return { pens, open: text(v.open, 24), at: at(v.at) }
   },
+  // Coding problems. drafts are kept for each language: { 'id:js': code }.
+  problems(v) {
+    const solved = {}
+    for (const [id, s] of Object.entries(isObject(v.solved) ? v.solved : {}))
+      if (isId(id) && isObject(s) && at(s.at))
+        solved[id] = { at: s.at, lang: oneOf(s.lang, languages, 'js'), hints: count(s.hints, 9), again: at(s.again) }
+    const drafts = {}
+    for (const [id, d] of Object.entries(isObject(v.drafts) ? v.drafts : {}).slice(0, 600))
+      if (/^[a-z0-9-]{1,60}:(js|ts|py)$/.test(id) && isObject(d) && typeof d.code === 'string')
+        drafts[id] = { code: text(d.code, 40000), at: at(d.at) }
+    const tries = {}
+    for (const [id, n] of Object.entries(isObject(v.tries) ? v.tries : {})) if (isId(id)) tries[id] = count(n, 9999)
+    return { solved, drafts, tries, lang: oneOf(v.lang, languages, 'js'), at: at(v.at) }
+  },
+  // Interview room. The engine in room-engine.js checks its own open session.
+  room(v) {
+    const runs = (Array.isArray(v.runs) ? v.runs : [])
+      .filter((r) => isObject(r) && at(r.at))
+      .slice(-100)
+      .map((r) => ({
+        at: r.at,
+        kind: text(r.kind, 20),
+        topic: text(r.topic, 60),
+        minutes: count(r.minutes, 999),
+        scores: Object.fromEntries(
+          Object.entries(isObject(r.scores) ? r.scores : {})
+            .filter(([k]) => /^[a-z]{1,20}$/.test(k))
+            .map(([k, n]) => [k, count(n, 4)]),
+        ),
+        note: text(r.note, 600),
+      }))
+    return { session: isObject(v.session) ? v.session : null, runs, at: at(v.at) }
+  },
+  // Rounds with an assistant. done: { scenarioId: { at, score } }.
+  assist(v) {
+    const done = {}
+    for (const [id, d] of Object.entries(isObject(v.done) ? v.done : {}))
+      if (isId(id) && isObject(d) && at(d.at)) done[id] = { at: d.at, score: count(d.score, 100) }
+    return { done, session: isObject(v.session) ? v.session : null, at: at(v.at) }
+  },
+  // Interview date, role and the skills found in a job ad.
+  plan(v) {
+    return {
+      date: /^\d{4}-\d{2}-\d{2}$/.test(v.date) ? v.date : '',
+      role: isId(v.role) ? v.role : '',
+      company: text(v.company, 80),
+      minutes: oneOf(v.minutes, [15, 30, 60, 90], 30),
+      ad: text(v.ad, 12000),
+      skills: names(v.skills, 60),
+      started: /^\d{4}-\d{2}-\d{2}$/.test(v.started) ? v.started : '',
+      done: names(v.done, 600),
+      at: at(v.at),
+    }
+  },
+  // Personal stories for behavioral rounds. A deleted story keeps its id, so a merge can't revive it.
+  stories(v) {
+    const items = (Array.isArray(v.items) ? v.items : [])
+      .filter((s) => isObject(s) && isId(s.id) && at(s.at))
+      .slice(0, 80)
+      .map((s) => ({
+        id: s.id,
+        title: text(s.title, 120),
+        tags: names(s.tags, 20),
+        situation: text(s.situation, 3000),
+        task: text(s.task, 3000),
+        action: text(s.action, 5000),
+        result: text(s.result, 3000),
+        lesson: text(s.lesson, 2000),
+        at: s.at,
+        gone: s.gone === true,
+      }))
+    const runs = (Array.isArray(v.runs) ? v.runs : [])
+      .filter((r) => isObject(r) && at(r.at))
+      .slice(-100)
+      .map((r) => ({
+        at: r.at,
+        question: text(r.question, 60),
+        story: text(r.story, 60),
+        seconds: count(r.seconds, 9999),
+        marks: names(r.marks, 20),
+      }))
+    return { items, runs, at: at(v.at) }
+  },
 }
 export const extraNames = Object.keys(cleaners)
 export const clean = (name, value) => cleaners[name](isObject(value) ? value : {})
 
 const newer = (a, b) => (b.at > a.at ? b : a)
+const joinRuns = (a, b) =>
+  [...new Map([...a, ...b].map((r) => [r.at, r])).values()].sort((x, y) => x.at - y.at).slice(-100)
 const mergers = {
   quick(a, b) {
     const cards = { ...a.cards }
@@ -134,6 +222,29 @@ const mergers = {
     const pens = new Map(a.pens.map((p) => [p.id, p]))
     for (const p of b.pens) if (!pens.has(p.id) || p.at > pens.get(p.id).at) pens.set(p.id, p)
     return { ...newer(a, b), pens: [...pens.values()].sort((x, y) => y.at - x.at) }
+  },
+  problems(a, b) {
+    const last = newer(a, b)
+    const newest = (x, y) => {
+      const all = { ...x }
+      for (const [id, v] of Object.entries(y)) if (!all[id] || v.at > all[id].at) all[id] = v
+      return all
+    }
+    const tries = { ...a.tries }
+    for (const [id, n] of Object.entries(b.tries)) tries[id] = Math.max(tries[id] || 0, n)
+    return { ...last, solved: newest(a.solved, b.solved), drafts: newest(a.drafts, b.drafts), tries }
+  },
+  room: (a, b) => ({ ...newer(a, b), runs: joinRuns(a.runs, b.runs) }),
+  assist(a, b) {
+    const done = { ...a.done }
+    for (const [id, d] of Object.entries(b.done)) if (!done[id] || d.score > done[id].score) done[id] = d
+    return { ...newer(a, b), done }
+  },
+  plan: newer,
+  stories(a, b) {
+    const items = new Map(a.items.map((s) => [s.id, s]))
+    for (const s of b.items) if (!items.has(s.id) || s.at > items.get(s.id).at) items.set(s.id, s)
+    return { ...newer(a, b), items: [...items.values()], runs: joinRuns(a.runs, b.runs) }
   },
 }
 export const mergeExtra = (name, a, b) => mergers[name](clean(name, a), clean(name, b))

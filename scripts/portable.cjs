@@ -29,7 +29,7 @@ function portable(files) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; worker-src blob:; frame-src 'self' about:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; media-src blob:; worker-src blob:; frame-src 'self' about:; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Local Waypoint</title>
 <link rel="icon" href="${logo}">

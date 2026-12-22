@@ -63,6 +63,8 @@ function workerRun(l, code, tests, finish) {
       ';const result=WaypointSQL.run(query,' +
       JSON.stringify(l.sql) +
       ');'
+  // Python lessons are compiled in the same worker. Their tests are Python expressions.
+  if (l.py) return start(pythonBody(code, tests), finish)
   const body = `"use strict";
  ${format}
  ;(async()=>{
@@ -71,6 +73,16 @@ function workerRun(l, code, tests, finish) {
  ${checks(tests)}
  self.postMessage({output:[...__logs,__output].filter(Boolean).join("\\n").slice(0,4000),checks:__results${l.sql ? ',rows:result' : ''}})
  })().catch(e=>self.postMessage({error:e.message||String(e)}))`
+  return start(body, finish)
+}
+const pythonBody = (code, tests) => `${PY_ENGINE}
+const logs=[];try{
+const py=WaypointPython.start(${JSON.stringify(code)},{print:t=>{if(logs.length<200)logs.push(t)}});
+const checks=${JSON.stringify(tests.map(([, e]) => e))}.map(e=>{try{return {ok:py.truthy(py.eval(e))}}catch(x){return {ok:false,error:WaypointPython.describe(x)}}});
+if(py.has('result'))logs.push(py.repr(py.eval('result')));
+self.postMessage({output:logs.join('\\n').slice(0,4000),checks})
+}catch(x){self.postMessage({error:WaypointPython.describe(x)})}`
+function start(body, finish) {
   const url = URL.createObjectURL(new Blob([body], { type: 'text/javascript' }))
   let worker
   try {

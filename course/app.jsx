@@ -72,6 +72,11 @@ import { Arcade } from './arcade'
 import { Company } from './company'
 import { Playground } from './playground'
 import { Careers } from './careers'
+import { Problems } from './problems'
+import { Room } from './room'
+import { Assist } from './assist'
+import { Plan } from './plan'
+import { Stories } from './stories'
 import { How, Comfort } from './how'
 import { Count, showCalm } from './flair'
 
@@ -92,10 +97,15 @@ const pages = {
   lab: ['lab', 'Practice'],
   quick: ['lab', 'Micro tests'],
   playground: ['lab', 'Playground'],
+  problems: ['lab', 'Coding problems'],
+  room: ['lab', 'Interview room'],
+  assist: ['lab', 'Rounds with an AI assistant'],
   play: ['play', 'Play'],
   arcade: ['play', 'Comet Coder'],
   company: ['play', 'Runway'],
   careers: ['careers', 'Careers'],
+  plan: ['careers', 'Interview plan'],
+  stories: ['careers', 'Story bank'],
   progress: ['progress', 'Progress'],
   saved: ['progress', 'Saved'],
 }
@@ -794,6 +804,16 @@ function App() {
         <Playground key={id || 'last'} id={id} from={others[0]} theme={theme} />
       ) : page === 'careers' ? (
         <Careers key={route} rest={rest} />
+      ) : page === 'problems' ? (
+        <Problems key={id || 'all'} rest={rest} theme={theme} s={s} />
+      ) : page === 'room' ? (
+        <Room key={route} rest={rest} theme={theme} s={s} />
+      ) : page === 'assist' ? (
+        <Assist key={id || 'all'} rest={rest} theme={theme} s={s} />
+      ) : page === 'plan' ? (
+        <Plan rest={rest} s={s} />
+      ) : page === 'stories' ? (
+        <Stories key={route} rest={rest} s={s} />
       ) : page === 'how' ? (
         <How />
       ) : (

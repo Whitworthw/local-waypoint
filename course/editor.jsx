@@ -13,6 +13,7 @@ import {
   defaultHighlightStyle,
   HighlightStyle,
   StreamLanguage,
+  indentUnit,
 } from '@codemirror/language'
 import { highlightTree } from '@lezer/highlight'
 import { zipSync, strToU8 } from 'fflate'
@@ -40,7 +41,53 @@ const sqlLanguage = StreamLanguage.define({
     return 'operator'
   },
 })
+const pyWords =
+  /^(False|None|True|and|as|assert|break|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|nonlocal|not|or|pass|raise|return|try|while|with|yield)$/
+const pythonLanguage = StreamLanguage.define({
+  startState: () => ({ open: '' }),
+  token(stream, state) {
+    if (state.open) {
+      while (!stream.eol()) {
+        if (stream.match(state.open)) {
+          state.open = ''
+          break
+        }
+        stream.next()
+      }
+      return 'string'
+    }
+    if (stream.eatSpace()) return null
+    if (stream.match(/^#.*/)) return 'comment'
+    const long = stream.match(/^[rbuf]{0,2}('''|""")/i)
+    if (long) {
+      state.open = long[1]
+      return 'string'
+    }
+    if (stream.match(/^[rbuf]{0,2}(?:'(?:[^'\\]|\\.)*'?|"(?:[^"\\]|\\.)*"?)/i)) return 'string'
+    if (stream.match(/^(?:0x[\da-f_]+|0b[01_]+|\d[\d_]*\.?\d*(?:e[-+]?\d+)?)/i)) return 'number'
+    if (stream.match(/^@[\w.]+/)) return 'meta'
+    if (stream.match(/^[a-z_]\w*/i)) {
+      if (pyWords.test(stream.current())) return 'keyword'
+      return stream.peek() === '(' ? 'variableName.function' : 'variableName'
+    }
+    stream.next()
+    return 'operator'
+  },
+  indent(state, after, context) {
+    const { doc } = context.state
+    let line = doc.lineAt(context.pos)
+    // The line above decides: a colon opens a block, and return or break ends one.
+    let above = line.number > 1 && after !== undefined && line.from === context.pos ? doc.line(line.number - 1) : line
+    while (!above.text.trim() && above.number > 1) above = doc.line(above.number - 1)
+    const width = /^ */.exec(above.text)[0].length
+    if (/:\s*(#.*)?$/.test(above.text)) return width + 4
+    if (/^\s*(return|break|continue|pass|raise)\b/.test(above.text)) return Math.max(0, width - 4)
+    return width
+  },
+  languageData: { commentTokens: { line: '#' } },
+})
 const languages = {
+  py: () => [pythonLanguage, indentUnit.of('    ')],
   html: () => html(),
   css: () => css(),
   sql: () => sqlLanguage,
@@ -65,7 +112,7 @@ export function Editor({ value, mode, onChange, submit, theme, label = 'Your cod
         closeBrackets(),
         highlightActiveLine(),
         EditorView.lineWrapping,
-        EditorState.tabSize.of(2),
+        EditorState.tabSize.of(mode === 'py' ? 4 : 2),
         (languages[mode] || javascript)(),
         EditorView.contentAttributes.of({
           'aria-label': label,
@@ -117,6 +164,8 @@ export function Code({ content, mode }) {
           ? jsxLanguage
           : mode === 'ts'
             ? tsxLanguage
+            : mode === 'py'
+              ? pythonLanguage
             : mode === 'sql'
               ? sqlLanguage
               : javascriptLanguage

@@ -45,13 +45,20 @@ function build({ ai = false } = {}) {
   return {
     'index.html': page(read('course/home.html').toString()),
     'practice.html': page(practice.page()),
-    'course.css': Buffer.concat([read('course/course.css'), read('course/play.css')]),
+    'course.css': Buffer.concat(
+      ['course', 'play', 'problems', 'room', 'assist', 'plan', 'stories'].map((name) =>
+        read('course/' + name + '.css'),
+      ),
+    ),
     'app.js': bundle('course/app.jsx', {
       APP_NAME: JSON.stringify(name),
       APP_VERSION: JSON.stringify(version),
       RUNTIME: JSON.stringify(bundle('course/runtime.jsx')),
       SQL_ENGINE: JSON.stringify(
         bundle('course/sql.js', {}, { format: 'iife', globalName: 'WaypointSQL' }),
+      ),
+      PY_ENGINE: JSON.stringify(
+        bundle('course/python.js', {}, { format: 'iife', globalName: 'WaypointPython' }),
       ),
       DRILLS: JSON.stringify(practice.drills()),
     }),
