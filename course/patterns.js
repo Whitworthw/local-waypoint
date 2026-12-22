@@ -83,9 +83,8 @@ const result = rangeSums([4, 2, 5, 1], [[1, 2], [0, 3]])`,
           ['Handles refunds', 'rangeSums([5,-3,2],[[0,1],[1,2]]).join()==="2,-1"'],
           [
             'Fast for many ranges',
-            speed(
-              '(()=>{const s=Array(20000).fill(1);const r=Array.from({length:20000},()=>[0,19999]);return rangeSums(s,r).every(n=>n===20000)})()',
-            ),
+            // Ten rounds with a deadline, so a slow answer fails here and doesn't hit the time limit.
+            '(()=>{const s=Array(50000).fill(1),r=Array.from({length:4000},()=>[0,49999]),t=Date.now();for(let i=0;i<10;i++)if(!rangeSums(s,r).every(n=>n===50000)||Date.now()-t>400)return false;return true})()',
           ],
         ],
         hint: 'Make the totals list one longer than the sales list. Then `totals[last + 1] - totals[first]` needs no special case.',
@@ -159,7 +158,7 @@ const result = reverse(list)`,
 0 1 0 1     3 islands
 0 0 0 1
 1 0 0 0     Diagonal cells don’t touch`,
-        task: 'Write islands(grid). Cells are 1 for land and 0 for water. Count groups that connect up, down, left or right. Don’t change the grid.',
+        task: 'Write islands(grid). Cells are 1 for land and 0 for water. Count groups that connect up, down, left or right. Don’t change the grid. An island can have thousands of cells.',
         starter: `function islands(grid) {
   return grid.flat().filter((cell) => cell === 1).length
 }
@@ -202,6 +201,7 @@ const result = islands([
           ['Counts the example', 'islands([[1,1,0,0],[0,1,0,1],[0,0,0,1],[1,0,0,0]])===3'],
           ['Diagonal land is separate', 'islands([[1,0],[0,1]])===2'],
           ['A ring is one island', 'islands([[1,1,1],[1,0,1],[1,1,1]])===1'],
+          ['Arms that meet lower down are one island', 'islands([[1,0,1],[1,1,1]])===1'],
           ['Water only is 0, and so is an empty grid', 'islands([[0,0]])===0 && islands([])===0'],
           [
             'Leaves the grid as it was',
@@ -282,7 +282,7 @@ const result = runOrder({ test: ['build'], build: ['install'], install: [] })`,
   9
 
 push 1 → climbs to the top → [1, 2, 3, 9, 5]`,
-        task: 'Finish the MinHeap class. push is done. pop must remove and return the smallest number, or undefined when the heap is empty.',
+        task: 'Finish the MinHeap class. push is done. pop must remove and return the smallest number, or undefined when the heap is empty. Follow one path down, without sorting or searching the whole list.',
         starter: `class MinHeap {
   items = []
   push(value) {
@@ -355,6 +355,10 @@ const result = [heap.pop(), heap.pop(), heap.pop()]`,
           [
             'Works while items come and go',
             '(()=>{const h=new MinHeap();h.push(5);h.push(3);const a=h.pop();h.push(1);h.push(4);return [a,h.pop(),h.pop(),h.pop()].join()==="3,1,4,5"})()',
+          ],
+          [
+            'Stays fast with many items',
+            '(()=>{const h=new MinHeap();for(let i=0;i<60000;i++)h.push(i);const t=Date.now();for(let i=0;i<20000;i++)if(h.pop()!==i||Date.now()-t>300)return false;return true})()',
           ],
         ],
         hint: 'After `items.pop()`, check whether anything is left. If the heap had one item, you’re done.',

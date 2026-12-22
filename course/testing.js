@@ -233,7 +233,7 @@ const result = until(() => Date.now() - start > 80).then(() => 'ready')`,
           ['The × is a real button', 'q("#row button")!==null'],
           [
             'Its name is Remove Mug',
-            '(()=>{const b=q("#row button");return (b.getAttribute("aria-label")||b.textContent).trim()==="Remove Mug"})()',
+            '(()=>{const b=q("#row button").cloneNode(true);b.querySelectorAll("[aria-hidden=true]").forEach(x=>x.remove());return (b.getAttribute("aria-label")||b.textContent).replace(/\\s+/g," ").trim()==="Remove Mug"})()',
           ],
           [
             'The input has the label Quantity',

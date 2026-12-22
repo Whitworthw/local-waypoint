@@ -80,7 +80,7 @@ const worlds = [
           bug: 1,
           fixes: [
             'const volume = saved ?? 50',
-            'const volume = saved && 50',
+            'const volume = 50 || saved',
             'const volume = !saved || 50',
           ],
           why: '|| treats 0 as missing. ?? doesn’t.',
@@ -161,7 +161,7 @@ const worlds = [
         ],
         build: ['Give “day” or “night”.', ['light', '?', "'day'", ':', "'night'"], [';', '??']],
         boss: {
-          story: '95 points should be an A, but everyone gets a C.',
+          story: '95 points should be an A, but it gets a C.',
           code: [
             'let grade',
             "if (points > 50) grade = 'C'",
@@ -703,7 +703,7 @@ const worlds = [
             'Load two at the same time.',
             null,
             ['Promise.all', 'await, then await', 'Promise.two'],
-            'One await after another takes twice as long.',
+            'One await after another adds up the waits.',
           ],
         ],
         build: [
@@ -805,7 +805,7 @@ const worlds = [
             'Show typed text safely.',
             null,
             ['textContent', 'innerHTML', 'outerHTML'],
-            'innerHTML would run markup.',
+            'innerHTML reads it as HTML, which can run code.',
           ],
           [
             'Switch a class on or off.',
@@ -906,13 +906,13 @@ const worlds = [
           story: 'Enter reloads the page, and the text is lost.',
           code: [
             "form.addEventListener('submit', (e) => {",
+            '  e.stopPropagation()',
             '  add(input.value)',
-            "  input.value = ''",
             '})',
           ],
           bug: 1,
-          fixes: ['Add e.preventDefault() first', 'Add e.reload() first', 'Add return true first'],
-          why: 'A form loads a new page unless you stop it.',
+          fixes: ['  e.preventDefault()', '  e.reload()', '  return true'],
+          why: 'stopPropagation only stops the event on its way up. preventDefault stops the page load.',
         },
       },
     ],
@@ -1092,14 +1092,14 @@ const worlds = [
           ['text)', '-> int'],
         ],
         boss: {
-          story: 'TypeScript complains about line 3. Which line is really wrong?',
+          story: 'The build stops with a type error.',
           code: [
             "type Status = 'open' | 'done'",
             "const a: Status = 'open'",
             "const b: Status = 'finished'",
           ],
           bug: 2,
-          fixes: ["const b: Status = 'done'", 'const b: any = Status', "const b = 'Status'"],
+          fixes: ["const b: Status = 'done'", 'const b: Status = Status', 'const b: Status = done'],
           why: '“finished” isn’t one of the allowed values.',
         },
       },
@@ -1115,7 +1115,7 @@ const worlds = [
             ["typeof v === 'string'", "v === 'string'", 'v.isString'],
             'typeof gives the name as text.',
           ],
-          ['Some fields of User?', null, ['Pick', 'Omit', 'Some'], 'Omit leaves fields out.'],
+          ['Keep two fields of User.', null, ['Pick', 'Omit', 'Some'], 'Omit leaves fields out.'],
           ['All fields optional?', null, ['Partial<User>', 'Maybe<User>', 'User?'], 'Useful for changes.'],
           [
             'First item of any list, keep its type.',

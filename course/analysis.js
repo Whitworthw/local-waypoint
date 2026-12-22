@@ -126,17 +126,17 @@ ORDER BY month`,
         example: `SELECT c.name, COUNT(o.id) AS orders
 FROM customers c
 LEFT JOIN orders o ON o.customer_id = c.id
-GROUP BY c.name`,
+GROUP BY c.id, c.name`,
         task: 'Show every customer’s name and spent, their total from paid orders. People with no paid orders show 0. Sort by spent from high to low, then by name.',
         starter: `SELECT c.name, SUM(o.total) AS spent
 FROM customers c
 JOIN orders o ON o.customer_id = c.id
-GROUP BY c.name
+GROUP BY c.id, c.name
 ORDER BY spent DESC, c.name`,
         solution: `SELECT c.name, COALESCE(SUM(o.total), 0) AS spent
 FROM customers c
 LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'
-GROUP BY c.name
+GROUP BY c.id, c.name
 ORDER BY spent DESC, c.name`,
         tests: [
           ['Keeps all six customers', 'result.length===6'],
@@ -315,7 +315,7 @@ FROM per_customer`,
 orders + items    2,600 rows  $131,000   ← each order repeats per item
 
 Fix: add up items per order first, then join`,
-        task: 'Revenue looks fine until you join orders to their line items to add the product name. Then it’s 2.5 times higher. What do you do?',
+        task: 'Revenue looks fine until you join orders to their line items to add the product name. Then it’s 2.5 times as high. What do you do?',
         options: [
           [
             'Total each side at one level before you join, then compare with the original.',

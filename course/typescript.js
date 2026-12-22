@@ -79,7 +79,7 @@ const result = cartTotal([
         example: `type Plan = 'free' | 'team'
 const seats: Record<Plan, number> = { free: 1, team: 20 }
 
-const isPlan = (v: string): v is Plan => v in seats
+const isPlan = (v: string): v is Plan => Object.hasOwn(seats, v)
 isPlan('gold') // false`,
         task: 'Give the three statuses these labels: draft is "Draft", review is "In review", live is "Published". Then make labelFor return "Unknown" for any other text.',
         starter: `type Status = 'draft' | 'review' | 'live'
@@ -125,7 +125,7 @@ const result = ['draft', 'review', 'gone'].map(labelFor)`,
         id: 'tsc-narrow',
         title: 'Narrow a value before you use it',
         minutes: 6,
-        why: 'An API sends an id as a number in one place and as text in another. Calling `.trim()` on both crashes half of the time.',
+        why: 'An API sends an id as a number in one place and as text in another. Calling `.trim()` without a check crashes on every number.',
         steps: [
           'A union such as `string | number | null` only allows what all of its members can do.',
           'Check with `typeof` or compare with `null`. Inside that branch, TypeScript knows which member you have.',
@@ -136,7 +136,7 @@ const result = ['draft', 'review', 'gone'].map(labelFor)`,
   // name is a string from here on
   return name.slice(0, 2).toUpperCase()
 }`,
-        task: 'Write cleanId(value). A number becomes text. Text loses the spaces around it. null, undefined and empty text return null.',
+        task: 'Write cleanId(value). A number becomes text. Text loses the spaces around it. null, undefined and text with nothing left return null.',
         starter: `function cleanId(value: string | number | null | undefined): string | null {
   return value.trim()
 }
@@ -177,7 +177,7 @@ const result = cleanId('  42 ')`,
 
 const text = (u: Upload) =>
   u.status === 'sending' ? u.percent + '%' : 'Waiting'`,
-        task: 'Finish view(state). loading shows "Loading…". failed shows its message. ready shows "2 results", with the right count, and "No results" for an empty list. idle shows an empty string.',
+        task: 'Finish view(state). loading shows "Loading…". failed shows its message. ready shows the count, such as "2 results" or "1 result", and "No results" for an empty list. idle shows an empty string.',
         starter: `type Search =
   | { status: 'idle' }
   | { status: 'loading' }
@@ -323,7 +323,7 @@ const result = publicProfile({ id: 'u1', name: 'Noor', email: 'noor@example.com'
           ['The email is really gone', '!("email" in publicProfile({id:"1",name:"A",email:"e",role:"r"}))'],
           [
             'Fields added later stay private',
-            'Object.keys(publicProfile({id:"1",name:"A",email:"e",role:"r",phone:"5"})).join()==="id,name"',
+            'Object.keys(publicProfile({id:"1",name:"A",email:"e",role:"r",phone:"5"})).sort().join()==="id,name"',
           ],
         ],
         hint: 'The starter compiles, because a User has everything a Profile needs. It still leaks. Build a new object.',
@@ -410,14 +410,17 @@ const result = [{ status: 'paid', cents: 1200 }, { status: 'declined' }, null].m
             '(()=>{const p=parsePayment({status:"paid",cents:1200});return p.ok&&p.cents===1200})()',
           ],
           ['Accepts a free order', 'parsePayment({status:"paid",cents:0}).ok===true'],
-          ['Explains a declined card', 'parsePayment({status:"declined"}).reason==="Declined"'],
+          [
+            'Explains a declined card',
+            '(()=>{const p=parsePayment({status:"declined"});return p.ok===false&&p.reason==="Declined"})()',
+          ],
           [
             'Survives null and plain text',
-            '[null,undefined,"paid",5].every(v=>parsePayment(v).reason==="Unexpected response")',
+            '[null,undefined,"paid",5].every(v=>{const p=parsePayment(v);return p.ok===false&&p.reason==="Unexpected response"})',
           ],
           [
             'Rejects cents that are text, negative or not whole',
-            '["12",-1,1.5,NaN].every(cents=>parsePayment({status:"paid",cents}).ok===false)',
+            '["12",-1,1.5,NaN].every(cents=>{const p=parsePayment({status:"paid",cents});return p.ok===false&&p.reason==="Unexpected response"})',
           ],
           ['Rejects a status it doesn’t know', 'parsePayment({status:"pending",cents:5}).ok===false'],
         ],

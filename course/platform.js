@@ -73,7 +73,7 @@ const platform = {
         ],
         [
           'A public product is cached on the CDN for an hour',
-          '/public/.test(cacheHeaders({id:7,personal:false})["Vercel-CDN-Cache-Control"]) && /max-age=3600\\b/.test(cacheHeaders({id:7,personal:false})["Vercel-CDN-Cache-Control"])',
+          '/public/.test(cacheHeaders({id:7,personal:false})["Vercel-CDN-Cache-Control"]) && /(max-age|s-maxage)=3600\\b/.test(cacheHeaders({id:7,personal:false})["Vercel-CDN-Cache-Control"])',
         ],
         [
           'A personal response is never stored',
@@ -596,6 +596,7 @@ const operate = {
         ['A web app change builds', 'exitCode(["README.md","apps/web/src/App.jsx"]) === 1'],
         ['A shared component change builds', 'exitCode(["packages/ui/Button.jsx"]) === 1'],
         ['An admin app change is skipped', 'exitCode(["apps/web-admin/src/App.jsx"]) === 0'],
+        ['A folder with a similar name is skipped', 'exitCode(["packages/ui-docs/intro.md"]) === 0'],
         [
           'Unrelated or empty changes are skipped',
           'exitCode(["docs/setup.md"]) === 0 && exitCode([]) === 0',
@@ -683,12 +684,12 @@ const operate = {
       why: 'Your support assistant depends on one AI model. When that model goes down, every customer sees an error.',
       steps: [
         'AI Gateway gives your app one way to call models from many companies. The same model may be offered by several providers.',
-        '`order` sets which providers to try for a model. `models` lists different models to try if every provider for the first one fails.',
+        '`order` sets which providers to try first for a model. `models` lists different models to try if every provider for the first one fails.',
         'A backup model can answer differently. Run your quality checks on it before you need it.',
       ],
       example:
         "const { text } = await generateText({\n  model: 'maker-a/large',\n  prompt,\n  providerOptions: {\n    gateway: {\n      order: ['provider-1', 'provider-2']\n    }\n  }\n})",
-      task: 'With the setup above, both providers for maker-a/large go down. Which change keeps the assistant working next time?',
+      task: 'With the setup above, every provider of maker-a/large goes down. Which change keeps the assistant working next time?',
       options: [
         [
           'Add a models list with a backup you have tested.',
@@ -696,7 +697,7 @@ const operate = {
         ],
         [
           'Reverse the order so provider-2 is tried first.',
-          'This changes which provider goes first. Both were down, so neither order would have worked.',
+          'This changes which provider goes first. All of them were down, so no order would have worked.',
         ],
         [
           'Retry the same model until a provider responds.',
@@ -792,11 +793,11 @@ const operate = {
       steps: [
         'A Vercel budget sends alerts at set points. On its own, it does not stop usage.',
         'You can choose to pause production when a budget is reached. Visitors then get an error page until you resume each project. Checks run every few minutes, so some extra usage can still occur.',
-        'AI Gateway has its own budgets. Pausing a project does not stop calls made with a Gateway key.',
+        'AI Gateway has its own budgets. At the limit it refuses new requests, though calls already running can go slightly over. Pausing a project does not stop calls made with a Gateway key.',
       ],
       example:
         'Three controls\nTeam budget: alerts, or pauses production if you choose\nAI Gateway budget: caps spending on model calls\nLimit in your app: 20 questions per user each day\n\nThe public site takes orders all weekend.',
-      task: 'The site must stay online, and AI spending needs a firm cap. Which plan meets both needs?',
+      task: 'The site must stay online, and AI spending needs a cap that stops new calls. Which plan meets both needs?',
       options: [
         [
           'Use a team budget that pauses production as soon as the amount is reached.',

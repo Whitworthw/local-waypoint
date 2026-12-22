@@ -19,7 +19,7 @@ export default [
         steps: [
           'A server gets a method, a path and sometimes a body. It returns a status, headers and a body.',
           '200 means it worked. 404 means there’s no such thing. 405 means the address exists but not for this method.',
-          'Numbers that start with 4 say the request must change. Numbers that start with 5 say the server failed.',
+          'Numbers that start with 4 say there’s a problem with the request. Numbers that start with 5 say the server failed.',
         ],
         example: `GET  /tasks/7   → 200 { "id": 7, "title": "Ship" }
 GET  /tasks/99  → 404 { "error": "Task not found" }
@@ -38,7 +38,7 @@ const result = handle({ method: 'GET', path: '/tasks/7' })`,
 function handle({ method, path }) {
   const match = /^\\/tasks\\/(\\d+)$/.exec(path)
   if (!match) return { status: 404, body: { error: 'Page not found' } }
-  if (method !== 'GET') return { status: 405, body: { error: 'Use GET' } }
+  if (method !== 'GET') return { status: 405, headers: { Allow: 'GET' }, body: { error: 'Use GET' } }
   const task = tasks[match[1]]
   if (!task) return { status: 404, body: { error: 'Task not found' } }
   return { status: 200, body: task }
@@ -111,6 +111,10 @@ const result = createUser({ name: ' Kim ', seats: 2, isAdmin: true })`,
             'Allows the limits',
             'createUser({name:"K".repeat(50),seats:20}).status===201 && createUser({name:"K".repeat(51),seats:20}).status===400',
           ],
+          [
+            'Names only the field that is wrong',
+            '(()=>{const a=createUser({name:"K",seats:21}),b=createUser({name:"",seats:2});return a.status===400&&!!a.errors.seats&&!a.errors.name&&!!b.errors.name&&!b.errors.seats})()',
+          ],
           ['Survives an empty request', 'createUser(null).status===400 && createUser({}).status===400'],
         ],
         hint: 'Build the user from checked values. Never spread the input into it.',
@@ -126,11 +130,12 @@ const result = createUser({ name: ' Kim ', seats: 2, isAdmin: true })`,
           'The client makes a unique key for one attempt and sends the same key when it retries.',
           'The server saves the result under that key. When the key returns, it sends back the saved result.',
           'Two copies can arrive at the same moment. Save the running work, not only the finished result.',
+          'Free the key only when you know that nothing was charged. After a timeout you don’t know, so ask the payment provider first.',
         ],
         example: `POST /charges   Idempotency-Key: 9f2c   → 201, charged
 (connection lost, the app retries)
 POST /charges   Idempotency-Key: 9f2c   → 201, the same charge`,
-        task: 'Write once(charge). It returns an async function (key, amount) that calls charge only once per key, even when two calls overlap. If a charge fails, the same key may try again.',
+        task: 'Write once(charge). It returns an async function (key, amount) that calls charge only once per key, even when two calls overlap. When charge throws, nothing was charged, so the same key may try again.',
         starter: `function once(charge) {
   return async (key, amount) => charge(amount)
 }
@@ -280,8 +285,8 @@ LIMIT 20;
           'You can’t undo an email or a card charge. Keep outside calls out of the transaction and do them after it’s saved.',
         ],
         example: `BEGIN;
-UPDATE seats SET left = left - 1
-  WHERE id = 7 AND left > 0;     -- 0 rows changed? stop here
+UPDATE events SET seats_left = seats_left - 1
+  WHERE id = 7 AND seats_left > 0;  -- 0 rows changed? stop here
 INSERT INTO orders …;
 COMMIT;`,
         task: 'Your endpoint takes a seat, creates an order and sends a confirmation email. Where does each step go?',
@@ -457,11 +462,11 @@ const result = [createOrder(store, { key: 'k1', item: 'mug', count: 2 }), store.
         tests: [
           [
             'Creates an order and lowers stock',
-            '(()=>{const s={stock:{mug:5},orders:[],saved:{}};const r=createOrder(s,{key:"a",item:"mug",count:2});return r.status===201&&r.body.id===1&&s.stock.mug===3&&s.orders.length===1})()',
+            '(()=>{const s={stock:{mug:5},orders:[],saved:{}};const r=createOrder(s,{key:"a",item:"mug",count:2});return r.status===201&&r.body.id===1&&r.body.item==="mug"&&r.body.count===2&&s.stock.mug===3&&s.orders.length===1})()',
           ],
           [
-            'A retry changes nothing',
-            '(()=>{const s={stock:{mug:5},orders:[],saved:{}};const a=createOrder(s,{key:"a",item:"mug",count:2}),b=createOrder(s,{key:"a",item:"mug",count:2});return b.status===201&&b.body.id===a.body.id&&s.stock.mug===3&&s.orders.length===1})()',
+            'A retry returns the same order, even when stock is now too low',
+            '(()=>{const s={stock:{mug:3},orders:[],saved:{}};const a=createOrder(s,{key:"a",item:"mug",count:2}),b=createOrder(s,{key:"a",item:"mug",count:2});return b.status===201&&b.body.id===a.body.id&&s.stock.mug===1&&s.orders.length===1})()',
           ],
           [
             'Too little stock is 409 and changes nothing',
