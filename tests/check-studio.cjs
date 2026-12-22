@@ -106,8 +106,7 @@ console.log('end')`,
       const texts = await p.locator('.calmField .comet').allTextContents()
       const q = level.blast.find((b) => b.options.every((o) => texts.includes(o)))
       await p
-        .locator('.calmField .comet', { hasText: q.options[0] })
-        .nth(0)
+        .locator('.calmField .comet')
         .and(p.getByText(q.options[0], { exact: true }))
         .click()
       await p.locator('.verdict.yes').waitFor()
