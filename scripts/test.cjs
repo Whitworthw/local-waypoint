@@ -15,6 +15,11 @@ const browser = new Set([
   'check-visual-mistakes.cjs',
   'check-update.cjs',
   'check-studio.cjs',
+  'check-problems.cjs',
+  'check-room-page.cjs',
+  'check-assist-page.cjs',
+  'check-plan-page.cjs',
+  'check-stories-page.cjs',
 ])
 const interactive = process.argv.includes('--browser')
 async function run() {
