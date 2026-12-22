@@ -80,7 +80,9 @@ export function page(pen, nonce) {
     .replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (tag, attributes, text) => {
       if (/\bsrc\s*=/i.test(attributes)) return ''
       if (/\btype\s*=\s*["']?(?!module|text\/javascript)/i.test(attributes)) return tag
-      return '<script' + attributes + '>' + inline(guarded(text, /module/i.test(attributes), loop)) + '</script>'
+      return (
+        '<script' + attributes + '>' + inline(guarded(text, /module/i.test(attributes), loop)) + '</script>'
+      )
     })
   const root = pen.kind === 'react' && !/id=["']?root\b/.test(markup) ? '<div id="root"></div>' : ''
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${policy}"><style>${base}</style><style>${pen.css.replace(/<\/(style)/gi, '<\\/$1')}</style>${script(header(nonce))}${pen.kind === 'react' ? script(RUNTIME) : ''}</head><body>${markup}${root}${script(body(pen))}</body></html>`
@@ -103,7 +105,10 @@ export function runPen(frame, pen, on) {
   return {
     ask(code) {
       try {
-        const end = parseExpressionAt(code, 0, { ecmaVersion: 'latest', allowAwaitOutsideFunction: true }).end
+        const end = parseExpressionAt(code, 0, {
+          ecmaVersion: 'latest',
+          allowAwaitOutsideFunction: true,
+        }).end
         if (code.slice(end).replace(/[;\s]/g, '')) throw Error('one')
         frame.contentWindow?.postMessage(
           { pen: nonce, code: '__answer(async()=>(' + code.slice(0, end) + '\n))' },

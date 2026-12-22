@@ -6,7 +6,13 @@ export const shop = [
   { id: 'slow', name: 'Slow field', text: 'Comets fall 25% slower', costs: [30, 70] },
   { id: 'scan', name: 'Scanner', text: 'Removes a wrong comet, twice a level', costs: [50, 110] },
 ]
-const card = (q, random) => ({ ...q, order: shuffle(q.options.map((_, i) => i), random) })
+const card = (q, random) => ({
+  ...q,
+  order: shuffle(
+    q.options.map((_, i) => i),
+    random,
+  ),
+})
 export function start(level, { upgrades = {}, random = Math.random } = {}) {
   return {
     level,
@@ -31,7 +37,14 @@ export function start(level, { upgrades = {}, random = Math.random } = {}) {
     ),
     placed: [],
     slips: 0,
-    boss: { step: 'line', fixes: shuffle(level.boss.fixes.map((_, i) => i), random), tried: [] },
+    boss: {
+      step: 'line',
+      fixes: shuffle(
+        level.boss.fixes.map((_, i) => i),
+        random,
+      ),
+      tried: [],
+    },
   }
 }
 export const question = (run) => run.queue[0]
@@ -57,8 +70,13 @@ export function shoot(run, choice) {
   const q = question(run)
   const ok = choice !== null && q.order[choice] === 0
   const next = ok ? gain(run, 20) : lose(run)
-  const missed = ok || run.missed.includes(q.ask + (q.code || '')) ? run.missed : [...run.missed, q.ask + (q.code || '')]
-  return { ...next, missed, feedback: { ok, choice, right: q.order.indexOf(0), why: q.why, away: choice === null } }
+  const missed =
+    ok || run.missed.includes(q.ask + (q.code || '')) ? run.missed : [...run.missed, q.ask + (q.code || '')]
+  return {
+    ...next,
+    missed,
+    feedback: { ok, choice, right: q.order.indexOf(0), why: q.why, away: choice === null },
+  }
 }
 // Continue after feedback. A miss comes back two questions later.
 export function onward(run) {
@@ -85,7 +103,8 @@ export function place(run, id) {
   if (run.phase !== 'build' || run.placed.includes(id)) return run
   const token = run.tokens.find((t) => t.id === id)
   const wanted = run.level.build.tokens[run.placed.length]
-  if (!token || token.text !== wanted) return { ...run, slips: run.slips + 1, combo: 0, misses: run.misses + (run.slips ? 0 : 1) }
+  if (!token || token.text !== wanted)
+    return { ...run, slips: run.slips + 1, combo: 0, misses: run.misses + (run.slips ? 0 : 1) }
   const placed = [...run.placed, id]
   const next = { ...gain(run, 10), placed }
   return placed.length === run.level.build.tokens.length ? { ...next, built: true } : next
@@ -94,13 +113,16 @@ export const toBoss = (run) => (run.built ? { ...run, phase: 'boss' } : run)
 // After two slips, show the next piece.
 export const hinted = (run) =>
   run.slips >= 2 && !run.built
-    ? run.tokens.find((t) => !run.placed.includes(t.id) && t.text === run.level.build.tokens[run.placed.length])?.id
+    ? run.tokens.find(
+        (t) => !run.placed.includes(t.id) && t.text === run.level.build.tokens[run.placed.length],
+      )?.id
     : undefined
 export function strike(run, pick) {
   if (run.phase !== 'boss' || run.feedback || run.down) return run
   const { boss } = run
   if (boss.step === 'line') {
-    if (pick === run.level.boss.bug) return { ...gain(run, 30), boss: { step: 'fix', fixes: boss.fixes, tried: [] } }
+    if (pick === run.level.boss.bug)
+      return { ...gain(run, 30), boss: { step: 'fix', fixes: boss.fixes, tried: [] } }
     if (boss.tried.includes(pick)) return run
     return { ...lose(run), boss: { ...boss, tried: [...boss.tried, pick] } }
   }

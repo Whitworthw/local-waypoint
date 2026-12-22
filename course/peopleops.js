@@ -1,6 +1,5 @@
 import { decision, round } from './workshop.js'
 
-
 export default [
   {
     id: 'peopleops',
@@ -228,7 +227,8 @@ Team B  12 of 80 left   15%   9 chose to leave, 7 to the same competitor`,
         correct: 0,
         hint: 'Which number points to a reason?',
         takeaway: 'Show counts, separate the reasons, look for patterns and protect small groups.',
-        challenge: 'A leader wants to see individual survey comments “to help the right people”. Your answer?',
+        challenge:
+          'A leader wants to see individual survey comments “to help the right people”. Your answer?',
         model:
           'I understand that you want to help. We promised that answers can’t be traced back. If we break that once, nobody will be honest again. I can show you the themes for your group of 40 and two examples, reworded. If you want to talk to people directly, I’ll help you plan three open sessions where they can choose to speak.',
       }),
@@ -264,7 +264,8 @@ Tool picks 20 of 100 women   20%
         correct: 2,
         hint: 'What would you have to explain to a rejected candidate, or to a judge?',
         takeaway: 'Draft with AI, decide with people, test for differences and get legal advice early.',
-        challenge: 'Your team wants to paste interview notes into a free chatbot to summarize them. What do you say?',
+        challenge:
+          'Your team wants to paste interview notes into a free chatbot to summarize them. What do you say?',
         model:
           'Please don’t. The notes hold names, health details and opinions, and we don’t know where that text ends up. We have an approved tool for this, or I’ll find out by Thursday whether we can get one. Until then, use the score sheet with three lines per skill. That’s nearly the summary already.',
         docs: 'https://www.nyc.gov/site/dca/about/automated-employment-decision-tools.page',

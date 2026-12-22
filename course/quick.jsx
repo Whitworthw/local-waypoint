@@ -1,5 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, CircleCheck, Flame, RotateCcw, Timer, X, XCircle, Zap } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CircleCheck,
+  Flame,
+  RotateCcw,
+  Timer,
+  X,
+  XCircle,
+  Zap,
+} from 'lucide-react'
 import { byUnit, extras, keep, lessonById, lessons, markDay, passes, records, units } from './progress'
 import { review } from './extras.js'
 import {
@@ -204,7 +215,11 @@ export function Quick({ rest, s }) {
   const u = byUnit[unit]
   const list = useMemo(() => {
     if (kind === 'check')
-      return shortCheck({ cards, seen: lessons.filter((l) => records[l.id].visited).map((l) => l.id), next: s.next })
+      return shortCheck({
+        cards,
+        seen: lessons.filter((l) => records[l.id].visited).map((l) => l.id),
+        next: s.next,
+      })
     if (kind === 'test' && u) return pick(byModule(unit), cards, 6)
     if (kind === 'cram' && u) return pick(byModule(unit), cards, 99)
     return null
@@ -235,7 +250,8 @@ export function Quick({ rest, s }) {
     <main className="wrap page">
       <h1 tabIndex={-1}>Micro tests</h1>
       <p className="lead">
-        Short rounds of recall. You see the answer right away, and anything you miss comes back until it sticks.
+        Short rounds of recall. You see the answer right away, and anything you miss comes back until it
+        sticks.
       </p>
       <div className="duo">
         <a className="panel padded feature" href="#quick/check">
@@ -253,7 +269,10 @@ export function Quick({ rest, s }) {
         <a className="panel padded feature" href={'#quick/cram/' + s.next.unit}>
           <Flame className="accent" />
           <h2>Cram a module</h2>
-          <p>One page to read, then every question until you’ve had each one right. Up next: {byUnit[s.next.unit].title}.</p>
+          <p>
+            One page to read, then every question until you’ve had each one right. Up next:{' '}
+            {byUnit[s.next.unit].title}.
+          </p>
           <span className="btn">
             Open <ArrowRight />
           </span>
@@ -280,11 +299,19 @@ export function Quick({ rest, s }) {
                       </div>
                       <Bar value={k.known} max={k.total} />
                       <div className="row">
-                        <a className="btn small" href={'#quick/test/' + m.id} aria-label={'Micro test: ' + m.title}>
+                        <a
+                          className="btn small"
+                          href={'#quick/test/' + m.id}
+                          aria-label={'Micro test: ' + m.title}
+                        >
                           <Zap />
                           Micro test
                         </a>
-                        <a className="btn small" href={'#quick/cram/' + m.id} aria-label={'Cram: ' + m.title}>
+                        <a
+                          className="btn small"
+                          href={'#quick/cram/' + m.id}
+                          aria-label={'Cram: ' + m.title}
+                        >
                           <Flame />
                           Cram
                         </a>
@@ -301,7 +328,15 @@ export function Quick({ rest, s }) {
 }
 // The question that belongs to one lesson, shown once after the reading or the exercise.
 export function Recall({ lesson }) {
-  const q = useMemo(() => pick(byModule(lesson.unit).filter((x) => x.lesson === lesson.id), extras.quick.cards, 1)[0], [lesson])
+  const q = useMemo(
+    () =>
+      pick(
+        byModule(lesson.unit).filter((x) => x.lesson === lesson.id),
+        extras.quick.cards,
+        1,
+      )[0],
+    [lesson],
+  )
   const [run, set] = useState(() => q && startRun([q]))
   if (!q || finished(run)) return null
   const entry = current(run)

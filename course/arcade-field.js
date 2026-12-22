@@ -53,7 +53,17 @@ export function resize(f, w, h) {
 const shipY = (f) => f.h - 44
 const boxed = (text, i, x, y, max, measure) => {
   const lines = wrap(text, max - 26, measure)
-  return { i, text, lines, x, y, w: Math.min(max, Math.max(56, ...lines.map((l) => measure(l) + 28))), h: 20 + lines.length * 20, hit: 0, spin: 0 }
+  return {
+    i,
+    text,
+    lines,
+    x,
+    y,
+    w: Math.min(max, Math.max(56, ...lines.map((l) => measure(l) + 28))),
+    h: 20 + lines.length * 20,
+    hit: 0,
+    spin: 0,
+  }
 }
 // One comet for each answer, side by side and at different heights.
 export function launch(f, options, seconds, measure) {
@@ -87,7 +97,9 @@ export function scatter(f, tokens, measure) {
   })
 }
 export const cometAt = (f, x, y) =>
-  [...f.comets].reverse().find((c) => !c.gone && Math.abs(c.x - x) < c.w / 2 + 12 && Math.abs(c.y - y) < c.h / 2 + 12)
+  [...f.comets]
+    .reverse()
+    .find((c) => !c.gone && Math.abs(c.x - x) < c.w / 2 + 12 && Math.abs(c.y - y) < c.h / 2 + 12)
 export function aimAt(f, id) {
   const c = f.comets.find((v) => v.i === id && !v.gone)
   if (c && (f.mode === 'fall' || f.mode === 'float')) f.target = id
@@ -107,7 +119,15 @@ export function burst(f, x, y, color, n = 16, still = false) {
   for (let i = 0; i < n && f.sparks.length < 180; i++) {
     const a = f.random() * tau,
       v = 40 + f.random() * 190
-    f.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, size: 2 + f.random() * 3, color })
+    f.sparks.push({
+      x,
+      y,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v,
+      life: 1,
+      size: 2 + f.random() * 3,
+      color,
+    })
   }
 }
 export const freeze = (f) => {
@@ -127,7 +147,8 @@ export function step(f, dt) {
   ship.tilt += ((ship.x - before) / Math.max(dt, 0.001) / 1400 - ship.tilt) * Math.min(1, dt * 12)
   ship.kick = Math.max(0, ship.kick - dt * 6)
   f.shake = Math.max(0, f.shake - dt * 3)
-  if (goal && Math.abs(ship.x - goal.x) < Math.max(8, goal.w * 0.2) && !f.shots.length && fire(f)) events.push({ type: 'shot' })
+  if (goal && Math.abs(ship.x - goal.x) < Math.max(8, goal.w * 0.2) && !f.shots.length && fire(f))
+    events.push({ type: 'shot' })
   for (const c of f.comets) {
     c.hit = Math.max(0, c.hit - dt * 3)
     if (c.gone) continue
@@ -149,7 +170,14 @@ export function step(f, dt) {
     s.y -= 1050 * dt
     // Check the whole way of this frame, so a fast shot can never pass through a comet.
     const struck = f.comets
-      .filter((c) => !c.gone && Math.abs(c.x - s.x) < c.w / 2 && c.y + c.h / 2 >= s.y && c.y - c.h / 2 <= from && (s.aim === null || s.aim === c.i))
+      .filter(
+        (c) =>
+          !c.gone &&
+          Math.abs(c.x - s.x) < c.w / 2 &&
+          c.y + c.h / 2 >= s.y &&
+          c.y - c.h / 2 <= from &&
+          (s.aim === null || s.aim === c.i),
+      )
       .sort((a, b) => b.y - a.y)[0]
     if (struck) {
       s.dead = true
@@ -173,7 +201,8 @@ export function draw(f, ctx, look) {
   const { color, still, theme, font, mark, right } = look
   ctx.clearRect(0, 0, f.w, f.h)
   ctx.save()
-  if (f.shake && !still) ctx.translate(Math.sin(f.time * 70) * f.shake * 5, Math.cos(f.time * 57) * f.shake * 3)
+  if (f.shake && !still)
+    ctx.translate(Math.sin(f.time * 70) * f.shake * 5, Math.cos(f.time * 57) * f.shake * 3)
   for (const s of f.stars) {
     const y = still ? s.y : (s.y + f.time * 0.028 * s.z) % 1
     ctx.globalAlpha = 0.18 + s.z * 0.45

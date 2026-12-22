@@ -23,7 +23,11 @@ const money = (n) => (n < 0 ? '−$' : '$') + Math.abs(Math.round(n)).toLocaleSt
 const short = (n) => {
   const a = Math.abs(n),
     s = n < 0 ? '−$' : '$'
-  return a >= 1e6 ? s + (a / 1e6).toFixed(1) + 'M' : a >= 10000 ? s + Math.round(a / 1000) + 'k' : s + Math.round(a).toLocaleString('en-US')
+  return a >= 1e6
+    ? s + (a / 1e6).toFixed(1) + 'M'
+    : a >= 10000
+      ? s + Math.round(a / 1000) + 'k'
+      : s + Math.round(a).toLocaleString('en-US')
 }
 export function Company() {
   const [game, set] = useState(() => sim.readGame(extras.company.game))
@@ -39,7 +43,9 @@ export function Company() {
         }}
       />
     )
-  return <Desk key={game.name + game.product} first={game} save={save} quit={() => (save(null), set(null))} />
+  return (
+    <Desk key={game.name + game.product} first={game} save={save} quit={() => (save(null), set(null))} />
+  )
 }
 function Start({ begin }) {
   const [name, setName] = useState('')
@@ -52,8 +58,8 @@ function Start({ begin }) {
       </a>
       <h1 tabIndex={-1}>Runway</h1>
       <p className="lead">
-        You have $75,000, two people and an idea. Keep the company alive for a year, and handle what real teams
-        run into on the way.
+        You have $75,000, two people and an idea. Keep the company alive for a year, and handle what real
+        teams run into on the way.
       </p>
       <form
         className="panel padded startCompany"
@@ -64,14 +70,24 @@ function Start({ begin }) {
       >
         <label>
           Company name
-          <input value={name} maxLength={30} placeholder="Kitchen Table" onChange={(e) => setName(e.target.value)} />
+          <input
+            value={name}
+            maxLength={30}
+            placeholder="Kitchen Table"
+            onChange={(e) => setName(e.target.value)}
+          />
         </label>
         <fieldset>
           <legend>What do you make?</legend>
           <div className="choiceGrid">
             {sim.products.map((p) => (
               <label key={p.id} className={product === p.id ? 'on' : ''}>
-                <input type="radio" name="product" checked={product === p.id} onChange={() => setProduct(p.id)} />
+                <input
+                  type="radio"
+                  name="product"
+                  checked={product === p.id}
+                  onChange={() => setProduct(p.id)}
+                />
                 <strong>{p.name}</strong>
                 <small>{p.text}</small>
               </label>
@@ -133,10 +149,33 @@ function Desk({ first, save, quit }) {
         </span>
       </div>
       <div className="vitals">
-        <Vital label="Cash" value={short(g.cash)} warn={left < 10} note={left === Infinity ? 'You make a profit' : `Lasts ${left} weeks`} />
-        <Vital label="Customers" value={Math.round(g.users).toLocaleString('en-US')} trend={trend(g, 1)} note={load > 130 ? 'Waiting for answers' : 'Well looked after'} warn={load > 130} />
-        <Vital label="Morale" value={Math.round(g.morale)} meter={g.morale} warn={g.morale < 45} note={g.energy < 50 ? 'People are tired' : 'Energy is fine'} />
-        <Vital label="Quality" value={Math.round(g.quality)} meter={g.quality} warn={g.quality < 40} note={g.debt > 35 ? 'Old mess slows you down' : 'Reputation ' + Math.round(g.rep)} />
+        <Vital
+          label="Cash"
+          value={short(g.cash)}
+          warn={left < 10}
+          note={left === Infinity ? 'You make a profit' : `Lasts ${left} weeks`}
+        />
+        <Vital
+          label="Customers"
+          value={Math.round(g.users).toLocaleString('en-US')}
+          trend={trend(g, 1)}
+          note={load > 130 ? 'Waiting for answers' : 'Well looked after'}
+          warn={load > 130}
+        />
+        <Vital
+          label="Morale"
+          value={Math.round(g.morale)}
+          meter={g.morale}
+          warn={g.morale < 45}
+          note={g.energy < 50 ? 'People are tired' : 'Energy is fine'}
+        />
+        <Vital
+          label="Quality"
+          value={Math.round(g.quality)}
+          meter={g.quality}
+          warn={g.quality < 40}
+          note={g.debt > 35 ? 'Old mess slows you down' : 'Reputation ' + Math.round(g.rep)}
+        />
       </div>
       <Office g={g} running={running && !g.waiting} />
       <div className="row between playRow">
@@ -168,13 +207,26 @@ function Desk({ first, save, quit }) {
         <section className="panel">
           <div className="deskTabs" role="tablist" aria-label="Company">
             {tabs.map(([id, I, label]) => (
-              <button key={id} role="tab" id={'tab-' + id} aria-selected={tab === id} aria-controls="deskPanel" onClick={() => setTab(id)}>
+              <button
+                key={id}
+                role="tab"
+                id={'tab-' + id}
+                aria-selected={tab === id}
+                aria-controls="deskPanel"
+                onClick={() => setTab(id)}
+              >
                 <I size={18} />
                 {label}
               </button>
             ))}
           </div>
-          <div className="deskPanel" id="deskPanel" role="tabpanel" aria-labelledby={'tab-' + tab} key={tab}>
+          <div
+            className="deskPanel"
+            id="deskPanel"
+            role="tabpanel"
+            aria-labelledby={'tab-' + tab}
+            key={tab}
+          >
             {tab === 'release' && <Release g={g} act={act} />}
             {tab === 'team' && <Team g={g} act={act} />}
             {tab === 'focus' && <Focus g={g} act={act} load={load} />}
@@ -193,7 +245,16 @@ function Desk({ first, save, quit }) {
           </ol>
         </aside>
       </div>
-      {g.waiting && <Desktop key={g.waiting.kind + (g.waiting.id || '') + g.week} g={g} act={act} save={save} quit={quit} resume={() => run(true)} />}
+      {g.waiting && (
+        <Desktop
+          key={g.waiting.kind + (g.waiting.id || '') + g.week}
+          g={g}
+          act={act}
+          save={save}
+          quit={quit}
+          resume={() => run(true)}
+        />
+      )}
     </main>
   )
 }
@@ -207,7 +268,9 @@ function Vital({ label, value, note, warn, meter, trend }) {
       <small>{label}</small>
       <strong>
         {value}
-        {trend ? <em className={trend > 0 ? 'mint' : 'red'}>{(trend > 0 ? '+' : '−') + Math.abs(trend)}%</em> : null}
+        {trend ? (
+          <em className={trend > 0 ? 'mint' : 'red'}>{(trend > 0 ? '+' : '−') + Math.abs(trend)}%</em>
+        ) : null}
       </strong>
       {meter !== undefined && <Bar value={meter} max={100} />}
       <span>{note}</span>
@@ -215,7 +278,13 @@ function Vital({ label, value, note, warn, meter, trend }) {
   )
 }
 // The office grows with the team. Each person is a small figure in the color of their job.
-const shades = { engineer: '#7fd2ff', designer: '#ffa3c7', marketer: '#ffca79', support: '#70dcc1', operations: '#c3a6ff' }
+const shades = {
+  engineer: '#7fd2ff',
+  designer: '#ffa3c7',
+  marketer: '#ffca79',
+  support: '#70dcc1',
+  operations: '#c3a6ff',
+}
 const skins = ['#f2c9a5', '#c98f62', '#8a5a3c', '#e8b48a', '#5f3d2a']
 function Office({ g, running }) {
   const still = useCalm()
@@ -225,7 +294,11 @@ function Office({ g, running }) {
   const season = Math.floor((((g.week - 1) % 52) / 52) * 4)
   const sky = ['#33456b', '#3a5a72', '#5a4a6a', '#3b3a5c'][season]
   return (
-    <div className={'office' + (running && !still ? ' busy' : '')} role="img" aria-label={`${['A kitchen table', 'A small office', 'A whole floor'][size]} with ${n} people`}>
+    <div
+      className={'office' + (running && !still ? ' busy' : '')}
+      role="img"
+      aria-label={`${['A kitchen table', 'A small office', 'A whole floor'][size]} with ${n} people`}
+    >
       <svg viewBox="0 0 640 210" preserveAspectRatio="xMidYMax meet">
         <rect x="-600" width="1840" height="210" fill="var(--inside)" />
         <rect x="-600" y="168" width="1840" height="42" fill="var(--soft)" />
@@ -235,26 +308,66 @@ function Office({ g, running }) {
             <g key={i}>
               <rect x={x} y="18" width="124" height="66" rx="6" fill={sky} />
               <circle cx={x + 92 - season * 18} cy="40" r="9" fill="#ffe2a3" opacity=".85" />
-              <path d={`M${x} 84v-14l16-12 14 9 18-20 22 22 16-10 20 14 18-6v17z`} fill="#1b2136" opacity=".55" />
+              <path
+                d={`M${x} 84v-14l16-12 14 9 18-20 22 22 16-10 20 14 18-6v17z`}
+                fill="#1b2136"
+                opacity=".55"
+              />
               <path d={`M${x + 62} 18v66M${x} 51h124`} stroke="var(--panel)" strokeWidth="4" />
             </g>
           )
         })}
         {size === 0 ? (
           <g>
-            <rect x="24" y="92" width="58" height="76" rx="5" fill="var(--panel)" stroke="var(--line)" strokeWidth="2" />
-            <path d="M24 122h58M74 102v11M74 130v14" stroke="var(--dim)" strokeWidth="3" strokeLinecap="round" />
+            <rect
+              x="24"
+              y="92"
+              width="58"
+              height="76"
+              rx="5"
+              fill="var(--panel)"
+              stroke="var(--line)"
+              strokeWidth="2"
+            />
+            <path
+              d="M24 122h58M74 102v11M74 130v14"
+              stroke="var(--dim)"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
           </g>
         ) : (
           <g>
             <rect x="30" y="140" width="22" height="28" rx="4" fill="#b8795b" />
-            <path className="plant" d="M41 142q-20-10-16-34q14 6 16 30q-2-30 14-40q8 22-13 42z" fill="#4fae84" />
+            <path
+              className="plant"
+              d="M41 142q-20-10-16-34q14 6 16 30q-2-30 14-40q8 22-13 42z"
+              fill="#4fae84"
+            />
           </g>
         )}
         <g>
-          <rect x="566" y="96" width="50" height="40" rx="5" fill="var(--panel)" stroke="var(--line)" strokeWidth="2" />
+          <rect
+            x="566"
+            y="96"
+            width="50"
+            height="40"
+            rx="5"
+            fill="var(--panel)"
+            stroke="var(--line)"
+            strokeWidth="2"
+          />
           <path
-            d={(g.history.length ? 'M' : 'M572 130') + g.history.slice(-9).map(([, u], i, all) => `${i ? 'L' : ''}${572 + i * 5} ${130 - Math.min(28, (u / Math.max(...all.map((h) => h[1]), 1)) * 26)}`).join(' ')}
+            d={
+              (g.history.length ? 'M' : 'M572 130') +
+              g.history
+                .slice(-9)
+                .map(
+                  ([, u], i, all) =>
+                    `${i ? 'L' : ''}${572 + i * 5} ${130 - Math.min(28, (u / Math.max(...all.map((h) => h[1]), 1)) * 26)}`,
+                )
+                .join(' ')
+            }
             stroke="var(--mint)"
             strokeWidth="2.5"
             fill="none"
@@ -271,11 +384,34 @@ function Office({ g, running }) {
           const k = back ? 0.8 : 1
           return (
             <g key={p.id} transform={`translate(${x} ${y}) scale(${k})`}>
-              <g className="person" style={{ animationDelay: (i * 137) % 900 + 'ms' }}>
+              <g className="person" style={{ animationDelay: ((i * 137) % 900) + 'ms' }}>
                 <path d="M-19 0v-14q0-16 19-16t19 16v14z" fill={shades[p.role]} />
                 <circle cy="-41" r="13" fill={skins[p.id % 5]} />
-                <path d={p.id % 2 ? 'M-13-42a13 13 0 0 1 26 0q-6-7-13-6t-13 6z' : 'M-14-36q-2-20 14-20t14 20q-3-10-8-11-10 3-20 11z'} fill={['#2b2233', '#6b4226', '#d9a441', '#1d1d28', '#a34d3a'][(p.id * 3) % 5]} />
-                {g.morale > 55 ? <path d="M-5-37q5 5 10 0" stroke="#3a2a30" strokeWidth="1.8" fill="none" strokeLinecap="round" /> : <path d="M-5-34q5-4 10 0" stroke="#3a2a30" strokeWidth="1.8" fill="none" strokeLinecap="round" />}
+                <path
+                  d={
+                    p.id % 2
+                      ? 'M-13-42a13 13 0 0 1 26 0q-6-7-13-6t-13 6z'
+                      : 'M-14-36q-2-20 14-20t14 20q-3-10-8-11-10 3-20 11z'
+                  }
+                  fill={['#2b2233', '#6b4226', '#d9a441', '#1d1d28', '#a34d3a'][(p.id * 3) % 5]}
+                />
+                {g.morale > 55 ? (
+                  <path
+                    d="M-5-37q5 5 10 0"
+                    stroke="#3a2a30"
+                    strokeWidth="1.8"
+                    fill="none"
+                    strokeLinecap="round"
+                  />
+                ) : (
+                  <path
+                    d="M-5-34q5-4 10 0"
+                    stroke="#3a2a30"
+                    strokeWidth="1.8"
+                    fill="none"
+                    strokeLinecap="round"
+                  />
+                )}
               </g>
               <rect x="-42" y="-4" width="84" height="8" rx="3" fill="#a57b5b" />
               <path d="M-34 4v24M34 4v24" stroke="#7d5a41" strokeWidth="5" />
@@ -298,10 +434,16 @@ function Release({ g, act }) {
         <h2>{r.name}</h2>
         <Bar value={Math.min(100, (r.done / r.size) * 100)} max={100} />
         <p>
-          {left ? `About ${left} more ${left === 1 ? 'week' : 'weeks'} at this speed.` : 'Ready. Press Run to decide.'}
+          {left
+            ? `About ${left} more ${left === 1 ? 'week' : 'weeks'} at this speed.`
+            : 'Ready. Press Run to decide.'}
         </p>
         <p className="muted">
-          Planned as {r.plan} points of work{r.size > r.plan * 1.12 && r.done > r.plan * 0.5 ? `, but it looks more like ${Math.round(r.size)}` : ''}. Your team does {speed.toFixed(1)} a week.
+          Planned as {r.plan} points of work
+          {r.size > r.plan * 1.12 && r.done > r.plan * 0.5
+            ? `, but it looks more like ${Math.round(r.size)}`
+            : ''}
+          . Your team does {speed.toFixed(1)} a week.
         </p>
       </>
     )
@@ -323,7 +465,9 @@ function Ideas({ g, act }) {
           <button key={name} className="optionRow" onClick={() => act(sim.plan, name)}>
             <strong>{name}</strong>
             <small>
-              About {Math.max(1, Math.ceil(i.size / Math.max(0.1, speed)))} weeks · {i.gain < 10 ? 'small' : i.gain < 18 ? 'medium' : 'large'} gain · {i.risk < 0.16 ? 'low' : i.risk < 0.31 ? 'medium' : 'high'} risk
+              About {Math.max(1, Math.ceil(i.size / Math.max(0.1, speed)))} weeks ·{' '}
+              {i.gain < 10 ? 'small' : i.gain < 18 ? 'medium' : 'large'} gain ·{' '}
+              {i.risk < 0.16 ? 'low' : i.risk < 0.31 ? 'medium' : 'high'} risk
             </small>
           </button>
         )
@@ -361,7 +505,12 @@ function Team({ g, act }) {
                 Pay {money(p.salary * 4)}
               </button>
             ) : (
-              <button className="icon" aria-label={'Let ' + p.name + ' go'} title="Let go" onClick={() => setSure(p.id)}>
+              <button
+                className="icon"
+                aria-label={'Let ' + p.name + ' go'}
+                title="Let go"
+                onClick={() => setSure(p.id)}
+              >
                 <Minus size={16} />
               </button>
             ))}
@@ -378,13 +527,19 @@ function Team({ g, act }) {
           </span>
           <Skill n={p.skill} />
           <small className="pay">{money(p.salary)}/wk</small>
-          <button className="btn small" aria-label={'Hire ' + p.name} disabled={g.team.length >= 10} onClick={() => act(sim.hire, p.id)}>
+          <button
+            className="btn small"
+            aria-label={'Hire ' + p.name}
+            disabled={g.team.length >= 10}
+            onClick={() => act(sim.hire, p.id)}
+          >
             <Plus size={15} /> Hire
           </button>
         </div>
       ))}
       <p className="muted">
-        New applicants arrive every four weeks. Each person costs their pay plus $90 a week for a desk and tools.
+        New applicants arrive every four weeks. Each person costs their pay plus $90 a week for a desk and
+        tools.
       </p>
     </>
   )
@@ -398,14 +553,26 @@ function Focus({ g, act, load }) {
         <div className="focusRow" key={k}>
           <span>
             <strong>{label}</strong>
-            <small>{k === 'support' && load > 130 ? 'Customers are waiting. This needs more.' : text}</small>
+            <small>
+              {k === 'support' && load > 130 ? 'Customers are waiting. This needs more.' : text}
+            </small>
           </span>
           <span className="stepper row">
-            <button className="icon" aria-label={'Less ' + label} disabled={g.focus[k] <= 0} onClick={() => act(sim.setFocus, k, g.focus[k] - 1)}>
+            <button
+              className="icon"
+              aria-label={'Less ' + label}
+              disabled={g.focus[k] <= 0}
+              onClick={() => act(sim.setFocus, k, g.focus[k] - 1)}
+            >
               <Minus size={16} />
             </button>
             <b>{Math.round((g.focus[k] / total) * 100)}%</b>
-            <button className="icon" aria-label={'More ' + label} disabled={g.focus[k] >= 6} onClick={() => act(sim.setFocus, k, g.focus[k] + 1)}>
+            <button
+              className="icon"
+              aria-label={'More ' + label}
+              disabled={g.focus[k] >= 6}
+              onClick={() => act(sim.setFocus, k, g.focus[k] + 1)}
+            >
               <Plus size={16} />
             </button>
           </span>
@@ -462,9 +629,21 @@ function Lines({ g }) {
   const x = (i) => (i / (cash.length - 1)) * 300
   return (
     <figure className="cashLine">
-      <svg viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label={`Cash over ${cash.length} weeks, now ${money(cash.at(-1))}`}>
+      <svg
+        viewBox="0 0 300 70"
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={`Cash over ${cash.length} weeks, now ${money(cash.at(-1))}`}
+      >
         <path d={`M0 ${y(0)}H300`} stroke="var(--line)" vectorEffect="non-scaling-stroke" />
-        <path d={'M' + cash.map((n, i) => x(i).toFixed(1) + ' ' + y(n).toFixed(1)).join('L')} fill="none" stroke="var(--accent)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+        <path
+          d={'M' + cash.map((n, i) => x(i).toFixed(1) + ' ' + y(n).toFixed(1)).join('L')}
+          fill="none"
+          stroke="var(--accent)"
+          strokeWidth="2.5"
+          vectorEffect="non-scaling-stroke"
+          strokeLinejoin="round"
+        />
       </svg>
       <figcaption>
         <span>Cash, {cash.length} weeks</span>
@@ -548,7 +727,9 @@ function Desktop({ g, act, save, quit, resume }) {
     const best = event.options.find((o) => o.grade === 2)
     body = (
       <>
-        <small className={['red', 'gold', 'mint'][grade]}>{['That hurt', 'It works, at a price', 'Good call'][grade]}</small>
+        <small className={['red', 'gold', 'mint'][grade]}>
+          {['That hurt', 'It works, at a price', 'Good call'][grade]}
+        </small>
         <h2 tabIndex={-1}>{event.title}</h2>
         <p>{w.text}</p>
         <Effects effects={w.effects} />
@@ -629,7 +810,9 @@ function Desktop({ g, act, save, quit, resume }) {
         <div className="optionList">
           <button className="optionRow" onClick={() => act(sim.ship, 'ship')}>
             <strong>Ship it</strong>
-            <small>{g.release.tested ? 'You know what you’re shipping' : 'Fast, with a chance of trouble'}</small>
+            <small>
+              {g.release.tested ? 'You know what you’re shipping' : 'Fast, with a chance of trouble'}
+            </small>
           </button>
           {g.release.tested < 2 && (
             <button className="optionRow" onClick={() => (act(sim.ship, 'test'), resume())}>
@@ -643,7 +826,9 @@ function Desktop({ g, act, save, quit, resume }) {
   else if (w.kind === 'shipped')
     body = (
       <>
-        <small className={w.trouble ? 'red' : 'mint'}>{w.trouble ? 'Trouble after the release' : 'It’s live!'}</small>
+        <small className={w.trouble ? 'red' : 'mint'}>
+          {w.trouble ? 'Trouble after the release' : 'It’s live!'}
+        </small>
         <h2 tabIndex={-1}>{w.name}</h2>
         <p>
           {w.trouble
@@ -653,7 +838,8 @@ function Desktop({ g, act, save, quit, resume }) {
             : 'Customers like it, and new ones are signing up.'}
         </p>
         <p className="muted">
-          It took {w.weeks} weeks{w.over > 12 ? `, because the work was ${w.over}% larger than planned` : ''}.
+          It took {w.weeks} weeks
+          {w.over > 12 ? `, because the work was ${w.over}% larger than planned` : ''}.
         </p>
         <button className="btn primary" onClick={() => act(sim.carryOn)}>
           Plan the next one <ArrowRight />
@@ -666,10 +852,12 @@ function Desktop({ g, act, save, quit, resume }) {
         <small className="red">The account is empty</small>
         <h2 tabIndex={-1}>{g.loans === 1 ? 'An investor helps you out' : 'One last chance'}</h2>
         <p>
-          You get {g.loans === 1 ? '$60,000' : '$40,000'}, and your reputation suffers. You spend {money(sim.weeklyCosts(g))} a week and earn {money(sim.weeklyIncome(g))}.
+          You get {g.loans === 1 ? '$60,000' : '$40,000'}, and your reputation suffers. You spend{' '}
+          {money(sim.weeklyCosts(g))} a week and earn {money(sim.weeklyIncome(g))}.
         </p>
         <p className="muted">
-          Look at Team and Money before you go on. Hire when the runway is longer than 14 weeks, not when the work feels like a lot.
+          Look at Team and Money before you go on. Hire when the runway is longer than 14 weeks, not when
+          the work feels like a lot.
         </p>
         <button className="btn primary" onClick={() => act(sim.carryOn)}>
           Look at the numbers <ArrowRight />
@@ -699,7 +887,9 @@ function Year({ g, act, save, quit }) {
   }, [])
   return (
     <>
-      <small className="accent">{card.broke ? 'The end of ' + g.name : 'Year ' + (sim.yearOf(g) - 1) + ' at ' + g.name}</small>
+      <small className="accent">
+        {card.broke ? 'The end of ' + g.name : 'Year ' + (sim.yearOf(g) - 1) + ' at ' + g.name}
+      </small>
       <h2 tabIndex={-1}>{card.broke ? 'The money is gone' : 'Your report card'}</h2>
       <div className="row reportTop">
         <span className="gradeMark">{card.grade}</span>

@@ -69,11 +69,22 @@ export function tone(kind) {
     audio ||= new AudioContext()
     if (audio.state === 'suspended') audio.resume()
     const notes = {
-      good: [[660, 0], [990, 0.07]],
-      bad: [[190, 0], [140, 0.09]],
+      good: [
+        [660, 0],
+        [990, 0.07],
+      ],
+      bad: [
+        [190, 0],
+        [140, 0.09],
+      ],
       shot: [[880, 0]],
       hit: [[120, 0]],
-      win: [[523, 0], [659, 0.1], [784, 0.2], [1047, 0.3]],
+      win: [
+        [523, 0],
+        [659, 0.1],
+        [784, 0.2],
+        [1047, 0.3],
+      ],
       tick: [[420, 0]],
     }[kind]
     for (const [pitch, wait] of notes) {

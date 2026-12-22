@@ -99,8 +99,7 @@ const newer = (a, b) => (b.at > a.at ? b : a)
 const mergers = {
   quick(a, b) {
     const cards = { ...a.cards }
-    for (const [id, c] of Object.entries(b.cards))
-      if (!cards[id] || c.at > cards[id].at) cards[id] = c
+    for (const [id, c] of Object.entries(b.cards)) if (!cards[id] || c.at > cards[id].at) cards[id] = c
     const runs = [...new Map([...a.runs, ...b.runs].map((r) => [r.at, r])).values()]
       .sort((x, y) => x.at - y.at)
       .slice(-60)

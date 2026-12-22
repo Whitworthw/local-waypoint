@@ -120,7 +120,11 @@ function Role({ role }) {
                   </small>
                   <Bar value={countUnit(unit)} max={unit.lessons.length} />
                 </a>
-                <a className="btn small" href={'#quick/test/' + module} aria-label={'Micro test: ' + unit.title}>
+                <a
+                  className="btn small"
+                  href={'#quick/test/' + module}
+                  aria-label={'Micro test: ' + unit.title}
+                >
                   <Zap /> {known.known ? known.known + '/' + known.total : 'Test'}
                 </a>
               </li>
@@ -142,7 +146,9 @@ function Role({ role }) {
           ))}
         </dl>
         {role.gap && <p className="muted">{role.gap}</p>}
-        <p className="muted">Read on {dateText(readOn)}. Companies change their process, so ask your recruiter.</p>
+        <p className="muted">
+          Read on {dateText(readOn)}. Companies change their process, so ask your recruiter.
+        </p>
       </section>
       <section className="panel padded">
         <h2>Prove it</h2>
@@ -174,7 +180,8 @@ function Sources() {
       </a>
       <h1 tabIndex={-1}>What was read</h1>
       <p className="lead">
-        These public pages were read on {dateText(readOn)}. The lessons use their ideas in new words, with new examples.
+        These public pages were read on {dateText(readOn)}. The lessons use their ideas in new words, with
+        new examples.
       </p>
       <section className="panel padded">
         <ul className="sourceList">
@@ -194,7 +201,8 @@ function Sources() {
         </ul>
       </section>
       <p className="muted">
-        Local Waypoint isn’t connected to any of these companies. It can prepare you, but it can’t promise a job.
+        Local Waypoint isn’t connected to any of these companies. It can prepare you, but it can’t promise a
+        job.
       </p>
     </main>
   )

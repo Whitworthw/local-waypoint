@@ -41,7 +41,8 @@ Pay out          3 min    1 h      160`,
         correct: 2,
         hint: 'Where is the pile?',
         takeaway: 'Follow one case, find the pile, fix that step and check where the pile moves.',
-        challenge: 'The approver worries about abuse if support approves small refunds. What do you propose?',
+        challenge:
+          'The approver worries about abuse if support approves small refunds. What do you propose?',
         model:
           'Let’s try it for four weeks with a limit of $50 per refund and two per customer. You check a random 5% each week. If more than 1% look wrong, we stop. Last quarter, 80% of requests were under $50, so you’d get about three a day instead of 15, and those are the ones that need your judgment.',
       }),
@@ -150,8 +151,10 @@ Yearly audit export        5 h × 1 per year       = 5 h a year`,
         ],
         correct: 0,
         hint: 'Multiply before you decide.',
-        takeaway: 'Stop, simplify, automate, in that order. Start where minutes times frequency is highest.',
-        challenge: 'Someone automated a report with an AI tool. How do you decide whether you can trust it?',
+        takeaway:
+          'Stop, simplify, automate, in that order. Start where minutes times frequency is highest.',
+        challenge:
+          'Someone automated a report with an AI tool. How do you decide whether you can trust it?',
         model:
           'I’d run it next to the manual version for four weeks and compare every number. I’d want to know what it does when data is missing: does it stop or invent something? Someone has to own it, and it needs a simple check, such as a total that has to match the source. If a wrong number would reach customers, a person still looks before it’s sent.',
         docs: 'https://sre.google/sre-book/eliminating-toil/',
@@ -320,7 +323,8 @@ People         119 h ÷ 6 productive h ≈ 20`,
           'Do the math in the open and say your assumptions.',
           'Mark only what you said. Cover at least half of each to pass.',
         ],
-        example: 'What does good mean? → follow one case → find the pile → try small → measure → write it down',
+        example:
+          'What does good mean? → follow one case → find the pile → try small → measure → write it down',
         hint: 'Talk to the people who do the work before you suggest a change.',
         takeaway: 'Numbers, the people who do the work, one change at a time, and a check afterward.',
         task: 'You take over returns at an online shop. It takes 16 days to refund a customer. The promise is 7. The team has eight people and a pile of 2,400 returns.',

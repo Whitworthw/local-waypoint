@@ -144,12 +144,27 @@ const result = topSpenders(
   2,
 )`,
         tests: [
-          ['Adds repeat orders', 'topSpenders([{name:"Bo",amount:30},{name:"Ana",amount:20},{name:"Ana",amount:20}],1).join()==="Ana"'],
-          ['Highest first', 'topSpenders([{name:"a",amount:1},{name:"b",amount:3},{name:"c",amount:2}],3).join()==="b,c,a"'],
-          ['Returns only n names', 'topSpenders([{name:"a",amount:1},{name:"b",amount:3},{name:"c",amount:2}],2).length===2'],
-          ['Ties are alphabetical', 'topSpenders([{name:"Cy",amount:5},{name:"Bo",amount:5}],2).join()==="Bo,Cy"'],
+          [
+            'Adds repeat orders',
+            'topSpenders([{name:"Bo",amount:30},{name:"Ana",amount:20},{name:"Ana",amount:20}],1).join()==="Ana"',
+          ],
+          [
+            'Highest first',
+            'topSpenders([{name:"a",amount:1},{name:"b",amount:3},{name:"c",amount:2}],3).join()==="b,c,a"',
+          ],
+          [
+            'Returns only n names',
+            'topSpenders([{name:"a",amount:1},{name:"b",amount:3},{name:"c",amount:2}],2).length===2',
+          ],
+          [
+            'Ties are alphabetical',
+            'topSpenders([{name:"Cy",amount:5},{name:"Bo",amount:5}],2).join()==="Bo,Cy"',
+          ],
           ['Asking for more than there are is fine', 'topSpenders([{name:"a",amount:1}],9).join()==="a"'],
-          ['Leaves the orders alone', '(()=>{const o=[{name:"a",amount:1},{name:"b",amount:3}];topSpenders(o,1);return JSON.stringify(o)===\'[{"name":"a","amount":1},{"name":"b","amount":3}]\'})()'],
+          [
+            'Leaves the orders alone',
+            '(()=>{const o=[{name:"a",amount:1},{name:"b",amount:3}];topSpenders(o,1);return JSON.stringify(o)===\'[{"name":"a","amount":1},{"name":"b","amount":3}]\'})()',
+          ],
         ],
         hint: 'Four problems: `|| 0 + amount` never adds a repeat, the sort runs upward, ties are ignored, and `slice(n)` drops the first n.',
         takeaway: 'Test generated code with inputs you picked: empty, repeated, tied and too few.',
@@ -185,7 +200,8 @@ Never        production data, payments, messages to customers`,
         ],
         correct: 2,
         hint: 'What is the smallest access that still gets the job done?',
-        takeaway: 'A branch, few permissions, small commits, and a person before anything that can’t be undone.',
+        takeaway:
+          'A branch, few permissions, small commits, and a person before anything that can’t be undone.',
         challenge: 'In the morning you find one commit with 2,000 changed lines. What do you do?',
         model:
           'I wouldn’t merge it, because I can’t review that. I’d look at what kinds of changes there are and split them: automatic formatting in one commit, real logic changes separate. If I can’t split it, I’d throw it away and run it again with one rule at a time. Next time I’d ask for one commit per rule from the start.',

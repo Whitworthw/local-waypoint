@@ -15,7 +15,10 @@ export const roles = {
   support: { name: 'Support', salary: 780, build: 0.1, fix: 0.3, sell: 0.4, support: 1.3 },
   operations: { name: 'Operations', salary: 1000, build: 0.3, fix: 0.8, sell: 0.4, support: 0.9 },
 }
-const names = 'Ivy Omar Lena Sam Priya Ben Noor Kai Mia Theo Zoe Raj Ana Eli Uma Leo Tess Juan Hana Max Nia Finn Rosa Amir'.split(' ')
+const names =
+  'Ivy Omar Lena Sam Priya Ben Noor Kai Mia Theo Zoe Raj Ana Eli Uma Leo Tess Juan Hana Max Nia Finn Rosa Amir'.split(
+    ' ',
+  )
 export const focusNames = {
   build: ['Build', 'Finish the next release'],
   fix: ['Repair', 'Better quality, less old mess'],
@@ -40,7 +43,12 @@ export const goals = [
   { id: 'grow', name: 'Grow', text: '40% more customers', check: (g, q) => g.users >= q.users * 1.4 },
   { id: 'care', name: 'Customers love it', text: 'Quality of 65 or more', check: (g) => g.quality >= 65 },
   { id: 'team', name: 'Healthy team', text: 'Morale of 70 or more', check: (g) => g.morale >= 70 },
-  { id: 'money', name: 'Stand on our own feet', text: 'Cover 80% of the costs', check: (g) => g.income >= g.costs * 0.8 },
+  {
+    id: 'money',
+    name: 'Stand on our own feet',
+    text: 'Cover 80% of the costs',
+    check: (g) => g.income >= g.costs * 0.8,
+  },
   { id: 'ship', name: 'Ship', text: 'Finish 2 releases', check: (g, q) => g.releases >= q.releases + 2 },
 ]
 export const priceNames = ['Low', 'Fair', 'High']
@@ -119,7 +127,8 @@ const note = (g, text, kind = '') => {
 function refill(g) {
   const keys = Object.keys(roles)
   g.pool = []
-  while (g.pool.length < 3) g.pool.push(person(g, g.pool.length ? choose(g, keys) : g.team.length % 3 ? 'marketer' : 'engineer'))
+  while (g.pool.length < 3)
+    g.pool.push(person(g, g.pool.length ? choose(g, keys) : g.team.length % 3 ? 'marketer' : 'engineer'))
 }
 function offer(g) {
   const free = ideas.filter((i) => !g.done.includes(i.name))
@@ -136,7 +145,10 @@ export function power(g) {
   const spirit = 0.55 + g.morale / 220 + g.energy / 400
   const out = {}
   for (const k of ['build', 'fix', 'sell', 'support']) {
-    const skill = g.team.reduce((sum, p) => sum + roles[p.role][k] * (0.7 + p.skill * 0.3) * (p.weeks < 3 ? 0.5 : 1), 0)
+    const skill = g.team.reduce(
+      (sum, p) => sum + roles[p.role][k] * (0.7 + p.skill * 0.3) * (p.weeks < 3 ? 0.5 : 1),
+      0,
+    )
     // Many people on one thing get in each other's way.
     out[k] = Math.pow(skill, 0.92) * (g.focus[k] / total) * 7 * spirit
   }
@@ -163,7 +175,8 @@ function apply(g, effects = {}) {
     if (k === 'cash') g.cash += n
     else if (k === 'users') g.users = Math.max(5, g.users * (1 + n / 100))
     else if (k === 'progress') {
-      if (g.release) g.release.done = clamp(g.release.done + (n / 100) * g.release.size, 0, g.release.size * 0.97)
+      if (g.release)
+        g.release.done = clamp(g.release.done + (n / 100) * g.release.size, 0, g.release.size * 0.97)
     } else if (k === 'skill') {
       const p = g.team.at(-1)
       if (p) p.skill = clamp(p.skill + n, 1, 3)
@@ -182,7 +195,10 @@ export function decide(game, index) {
   apply(g, option.effects)
   if (option.later) g.later.push({ week: g.week + option.later.weeks, id: event.id, index, who })
   g.seen = [...g.seen, event.id]
-  g.decisions = [...g.decisions, { id: event.id, area: event.area, grade: option.grade, week: g.week }].slice(-200)
+  g.decisions = [
+    ...g.decisions,
+    { id: event.id, area: event.area, grade: option.grade, week: g.week },
+  ].slice(-200)
   g.nextEvent = g.week + 2 + Math.floor(roll(g) * 2)
   note(g, `“${event.title}” ${fill(g, option.label, who)}`, ['bad', '', 'good'][option.grade])
   g.waiting = {
@@ -206,7 +222,13 @@ export function carryOn(game) {
 export function setGoal(game, id) {
   const g = copy(game)
   if (g.waiting?.kind !== 'goal' || !goals.some((x) => x.id === id)) return game
-  g.goal = { id, users: g.users, releases: g.releases, week: g.week, end: g.week + 13 - ((g.week - 1) % 13) }
+  g.goal = {
+    id,
+    users: g.users,
+    releases: g.releases,
+    week: g.week,
+    end: g.week + 13 - ((g.week - 1) % 13),
+  }
   g.goalsSet++
   g.waiting = g.release ? null : { kind: 'plan' }
   return g
@@ -216,7 +238,14 @@ export function plan(game, name) {
   const idea = ideaByName[name]
   if (g.release || !idea || !g.offers.includes(name)) return game
   // The real size is a bit different from the plan. That's the lesson.
-  g.release = { name, size: idea.size * (0.95 + roll(g) * idea.risk * 1.5), plan: idea.size, done: 0, start: g.week, tested: 0 }
+  g.release = {
+    name,
+    size: idea.size * (0.95 + roll(g) * idea.risk * 1.5),
+    plan: idea.size,
+    done: 0,
+    start: g.week,
+    tested: 0,
+  }
   if (g.waiting?.kind === 'plan') g.waiting = null
   note(g, 'Work on “' + name + '” begins.')
   return g
@@ -233,7 +262,11 @@ export function ship(game, how) {
     release.hold = g.week + 1
     return g
   }
-  const bugs = clamp((g.debt / 100 + idea.risk + (60 - g.quality) / 150) * [1, 0.35, 0.15][Math.min(2, release.tested)], 0, 1)
+  const bugs = clamp(
+    (g.debt / 100 + idea.risk + (60 - g.quality) / 150) * [1, 0.35, 0.15][Math.min(2, release.tested)],
+    0,
+    1,
+  )
   const trouble = roll(g) < bugs
   const lift = idea.gain * (0.7 + g.rep / 160) * (trouble ? 0.35 : 1)
   g.users = g.users * (1 + lift / 100) + idea.gain * 2.2 * productOf(g).market * (trouble ? 0.4 : 1)
@@ -294,7 +327,10 @@ function pickEvent(g) {
   // Prefer the area with the fewest decisions, so every year covers all five.
   const count = (area) => g.decisions.filter((d) => d.area === area).length
   const low = Math.min(...list.map((e) => count(e.area)))
-  return choose(g, list.filter((e) => count(e.area) <= low + 1))
+  return choose(
+    g,
+    list.filter((e) => count(e.area) <= low + 1),
+  )
 }
 export function tick(game) {
   if (game.waiting) return game
@@ -314,8 +350,14 @@ export function tick(game) {
   if (load > 130) g.rep = clamp(g.rep - Math.min(2, (load - 130) / 120))
   else g.rep = clamp(g.rep + 0.15)
   g.rep = clamp(g.rep + (g.quality - g.rep) * 0.025)
-  const joins = (p.sell * 4 + g.users * 0.032 * Math.max(0, 1 - g.users / 18000)) * (0.35 + g.rep / 90) * market * [1.2, 1, 0.8][g.price]
-  const leaves = g.users * (0.012 + Math.max(0, 62 - g.quality) * 0.0007 + (load > 130 ? 0.006 : 0) + [0, 0.002, 0.008][g.price])
+  const joins =
+    (p.sell * 4 + g.users * 0.032 * Math.max(0, 1 - g.users / 18000)) *
+    (0.35 + g.rep / 90) *
+    market *
+    [1.2, 1, 0.8][g.price]
+  const leaves =
+    g.users *
+    (0.012 + Math.max(0, 62 - g.quality) * 0.0007 + (load > 130 ? 0.006 : 0) + [0, 0.002, 0.008][g.price])
   g.users = Math.max(5, g.users + joins - leaves)
   // People
   const worry = g.cash < 15000 && g.income < g.costs ? 1 : 0
@@ -392,12 +434,19 @@ export function reportCard(g) {
     planning: g.goalsSet ? (g.goalsMet / g.goalsSet) * 60 + Math.min(40, g.releases * 8) : 40,
     operations: clamp(g.quality * 0.7 + (100 - g.debt) * 0.3 - Math.max(0, supportLoad(g) - 130) * 0.1),
     product: clamp(Math.log10(Math.max(10, g.users) / 10) * 42),
-    money: clamp(35 + (g.income / Math.max(1, g.costs)) * 40 + (g.cash > 60000 ? 20 : g.cash / 4000) - g.loans * 15),
+    money: clamp(
+      35 + (g.income / Math.max(1, g.costs)) * 40 + (g.cash > 60000 ? 20 : g.cash / 4000) - g.loans * 15,
+    ),
   }
   const scores = Object.keys(areas).map((area) => {
     const mine = recent.filter((d) => d.area === area)
     const calls = mine.length ? (mine.reduce((s, d) => s + d.grade, 0) / mine.length / 2) * 100 : null
-    return { area, name: areas[area], score: Math.round(calls === null ? state[area] : calls * 0.6 + state[area] * 0.4), calls: mine.length }
+    return {
+      area,
+      name: areas[area],
+      score: Math.round(calls === null ? state[area] : calls * 0.6 + state[area] * 0.4),
+      calls: mine.length,
+    }
   })
   const total = Math.round(scores.reduce((s, a) => s + a.score, 0) / scores.length)
   const weak = recent.filter((d) => d.grade < 2).sort((a, b) => a.grade - b.grade)
@@ -427,20 +476,65 @@ export function readGame(v) {
     const ok =
       v &&
       v.v === 1 &&
-      ['seed', 'week', 'cash', 'users', 'morale', 'energy', 'quality', 'debt', 'rep', 'price', 'count', 'releases', 'income', 'costs', 'goalsMet', 'goalsSet', 'loans', 'nextEvent'].every((k) => num(v[k])) &&
+      [
+        'seed',
+        'week',
+        'cash',
+        'users',
+        'morale',
+        'energy',
+        'quality',
+        'debt',
+        'rep',
+        'price',
+        'count',
+        'releases',
+        'income',
+        'costs',
+        'goalsMet',
+        'goalsSet',
+        'loans',
+        'nextEvent',
+      ].every((k) => num(v[k])) &&
       typeof v.name === 'string' &&
-      ['pool', 'team'].every((k) => Array.isArray(v[k]) && v[k].every((p) => roles[p.role] && num(p.skill) && num(p.salary) && num(p.weeks) && typeof p.name === 'string')) &&
+      ['pool', 'team'].every(
+        (k) =>
+          Array.isArray(v[k]) &&
+          v[k].every(
+            (p) =>
+              roles[p.role] && num(p.skill) && num(p.salary) && num(p.weeks) && typeof p.name === 'string',
+          ),
+      ) &&
       v.team.length > 0 &&
-      ['offers', 'done', 'seen', 'later', 'log', 'decisions', 'history'].every((k) => Array.isArray(v[k])) &&
+      ['offers', 'done', 'seen', 'later', 'log', 'decisions', 'history'].every((k) =>
+        Array.isArray(v[k]),
+      ) &&
       v.offers.every((n) => ideaByName[n]) &&
       v.history.every((h) => Array.isArray(h) && h.every(num)) &&
       v.log.every((l) => typeof l.text === 'string') &&
       ['build', 'fix', 'sell', 'support'].every((k) => num(v.focus?.[k])) &&
-      (!v.release || (ideaByName[v.release.name] && num(v.release.size) && num(v.release.done) && num(v.release.plan))) &&
+      (!v.release ||
+        (ideaByName[v.release.name] &&
+          num(v.release.size) &&
+          num(v.release.done) &&
+          num(v.release.plan))) &&
       (!v.goal || goals.some((x) => x.id === v.goal.id)) &&
-      (!v.waiting || ['goal', 'plan', 'ready', 'shipped', 'event', 'outcome', 'news', 'goalDone', 'loan', 'year'].includes(v.waiting.kind)) &&
+      (!v.waiting ||
+        [
+          'goal',
+          'plan',
+          'ready',
+          'shipped',
+          'event',
+          'outcome',
+          'news',
+          'goalDone',
+          'loan',
+          'year',
+        ].includes(v.waiting.kind)) &&
       (!['event', 'outcome', 'news'].includes(v.waiting?.kind) || eventById[v.waiting.id]) &&
-      (v.waiting?.kind !== 'event' || (Array.isArray(v.waiting.order) && v.waiting.order.every((i) => [0, 1, 2].includes(i)))) &&
+      (v.waiting?.kind !== 'event' ||
+        (Array.isArray(v.waiting.order) && v.waiting.order.every((i) => [0, 1, 2].includes(i)))) &&
       (v.waiting?.kind !== 'outcome' || !!eventById[v.waiting.id].options[v.waiting.index]) &&
       (v.waiting?.kind !== 'ready' || !!v.release)
     return ok ? structuredClone(v) : null

@@ -17,11 +17,19 @@ export const sources = {
   amazonUx: ['Amazon', 'User experience', amazon + 'user-experience'],
   amazonLp: ['Amazon', 'Leadership principles', 'https://atoz.amazon/en-us/discover/leadership-principles'],
   metaHiring: ['Meta', 'Hiring process', 'https://www.metacareers.com/hiring-process'],
-  metaBootcamp: ['Meta', 'Engineering bootcamp (2009)', 'https://engineering.fb.com/2009/11/19/production-engineering/facebook-engineering-bootcamp/'],
+  metaBootcamp: [
+    'Meta',
+    'Engineering bootcamp (2009)',
+    'https://engineering.fb.com/2009/11/19/production-engineering/facebook-engineering-bootcamp/',
+  ],
   appleTips: ['Apple', 'Interview tips', 'https://www.apple.com/careers/us/interview_tips.html'],
   appleWork: ['Apple', 'Work at Apple', 'https://www.apple.com/careers/us/work-at-apple.html'],
   netflix: ['Netflix', 'Culture', 'https://jobs.netflix.com/culture'],
-  googleHiring: ['Google', 'Structured interviewing', 'https://rework.withgoogle.com/intl/en/guides/a-guide-to-structured-interviewing-for-better-hiring-practices'],
+  googleHiring: [
+    'Google',
+    'Structured interviewing',
+    'https://rework.withgoogle.com/intl/en/guides/a-guide-to-structured-interviewing-for-better-hiring-practices',
+  ],
   googleOkr: ['Google', 'Goals with OKRs', 'https://rework.withgoogle.com/en/guides/set-goals-with-okrs'],
   googleEng: ['Google', 'Engineering practices', 'https://google.github.io/eng-practices/'],
   googleSre: ['Google', 'Site reliability book', 'https://sre.google/sre-book/table-of-contents/'],
@@ -74,8 +82,16 @@ export const roles = [
       ['Test it, also with a keyboard', 'test-access', 'testing'],
     ],
     rounds: [
-      ['Amazon', 'For engineer II: 90 minutes with two coding questions, 20 minutes of system design scenarios and a short work style survey. Then four interviews of 55 minutes. Your code should be correct, not a sketch.', 'amazonSde'],
-      ['Meta', 'Many interviews include a built-in AI assistant that you’re expected to use. You can practice in the same tool first. Outside AI tools aren’t allowed.', 'metaHiring'],
+      [
+        'Amazon',
+        'For engineer II: 90 minutes with two coding questions, 20 minutes of system design scenarios and a short work style survey. Then four interviews of 55 minutes. Your code should be correct, not a sketch.',
+        'amazonSde',
+      ],
+      [
+        'Meta',
+        'Many interviews include a built-in AI assistant that you’re expected to use. You can practice in the same tool first. Outside AI tools aren’t allowed.',
+        'metaHiring',
+      ],
     ],
     task: 'Rebuild one screen of an app you like. Write down three things you left out and why.',
   },
@@ -93,8 +109,16 @@ export const roles = [
       ['Ship, watch and roll back', 'vercel-preview', 'vercel'],
     ],
     rounds: [
-      ['Amazon', 'The engineer guide names data structures, algorithms, coding, object-oriented design, databases, distributed computing and operating systems as topics.', 'amazonTopics'],
-      ['Meta', 'You choose from Python, Java, TypeScript, C++, C#, Kotlin, Swift, Rust and Go. Plain JavaScript isn’t on the list, so practice with types.', 'metaHiring'],
+      [
+        'Amazon',
+        'The engineer guide names data structures, algorithms, coding, object-oriented design, databases, distributed computing and operating systems as topics.',
+        'amazonTopics',
+      ],
+      [
+        'Meta',
+        'You choose from Python, Java, TypeScript, C++, C#, Kotlin, Swift, Rust and Go. Plain JavaScript isn’t on the list, so practice with types.',
+        'metaHiring',
+      ],
     ],
     task: 'Build a small API with a database, a limit for each user and one test that fails without the limit.',
   },
@@ -112,8 +136,16 @@ export const roles = [
       ['Use motion for a reason', 'motion-time', 'motion'],
     ],
     rounds: [
-      ['Amazon', 'A portfolio review, a practical exercise and one-to-one interviews about how you work. Each takes 60 minutes.', 'amazonUx'],
-      ['Apple', 'Experts lead experts. Teams debate a lot, and expect you to know your craft in depth.', 'appleWork'],
+      [
+        'Amazon',
+        'A portfolio review, a practical exercise and one-to-one interviews about how you work. Each takes 60 minutes.',
+        'amazonUx',
+      ],
+      [
+        'Apple',
+        'Experts lead experts. Teams debate a lot, and expect you to know your craft in depth.',
+        'appleWork',
+      ],
     ],
     task: 'Cut your portfolio to two projects. For each, name one decision that you’d change now.',
   },
@@ -132,7 +164,11 @@ export const roles = [
     ],
     rounds: [
       ['Amazon', amazonLoop + ' Expect two or three behavioral questions in each one.', 'amazonPm'],
-      ['Amazon, technical', 'The technical version adds questions about how systems work, because you make trade-offs with engineers.', 'amazonPmt'],
+      [
+        'Amazon, technical',
+        'The technical version adds questions about how systems work, because you make trade-offs with engineers.',
+        'amazonPmt',
+      ],
     ],
     task: 'Write one page about a product you use: the problem, who has it, one number and one thing to stop.',
   },
@@ -152,7 +188,11 @@ export const roles = [
     rounds: [
       ['Amazon', amazonLoop + ' About half of the phone screen is behavioral.', 'amazonProgram'],
       ['Amazon, technical', 'At least one of the interviews is a system design question.', 'amazonTpm'],
-      ['Google', 'Its public goals guide suggests three to five objectives with about three results each. Reaching 60 to 70% is the sweet spot.', 'googleOkr'],
+      [
+        'Google',
+        'Its public goals guide suggests three to five objectives with about three results each. Reaching 60 to 70% is the sweet spot.',
+        'googleOkr',
+      ],
     ],
     task: 'Plan a real event or move. Write the goal, five risks and a status note in five lines.',
   },
@@ -170,8 +210,16 @@ export const roles = [
       ['Answer questions with SQL', 'sql-group', 'analysis'],
     ],
     rounds: [
-      ['Google', 'The site reliability book is public. Its chapters on toil, incidents and reviews without blame are useful far outside engineering.', 'googleSre'],
-      ['Amazon', 'The vendor manager guide is the closest public one: an online assessment, then five interviews of 55 minutes.', 'amazonVendor'],
+      [
+        'Google',
+        'The site reliability book is public. Its chapters on toil, incidents and reviews without blame are useful far outside engineering.',
+        'googleSre',
+      ],
+      [
+        'Amazon',
+        'The vendor manager guide is the closest public one: an online assessment, then five interviews of 55 minutes.',
+        'amazonVendor',
+      ],
     ],
     gap: 'I found no public preparation guide for operations or area managers at these companies. Ask your recruiter for the rounds.',
     task: 'Time one thing that you do every week. Draw the steps, remove one and time it again.',
@@ -190,8 +238,16 @@ export const roles = [
       ['Read people data without fooling yourself', 'hr-metrics', 'peopleops'],
     ],
     rounds: [
-      ['Google', 'Same questions, a scoring guide and trained interviewers. Google says that this saves about 40 minutes per interview, and that rejected candidates were happier with it.', 'googleHiring'],
-      ['GitLab', 'Not one of the largest companies, but its people handbook is open to everyone. It’s the best public example of how a people team works day to day.', 'gitlab'],
+      [
+        'Google',
+        'Same questions, a scoring guide and trained interviewers. Google says that this saves about 40 minutes per interview, and that rejected candidates were happier with it.',
+        'googleHiring',
+      ],
+      [
+        'GitLab',
+        'Not one of the largest companies, but its people handbook is open to everyone. It’s the best public example of how a people team works day to day.',
+        'gitlab',
+      ],
     ],
     gap: 'None of these companies publishes a preparation guide for HR interviews. Use the general guides and the mock round here.',
     task: 'Write five questions and a scoring guide for a role you know. Try them on a friend.',
@@ -210,7 +266,11 @@ export const roles = [
       ['Explain it to someone in a hurry', 'plan-writing', 'program'],
     ],
     rounds: [
-      ['Amazon', 'An online assessment with an SQL challenge, questions about working with SQL and a work style survey. You get seven days. Later rounds look at analysis, visualization and business needs.', 'amazonBie'],
+      [
+        'Amazon',
+        'An online assessment with an SQL challenge, questions about working with SQL and a work style survey. You get seven days. Later rounds look at analysis, visualization and business needs.',
+        'amazonBie',
+      ],
     ],
     task: 'Take a public data set. Ask one question, answer it with SQL and write down what could be wrong.',
   },
@@ -228,7 +288,11 @@ export const roles = [
       ['Follow people through a funnel', 'sql-funnel', 'analysis'],
     ],
     rounds: [
-      ['Amazon', 'An online assessment, a writing exercise and five interviews of 60 minutes.', 'amazonMarketing'],
+      [
+        'Amazon',
+        'An online assessment, a writing exercise and five interviews of 60 minutes.',
+        'amazonMarketing',
+      ],
     ],
     task: 'Pick a campaign you’ve seen. Write how you’d find out whether it brought anyone who wouldn’t have come anyway.',
   },
@@ -245,7 +309,9 @@ export const roles = [
       ['Judge whether an AI answer is good enough', 'field-eval', 'field'],
       ['Run a demo that survives a failure', 'field-demo', 'field'],
     ],
-    rounds: [['Amazon', 'For customer success managers: four to five interviews of 60 minutes.', 'amazonCsm']],
+    rounds: [
+      ['Amazon', 'For customer success managers: four to five interviews of 60 minutes.', 'amazonCsm'],
+    ],
     task: 'Interview someone about a task they hate. Write their need in one sentence without naming a tool.',
   },
   {
@@ -263,24 +329,73 @@ export const roles = [
     ],
     rounds: [
       ['Amazon', amazonLoop + ' At least one is about system design.', 'amazonSdm'],
-      ['Netflix', 'Managers give context instead of orders, and one informed person decides. Read about the keeper test before you talk to them.', 'netflix'],
+      [
+        'Netflix',
+        'Managers give context instead of orders, and one informed person decides. Read about the keeper test before you talk to them.',
+        'netflix',
+      ],
     ],
     task: 'Write down your last three hard conversations with people: what you said, and what you’d say now.',
   },
 ]
 export const roleById = Object.fromEntries(roles.map((r) => [r.id, r]))
 export const weeks = [
-  ['Week 1', 'Find the gaps', 'Take the micro tests for the skills above. Mark the two weakest, and collect eight stories from your work.', ['story-bank', 'loop-resume']],
-  ['Week 2', 'Fix the two weakest', 'One lesson and one micro test a day. Say each answer out loud, too.', ['story-shape', 'loop-stuck']],
-  ['Week 3', 'Practice under time', 'Do the mock rounds with a clock. Do one with a real person who asks follow-up questions.', ['story-round', 'loop-ai']],
-  ['Week 4', 'Look like the real thing', 'Ask your recruiter about the rounds, the tools and the AI rules. Repeat what you missed, and sleep.', ['loop-questions', 'loop-offer']],
+  [
+    'Week 1',
+    'Find the gaps',
+    'Take the micro tests for the skills above. Mark the two weakest, and collect eight stories from your work.',
+    ['story-bank', 'loop-resume'],
+  ],
+  [
+    'Week 2',
+    'Fix the two weakest',
+    'One lesson and one micro test a day. Say each answer out loud, too.',
+    ['story-shape', 'loop-stuck'],
+  ],
+  [
+    'Week 3',
+    'Practice under time',
+    'Do the mock rounds with a clock. Do one with a real person who asks follow-up questions.',
+    ['story-round', 'loop-ai'],
+  ],
+  [
+    'Week 4',
+    'Look like the real thing',
+    'Ask your recruiter about the rounds, the tools and the AI rules. Repeat what you missed, and sleep.',
+    ['loop-questions', 'loop-offer'],
+  ],
 ]
 export const cultures = [
-  ['Amazon', 'Sixteen leadership principles shape every interview. Bring two stories for each of the ones that fit the role, with numbers.', 'amazonLp', 'story-impact'],
-  ['Google', 'Public guides favor structured interviews, clear goals, kind and exact code reviews, and reviews without blame.', 'googleEng', 'quality-review'],
-  ['Meta', 'New engineers have long started in a bootcamp and shipped early. Now AI is part of many interviews, so show how you check its work.', 'metaBootcamp', 'aid-review'],
-  ['Apple', 'It’s organized by expertise, not by product. Know your subject deeply and be ready to debate it.', 'appleWork', 'story-deep'],
-  ['Netflix', 'High freedom, high expectations. People look for dissent before a decision and commit after it.', 'netflix', 'story-conflict'],
+  [
+    'Amazon',
+    'Sixteen leadership principles shape every interview. Bring two stories for each of the ones that fit the role, with numbers.',
+    'amazonLp',
+    'story-impact',
+  ],
+  [
+    'Google',
+    'Public guides favor structured interviews, clear goals, kind and exact code reviews, and reviews without blame.',
+    'googleEng',
+    'quality-review',
+  ],
+  [
+    'Meta',
+    'New engineers have long started in a bootcamp and shipped early. Now AI is part of many interviews, so show how you check its work.',
+    'metaBootcamp',
+    'aid-review',
+  ],
+  [
+    'Apple',
+    'It’s organized by expertise, not by product. Know your subject deeply and be ready to debate it.',
+    'appleWork',
+    'story-deep',
+  ],
+  [
+    'Netflix',
+    'High freedom, high expectations. People look for dissent before a decision and commit after it.',
+    'netflix',
+    'story-conflict',
+  ],
 ]
 export const missing = [
   'Internal onboarding guides at all five companies. They aren’t public, so nobody outside can honestly claim to teach them.',

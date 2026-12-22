@@ -1,22 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ChevronDown,
-  Copy,
-  Download,
-  Eraser,
-  Lightbulb,
-  Play,
-  Plus,
-  RotateCcw,
-  Trash2,
-} from 'lucide-react'
+import { ChevronDown, Copy, Download, Eraser, Lightbulb, Play, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { download, extras, keep, lessonById, markDay, put, records } from './progress'
 import { Modal } from './shared'
 import { Editor } from './editor'
 import { exported, runPen } from './pen.js'
 import { ideas, templates } from './pens.js'
 
-const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (n) => (n % 36).toString(36)).join('')
+const newId = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(10)), (n) => (n % 36).toString(36)).join('')
 const kinds = { web: 'HTML, CSS, JS', react: 'React', ts: 'TypeScript' }
 const alive = () => extras.playground.pens.filter((p) => !p.gone)
 function savePen(pen, open = pen.id) {
@@ -44,7 +35,8 @@ const go = (id) => history.replaceState(null, '', '#playground/' + id)
 
 export function Playground({ id, from, theme }) {
   const [pen, setPen] = useState(() => {
-    if (id === 'new') return create(fromLesson(from) || templates.find((t) => t.id === from) || templates[0])
+    if (id === 'new')
+      return create(fromLesson(from) || templates.find((t) => t.id === from) || templates[0])
     const list = alive()
     return list.find((p) => p.id === (id || extras.playground.open)) || list[0] || create(templates[0])
   })
@@ -67,10 +59,22 @@ function Bench({ first, theme, show }) {
   latest.current = pen
   const files =
     pen.kind === 'web'
-      ? [['html', 'HTML'], ['css', 'CSS'], ['js', 'JS']]
+      ? [
+          ['html', 'HTML'],
+          ['css', 'CSS'],
+          ['js', 'JS'],
+        ]
       : pen.kind === 'react'
-        ? [['js', 'App'], ['css', 'CSS'], ['html', 'HTML']]
-        : [['js', 'TypeScript'], ['html', 'HTML'], ['css', 'CSS']]
+        ? [
+            ['js', 'App'],
+            ['css', 'CSS'],
+            ['html', 'HTML'],
+          ]
+        : [
+            ['js', 'TypeScript'],
+            ['html', 'HTML'],
+            ['css', 'CSS'],
+          ]
 
   function start() {
     session.current?.stop()
@@ -121,7 +125,10 @@ function Bench({ first, theme, show }) {
   const save = () => {
     try {
       download(
-        (pen.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pen') + '.html',
+        (pen.name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '') || 'pen') + '.html',
         exported(pen),
         'text/html',
       )
@@ -181,7 +188,12 @@ function Bench({ first, theme, show }) {
           </button>
         ))}
         <span className="grow" />
-        <button role="tab" className="phoneOnly" aria-selected={view === 'result'} onClick={() => phone('result')}>
+        <button
+          role="tab"
+          className="phoneOnly"
+          aria-selected={view === 'result'}
+          onClick={() => phone('result')}
+        >
           Result
           {errors > 0 && <i className="errorDot" aria-label={errors + ' errors'} />}
         </button>
@@ -298,10 +310,15 @@ function Pens({ pen, close, store, show }) {
       <div className="penList">
         {list.map((p) => (
           <div className="row" key={p.id}>
-            <button className="grow penRow" aria-current={p.id === pen.id || undefined} onClick={() => open(p)}>
+            <button
+              className="grow penRow"
+              aria-current={p.id === pen.id || undefined}
+              onClick={() => open(p)}
+            >
               <strong>{p.name || 'Untitled'}</strong>
               <small>
-                {kinds[p.kind]} · {new Date(p.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                {kinds[p.kind]} ·{' '}
+                {new Date(p.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
               </small>
             </button>
             <button

@@ -44,7 +44,8 @@ All seat plans for 4 guests            → choose, go deeper, undo`,
         correct: 1,
         hint: 'What can you always do first, without checking anything else?',
         takeaway: 'Match the wording to a shape, say the cost, then code.',
-        challenge: 'You can’t see the pattern in an interview. What do you say and do in the next two minutes?',
+        challenge:
+          'You can’t see the pattern in an interview. What do you say and do in the next two minutes?',
         model:
           'I’d solve a small case by hand and say each step. Then I’d describe the simplest solution that works, even if it’s slow, and give its cost. I’d look for the work it repeats, because that usually points to the pattern. If I’m still stuck, I’d say which part is unclear and ask whether my direction makes sense.',
       }),
@@ -82,7 +83,9 @@ const result = rangeSums([4, 2, 5, 1], [[1, 2], [0, 3]])`,
           ['Handles refunds', 'rangeSums([5,-3,2],[[0,1],[1,2]]).join()==="2,-1"'],
           [
             'Fast for many ranges',
-            speed('(()=>{const s=Array(20000).fill(1);const r=Array.from({length:20000},()=>[0,19999]);return rangeSums(s,r).every(n=>n===20000)})()'),
+            speed(
+              '(()=>{const s=Array(20000).fill(1);const r=Array.from({length:20000},()=>[0,19999]);return rangeSums(s,r).every(n=>n===20000)})()',
+            ),
           ],
         ],
         hint: 'Make the totals list one longer than the sales list. Then `totals[last + 1] - totals[first]` needs no special case.',
@@ -129,7 +132,10 @@ const result = reverse(list)`,
             'Reverses three nodes',
             '(()=>{let n=reverse({value:1,next:{value:2,next:{value:3,next:null}}});const o=[];while(n&&o.length<9){o.push(n.value);n=n.next}return o.join()==="3,2,1"})()',
           ],
-          ['One node stays the same', '(()=>{const n=reverse({value:1,next:null});return n.value===1&&n.next===null})()'],
+          [
+            'One node stays the same',
+            '(()=>{const n=reverse({value:1,next:null});return n.value===1&&n.next===null})()',
+          ],
           ['An empty list is null', 'reverse(null)===null'],
           [
             'Reuses the nodes',
@@ -197,7 +203,10 @@ const result = islands([
           ['Diagonal land is separate', 'islands([[1,0],[0,1]])===2'],
           ['A ring is one island', 'islands([[1,1,1],[1,0,1],[1,1,1]])===1'],
           ['Water only is 0, and so is an empty grid', 'islands([[0,0]])===0 && islands([])===0'],
-          ['Leaves the grid as it was', '(()=>{const g=[[1,1],[0,1]];islands(g);return JSON.stringify(g)==="[[1,1],[0,1]]"})()'],
+          [
+            'Leaves the grid as it was',
+            '(()=>{const g=[[1,1],[0,1]];islands(g);return JSON.stringify(g)==="[[1,1],[0,1]]"})()',
+          ],
           ['Handles one huge island', 'islands(Array.from({length:180},()=>Array(180).fill(1)))===1'],
         ],
         hint: 'Mark a cell when you add it to the list, not when you take it out. Then it can’t be added twice.',
@@ -242,7 +251,10 @@ const result = runOrder({ test: ['build'], build: ['install'], install: [] })`,
 
 const result = runOrder({ test: ['build'], build: ['install'], install: [] })`,
         tests: [
-          ['Follows a chain', 'runOrder({test:["build"],build:["install"],install:[]}).join()==="install,build,test"'],
+          [
+            'Follows a chain',
+            'runOrder({test:["build"],build:["install"],install:[]}).join()==="install,build,test"',
+          ],
           [
             'Every need comes first',
             '(()=>{const n={a:["b","c","d"],b:["e"],c:[],d:["a2"],e:[],a2:["b"]};const o=runOrder(n);return o?.length===6&&Object.entries(n).every(([k,v])=>v.every(x=>o.indexOf(x)<o.indexOf(k)))})()',
@@ -332,8 +344,14 @@ const result = [heap.pop(), heap.pop(), heap.pop()]`,
             'Pops in sorted order',
             '(()=>{const h=new MinHeap();[5,9,2,7,1,8,3].forEach(n=>h.push(n));return Array.from({length:7},()=>h.pop()).join()==="1,2,3,5,7,8,9"})()',
           ],
-          ['Keeps repeated numbers', '(()=>{const h=new MinHeap();[2,2,1].forEach(n=>h.push(n));return [h.pop(),h.pop(),h.pop()].join()==="1,2,2"})()'],
-          ['Empty returns undefined', '(()=>{const h=new MinHeap();h.push(4);h.pop();return h.pop()===undefined&&h.items.length===0})()'],
+          [
+            'Keeps repeated numbers',
+            '(()=>{const h=new MinHeap();[2,2,1].forEach(n=>h.push(n));return [h.pop(),h.pop(),h.pop()].join()==="1,2,2"})()',
+          ],
+          [
+            'Empty returns undefined',
+            '(()=>{const h=new MinHeap();h.push(4);h.pop();return h.pop()===undefined&&h.items.length===0})()',
+          ],
           [
             'Works while items come and go',
             '(()=>{const h=new MinHeap();h.push(5);h.push(3);const a=h.pop();h.push(1);h.push(4);return [a,h.pop(),h.pop(),h.pop()].join()==="3,1,4,5"})()',
@@ -396,11 +414,17 @@ const result = teams(['A', 'B', 'C'], 2)`,
 
 const result = teams(['A', 'B', 'C'], 2)`,
         tests: [
-          ['Finds every pair', 'JSON.stringify(teams(["A","B","C"],2))===\'[["A","B"],["A","C"],["B","C"]]\''],
+          [
+            'Finds every pair',
+            'JSON.stringify(teams(["A","B","C"],2))===\'[["A","B"],["A","C"],["B","C"]]\'',
+          ],
           ['Finds groups of three', 'teams([1,2,3,4,5],3).length===10'],
           ['Everyone together is one group', 'JSON.stringify(teams([1,2],2))==="[[1,2]]"'],
           ['Too few people gives no groups', 'teams([1],2).length===0'],
-          ['Each group is its own list', '(()=>{const t=teams([1,2,3],1);return t.length===3&&new Set(t).size===3&&t.flat().join()==="1,2,3"})()'],
+          [
+            'Each group is its own list',
+            '(()=>{const t=teams([1,2,3],1);return t.length===3&&new Set(t).size===3&&t.flat().join()==="1,2,3"})()',
+          ],
         ],
         hint: 'Two things are missing: undo the choice after going deeper, and save a copy with `[...group]`.',
         takeaway: 'Choose, go deeper, undo. Save a copy when the answer is complete.',
@@ -518,11 +542,26 @@ const words = new Words()
 for (const w of ['cart', 'car', 'dog', 'cat']) words.add(w)
 const result = words.startsWith('ca')`,
         tests: [
-          ['Finds words in order', '(()=>{const w=new Words();["cart","car","dog","cat"].forEach(x=>w.add(x));return w.startsWith("ca").join()==="car,cart,cat"})()'],
-          ['Includes the prefix itself when it’s a word', '(()=>{const w=new Words();w.add("go");w.add("gone");return w.startsWith("go").join()==="go,gone"})()'],
-          ['No match is an empty list', '(()=>{const w=new Words();w.add("go");return w.startsWith("x").length===0&&w.startsWith("gone").length===0})()'],
-          ['An empty prefix returns everything', '(()=>{const w=new Words();["b","a"].forEach(x=>w.add(x));return w.startsWith("").join()==="a,b"})()'],
-          ['Adding twice doesn’t repeat a word', '(()=>{const w=new Words();w.add("a");w.add("a");return w.startsWith("a").length===1})()'],
+          [
+            'Finds words in order',
+            '(()=>{const w=new Words();["cart","car","dog","cat"].forEach(x=>w.add(x));return w.startsWith("ca").join()==="car,cart,cat"})()',
+          ],
+          [
+            'Includes the prefix itself when it’s a word',
+            '(()=>{const w=new Words();w.add("go");w.add("gone");return w.startsWith("go").join()==="go,gone"})()',
+          ],
+          [
+            'No match is an empty list',
+            '(()=>{const w=new Words();w.add("go");return w.startsWith("x").length===0&&w.startsWith("gone").length===0})()',
+          ],
+          [
+            'An empty prefix returns everything',
+            '(()=>{const w=new Words();["b","a"].forEach(x=>w.add(x));return w.startsWith("").join()==="a,b"})()',
+          ],
+          [
+            'Adding twice doesn’t repeat a word',
+            '(()=>{const w=new Words();w.add("a");w.add("a");return w.startsWith("a").length===1})()',
+          ],
         ],
         hint: 'Pass the word so far into the function that collects. Each branch adds its own letter.',
         takeaway: 'Share the common start, walk to it once, then collect what’s below.',

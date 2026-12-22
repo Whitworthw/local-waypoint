@@ -75,7 +75,8 @@ for (const style of ['good', 'bad'])
       if (!w) g = company.tick(g)
       else if (w.kind === 'goal') g = company.setGoal(g, company.goals[seed % 5].id)
       else if (w.kind === 'plan') g = company.plan(g, g.offers[0])
-      else if (w.kind === 'ready') g = company.ship(g, style === 'good' && !g.release.tested ? 'test' : 'ship')
+      else if (w.kind === 'ready')
+        g = company.ship(g, style === 'good' && !g.release.tested ? 'test' : 'ship')
       else if (w.kind === 'event') {
         const grades = eventById[w.id].options.map((o) => o.grade)
         g = company.decide(g, grades.indexOf((style === 'good' ? Math.max : Math.min)(...grades)))
@@ -87,7 +88,14 @@ for (const style of ['good', 'bad'])
     average[style] += company.reportCard(g).total / 12
   }
 assert.ok(average.good > average.bad + 25, 'Better decisions must score better')
-for (const junk of [null, 1, {}, { v: 1 }, { ...company.newGame({ seed: 1 }), team: [{}] }, { ...company.newGame({ seed: 1 }), waiting: { kind: 'event', id: 'x' } }])
+for (const junk of [
+  null,
+  1,
+  {},
+  { v: 1 },
+  { ...company.newGame({ seed: 1 }), team: [{}] },
+  { ...company.newGame({ seed: 1 }), waiting: { kind: 'event', id: 'x' } },
+])
   assert.equal(company.readGame(junk), null)
 
 // Careers: links point at lessons and at sources that are on the list.

@@ -46,10 +46,16 @@ function handle({ method, path }) {
 
 const result = handle({ method: 'GET', path: '/tasks/7' })`,
         tests: [
-          ['Returns the task', '(()=>{const r=handle({method:"GET",path:"/tasks/7"});return r.status===200&&r.body.title==="Ship"})()'],
+          [
+            'Returns the task',
+            '(()=>{const r=handle({method:"GET",path:"/tasks/7"});return r.status===200&&r.body.title==="Ship"})()',
+          ],
           ['An unknown task is 404', 'handle({method:"GET",path:"/tasks/99"}).status===404'],
           ['The wrong method is 405', 'handle({method:"DELETE",path:"/tasks/7"}).status===405'],
-          ['Another path is 404', 'handle({method:"GET",path:"/people/7"}).status===404 && handle({method:"GET",path:"/"}).status===404'],
+          [
+            'Another path is 404',
+            'handle({method:"GET",path:"/people/7"}).status===404 && handle({method:"GET",path:"/"}).status===404',
+          ],
           ['A longer path is not a match', 'handle({method:"GET",path:"/tasks/7/notes"}).status===404'],
         ],
         hint: 'Match the whole path with `/^\\/tasks\\/(\\d+)$/`. Check the path, then the method, then the task.',
@@ -89,10 +95,22 @@ const result = createUser({ name: ' Kim ', seats: 2, isAdmin: true })`,
 const result = createUser({ name: ' Kim ', seats: 2, isAdmin: true })`,
         tests: [
           ['Saves a trimmed name', 'createUser({name:" Kim ",seats:2}).user.name==="Kim"'],
-          ['Drops fields you didn’t ask for', 'Object.keys(createUser({name:"K",seats:2,isAdmin:true}).user).sort().join()==="name,seats"'],
-          ['Reports both problems at once', '(()=>{const r=createUser({name:"  ",seats:0});return r.status===400&&!!r.errors.name&&!!r.errors.seats})()'],
-          ['Rejects seats as text or a fraction', 'createUser({name:"K",seats:"3"}).status===400 && createUser({name:"K",seats:1.5}).status===400'],
-          ['Allows the limits', 'createUser({name:"K".repeat(50),seats:20}).status===201 && createUser({name:"K".repeat(51),seats:20}).status===400'],
+          [
+            'Drops fields you didn’t ask for',
+            'Object.keys(createUser({name:"K",seats:2,isAdmin:true}).user).sort().join()==="name,seats"',
+          ],
+          [
+            'Reports both problems at once',
+            '(()=>{const r=createUser({name:"  ",seats:0});return r.status===400&&!!r.errors.name&&!!r.errors.seats})()',
+          ],
+          [
+            'Rejects seats as text or a fraction',
+            'createUser({name:"K",seats:"3"}).status===400 && createUser({name:"K",seats:1.5}).status===400',
+          ],
+          [
+            'Allows the limits',
+            'createUser({name:"K".repeat(50),seats:20}).status===201 && createUser({name:"K".repeat(51),seats:20}).status===400',
+          ],
           ['Survives an empty request', 'createUser(null).status===400 && createUser({}).status===400'],
         ],
         hint: 'Build the user from checked values. Never spread the input into it.',
@@ -136,10 +154,22 @@ let calls = 0
 const pay = once(async (amount) => ({ id: ++calls, amount }))
 const result = Promise.all([pay('a', 20), pay('a', 20)])`,
         tests: [
-          ['Two calls at once charge once', '(async()=>{let n=0;const p=once(async a=>({id:++n,a}));const [x,y]=await Promise.all([p("k",5),p("k",5)]);return n===1&&x.id===y.id})()'],
-          ['A later retry gets the first result', '(async()=>{let n=0;const p=once(async()=>++n);await p("k",5);return await p("k",5)===1&&n===1})()'],
-          ['A new key charges again', '(async()=>{let n=0;const p=once(async()=>++n);await p("a",5);await p("b",5);return n===2})()'],
-          ['A failed charge can be tried again', '(async()=>{let n=0;const p=once(async()=>{if(++n===1)throw Error("down");return "ok"});let failed=false;try{await p("k",5)}catch{failed=true}return failed&&await p("k",5)==="ok"})()'],
+          [
+            'Two calls at once charge once',
+            '(async()=>{let n=0;const p=once(async a=>({id:++n,a}));const [x,y]=await Promise.all([p("k",5),p("k",5)]);return n===1&&x.id===y.id})()',
+          ],
+          [
+            'A later retry gets the first result',
+            '(async()=>{let n=0;const p=once(async()=>++n);await p("k",5);return await p("k",5)===1&&n===1})()',
+          ],
+          [
+            'A new key charges again',
+            '(async()=>{let n=0;const p=once(async()=>++n);await p("a",5);await p("b",5);return n===2})()',
+          ],
+          [
+            'A failed charge can be tried again',
+            '(async()=>{let n=0;const p=once(async()=>{if(++n===1)throw Error("down");return "ok"});let failed=false;try{await p("k",5)}catch{failed=true}return failed&&await p("k",5)==="ok"})()',
+          ],
         ],
         hint: 'Store the promise from `charge(amount)` right away. Remove it when it fails.',
         takeaway: 'One key per intent, one result per key. Then a retry can’t do harm.',
@@ -177,11 +207,23 @@ const result = page(posts, 2, 4)`,
 const posts = [3, 5, 1, 4, 2].map((id) => ({ id }))
 const result = page(posts, 2, 4)`,
         tests: [
-          ['Starts with the newest', '(()=>{const r=page([3,5,1,4,2].map(id=>({id})),2);return r.items.map(p=>p.id).join()==="5,4"&&r.next===4})()'],
-          ['Continues after the cursor', '(()=>{const r=page([3,5,1,4,2].map(id=>({id})),2,4);return r.items.map(p=>p.id).join()==="3,2"&&r.next===2})()'],
-          ['The last page has no next', '(()=>{const r=page([3,5,1,4,2].map(id=>({id})),2,2);return r.items.map(p=>p.id).join()==="1"&&r.next===null})()'],
+          [
+            'Starts with the newest',
+            '(()=>{const r=page([3,5,1,4,2].map(id=>({id})),2);return r.items.map(p=>p.id).join()==="5,4"&&r.next===4})()',
+          ],
+          [
+            'Continues after the cursor',
+            '(()=>{const r=page([3,5,1,4,2].map(id=>({id})),2,4);return r.items.map(p=>p.id).join()==="3,2"&&r.next===2})()',
+          ],
+          [
+            'The last page has no next',
+            '(()=>{const r=page([3,5,1,4,2].map(id=>({id})),2,2);return r.items.map(p=>p.id).join()==="1"&&r.next===null})()',
+          ],
           ['An exact fit has no next', 'page([{id:1},{id:2}],2).next===null'],
-          ['Works after the cursor item was deleted', 'page([1,2,5].map(id=>({id})),2,4).items.map(p=>p.id).join()==="2,1"'],
+          [
+            'Works after the cursor item was deleted',
+            'page([1,2,5].map(id=>({id})),2,4).items.map(p=>p.id).join()==="2,1"',
+          ],
           ['An empty list works', '(()=>{const r=page([],2);return r.items.length===0&&r.next===null})()'],
         ],
         hint: 'Filter by `post.id < after` instead of searching for the cursor item. It may be gone.',
@@ -306,11 +348,26 @@ const result = [0, 0, 0, 1000].map((t) => allow('ana', t))`,
 const allow = limiter(2, 1)
 const result = [0, 0, 0, 1000].map((t) => allow('ana', t))`,
         tests: [
-          ['Allows a burst, then stops', '(()=>{const a=limiter(2,1);return [0,0,0].map(t=>a("x",t)).join()==="true,true,false"})()'],
-          ['A token comes back after a second', '(()=>{const a=limiter(1,1);a("x",0);return a("x",500)===false&&a("x",1000)===true})()'],
-          ['Never saves up more than the size', '(()=>{const a=limiter(2,1);a("x",0);return [90000,90000,90000].map(t=>a("x",t)).join()==="true,true,false"})()'],
-          ['Each caller has a bucket', '(()=>{const a=limiter(1,1);a("x",0);return a("y",0)===true&&a("x",0)===false})()'],
-          ['A steady caller within the rate always gets through', '(()=>{const a=limiter(1,2);return Array.from({length:20},(_,i)=>a("x",i*500)).every(Boolean)})()'],
+          [
+            'Allows a burst, then stops',
+            '(()=>{const a=limiter(2,1);return [0,0,0].map(t=>a("x",t)).join()==="true,true,false"})()',
+          ],
+          [
+            'A token comes back after a second',
+            '(()=>{const a=limiter(1,1);a("x",0);return a("x",500)===false&&a("x",1000)===true})()',
+          ],
+          [
+            'Never saves up more than the size',
+            '(()=>{const a=limiter(2,1);a("x",0);return [90000,90000,90000].map(t=>a("x",t)).join()==="true,true,false"})()',
+          ],
+          [
+            'Each caller has a bucket',
+            '(()=>{const a=limiter(1,1);a("x",0);return a("y",0)===true&&a("x",0)===false})()',
+          ],
+          [
+            'A steady caller within the rate always gets through',
+            '(()=>{const a=limiter(1,2);return Array.from({length:20},(_,i)=>a("x",i*500)).every(Boolean)})()',
+          ],
         ],
         hint: 'Save the tokens and the time for each caller. Update both on every call, including refused ones.',
         takeaway: 'Count what came back since the last request, cap it, and keep one bucket per caller.',
@@ -398,13 +455,34 @@ const result = [createOrder(store, { key: 'k1', item: 'mug', count: 2 }), store.
 const store = { stock: { mug: 5 }, orders: [], saved: {} }
 const result = [createOrder(store, { key: 'k1', item: 'mug', count: 2 }), store.stock.mug]`,
         tests: [
-          ['Creates an order and lowers stock', '(()=>{const s={stock:{mug:5},orders:[],saved:{}};const r=createOrder(s,{key:"a",item:"mug",count:2});return r.status===201&&r.body.id===1&&s.stock.mug===3&&s.orders.length===1})()'],
-          ['A retry changes nothing', '(()=>{const s={stock:{mug:5},orders:[],saved:{}};const a=createOrder(s,{key:"a",item:"mug",count:2}),b=createOrder(s,{key:"a",item:"mug",count:2});return b.status===201&&b.body.id===a.body.id&&s.stock.mug===3&&s.orders.length===1})()'],
-          ['Too little stock is 409 and changes nothing', '(()=>{const s={stock:{mug:1},orders:[],saved:{}};return createOrder(s,{key:"a",item:"mug",count:2}).status===409&&s.stock.mug===1&&!s.orders.length})()'],
-          ['The last one can be sold', '(()=>{const s={stock:{mug:2},orders:[],saved:{}};return createOrder(s,{key:"a",item:"mug",count:2}).status===201&&s.stock.mug===0})()'],
-          ['After a 409, the same key can succeed', '(()=>{const s={stock:{mug:1},orders:[],saved:{}};createOrder(s,{key:"a",item:"mug",count:2});s.stock.mug=9;return createOrder(s,{key:"a",item:"mug",count:2}).status===201})()'],
-          ['Rejects bad input', '(()=>{const s={stock:{mug:5},orders:[],saved:{}};return createOrder(s,{item:"mug",count:1}).status===400&&[0,-1,1.5,"2"].every((count,i)=>createOrder(s,{key:"b"+i,item:"mug",count}).status===400)&&s.stock.mug===5})()'],
-          ['An unknown item is 404', 'createOrder({stock:{},orders:[],saved:{}},{key:"a",item:"hat",count:1}).status===404'],
+          [
+            'Creates an order and lowers stock',
+            '(()=>{const s={stock:{mug:5},orders:[],saved:{}};const r=createOrder(s,{key:"a",item:"mug",count:2});return r.status===201&&r.body.id===1&&s.stock.mug===3&&s.orders.length===1})()',
+          ],
+          [
+            'A retry changes nothing',
+            '(()=>{const s={stock:{mug:5},orders:[],saved:{}};const a=createOrder(s,{key:"a",item:"mug",count:2}),b=createOrder(s,{key:"a",item:"mug",count:2});return b.status===201&&b.body.id===a.body.id&&s.stock.mug===3&&s.orders.length===1})()',
+          ],
+          [
+            'Too little stock is 409 and changes nothing',
+            '(()=>{const s={stock:{mug:1},orders:[],saved:{}};return createOrder(s,{key:"a",item:"mug",count:2}).status===409&&s.stock.mug===1&&!s.orders.length})()',
+          ],
+          [
+            'The last one can be sold',
+            '(()=>{const s={stock:{mug:2},orders:[],saved:{}};return createOrder(s,{key:"a",item:"mug",count:2}).status===201&&s.stock.mug===0})()',
+          ],
+          [
+            'After a 409, the same key can succeed',
+            '(()=>{const s={stock:{mug:1},orders:[],saved:{}};createOrder(s,{key:"a",item:"mug",count:2});s.stock.mug=9;return createOrder(s,{key:"a",item:"mug",count:2}).status===201})()',
+          ],
+          [
+            'Rejects bad input',
+            '(()=>{const s={stock:{mug:5},orders:[],saved:{}};return createOrder(s,{item:"mug",count:1}).status===400&&[0,-1,1.5,"2"].every((count,i)=>createOrder(s,{key:"b"+i,item:"mug",count}).status===400)&&s.stock.mug===5})()',
+          ],
+          [
+            'An unknown item is 404',
+            'createOrder({stock:{},orders:[],saved:{}},{key:"a",item:"hat",count:1}).status===404',
+          ],
         ],
         hint: 'Save the response only when it worked. A failed attempt may be tried again with the same key.',
         takeaway: 'Check, look for the key, check stock, change data, save the answer. In that order.',

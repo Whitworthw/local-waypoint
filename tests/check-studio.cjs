@@ -53,7 +53,10 @@ console.log('end')`,
     await write(p, 'let n = 0\nwhile (true) n++')
     await lines(p).locator('.error').first().waitFor({ timeout: 15000 })
     await write(p, "const list = [1, 2]\nconsole.log(list, { a: 1 }, 'ok')\nmissing()")
-    await lines(p).getByText(/missing/).first().waitFor()
+    await lines(p)
+      .getByText(/missing/)
+      .first()
+      .waitFor()
     await write(p, 'const total = 20 + 22')
     await p.waitForTimeout(900)
     const ask = p.getByLabel('Run a line of code')
@@ -81,7 +84,10 @@ console.log('end')`,
     assert.match(await p.locator('.benchCode .cm-content').innerText(), /tomato/)
     await p.getByRole('button', { name: 'Pens' }).click()
     const count = await p.locator('.penRow').count()
-    await p.getByRole('button', { name: /^Delete/ }).first().click()
+    await p
+      .getByRole('button', { name: /^Delete/ })
+      .first()
+      .click()
     assert.equal(await p.locator('.penRow').count(), count - 1)
     await p.getByRole('button', { name: 'Undo' }).click()
     assert.equal(await p.locator('.penRow').count(), count)
@@ -99,14 +105,26 @@ console.log('end')`,
     for (let i = 0; i < 6; i++) {
       const texts = await p.locator('.calmField .comet').allTextContents()
       const q = level.blast.find((b) => b.options.every((o) => texts.includes(o)))
-      await p.locator('.calmField .comet', { hasText: q.options[0] }).nth(0).and(p.getByText(q.options[0], { exact: true })).click()
+      await p
+        .locator('.calmField .comet', { hasText: q.options[0] })
+        .nth(0)
+        .and(p.getByText(q.options[0], { exact: true }))
+        .click()
       await p.locator('.verdict.yes').waitFor()
       await p.locator('.verdict').waitFor({ state: 'detached' })
     }
     for (const t of level.build.tokens)
-      await p.locator('.calmField .comet:enabled').getByText(t, { exact: true }).or(p.locator('.calmField .comet:enabled').and(p.getByText(t, { exact: true }))).first().click()
+      await p
+        .locator('.calmField .comet:enabled')
+        .getByText(t, { exact: true })
+        .or(p.locator('.calmField .comet:enabled').and(p.getByText(t, { exact: true })))
+        .first()
+        .click()
     await p.locator('.bossCode button').nth(level.boss.bug).click()
-    await p.locator('.fixes .comet').and(p.getByText(level.boss.fixes[0].trim(), { exact: true })).click()
+    await p
+      .locator('.fixes .comet')
+      .and(p.getByText(level.boss.fixes[0].trim(), { exact: true }))
+      .click()
     await p.locator('.arcadeEnd').waitFor()
     assert.equal((await saved(p, 'arcade')).levels[level.id], 3)
   },
@@ -148,7 +166,9 @@ console.log('end')`,
     await p.locator('.week1').waitFor()
     assert.match(await p.locator('.week1').innerText(), new RegExp('week ' + game.week + '$'))
     // A damaged game starts over instead of breaking the page.
-    await p.evaluate(() => localStorage.setItem('waypoint.v1.app:company', '{"game":{"v":1,"team":[]},"at":1}'))
+    await p.evaluate(() =>
+      localStorage.setItem('waypoint.v1.app:company', '{"game":{"v":1,"team":[]},"at":1}'),
+    )
     await p.reload()
     await p.getByRole('button', { name: 'Open the doors' }).waitFor()
   },
@@ -158,10 +178,18 @@ console.log('end')`,
     for (let i = 0; i < 20 && (await p.locator('.quizBody').count()); i++) {
       const ask = await p.locator('.quizBody .ask').innerText()
       const options = await p.locator('.quickChoices button > span:last-child').allInnerTexts()
-      const q = questions.find((v) => v.unit === 'js' && ask.includes(v.ask.replaceAll('`', '')) && v.options.every((o) => options.some((x) => x.trim() === o.replaceAll('`', ''))))
+      const q = questions.find(
+        (v) =>
+          v.unit === 'js' &&
+          ask.includes(v.ask.replaceAll('`', '')) &&
+          v.options.every((o) => options.some((x) => x.trim() === o.replaceAll('`', ''))),
+      )
       assert.ok(q, ask)
       const right = options.findIndex((o) => o.trim() === q.options[0].replaceAll('`', ''))
-      await p.locator('.quickChoices button').nth(wrong ? right : (right + 1) % options.length).click()
+      await p
+        .locator('.quickChoices button')
+        .nth(wrong ? right : (right + 1) % options.length)
+        .click()
       wrong = 1
       await p.locator('.quizNext .btn.primary').click()
       await p.waitForTimeout(60)
@@ -173,8 +201,34 @@ console.log('end')`,
     assert.equal(Object.keys(cards).length, runs[0].total)
   },
   async 'pages fit from 320 to 1440 pixels'(p) {
-    const routes = ['path', 'how', 'quick', 'quick/check', 'quick/test/vercel', 'quick/cram/vercel', 'play', 'arcade', 'arcade/react-1', 'company', 'careers', 'careers/sources', 'progress', 'saved', 'playground', 'learn/sql-filter', 'learn/hr-structured', 'learn/tsc-shapes', 'learn/hr-round', ...roles.map((r) => 'careers/' + r.id)]
-    for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900]]) {
+    const routes = [
+      'path',
+      'how',
+      'quick',
+      'quick/check',
+      'quick/test/vercel',
+      'quick/cram/vercel',
+      'play',
+      'arcade',
+      'arcade/react-1',
+      'company',
+      'careers',
+      'careers/sources',
+      'progress',
+      'saved',
+      'playground',
+      'learn/sql-filter',
+      'learn/hr-structured',
+      'learn/tsc-shapes',
+      'learn/hr-round',
+      ...roles.map((r) => 'careers/' + r.id),
+    ]
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [768, 1024],
+      [1440, 900],
+    ]) {
       await p.setViewportSize({ width, height })
       for (const route of routes) {
         await p.goto(base + '#' + route)
@@ -184,8 +238,15 @@ console.log('end')`,
       }
     }
     // Unknown addresses lead somewhere useful.
-    for (const route of ['learn/nope', 'arcade/nope', 'careers/nope', 'quick/test/nope', 'playground/nope', 'x/y'])
-      await p.goto(base + '#' + route), await p.locator('main h1').waitFor({ state: 'attached' })
+    for (const route of [
+      'learn/nope',
+      'arcade/nope',
+      'careers/nope',
+      'quick/test/nope',
+      'playground/nope',
+      'x/y',
+    ])
+      (await p.goto(base + '#' + route), await p.locator('main h1').waitFor({ state: 'attached' }))
   },
 }
 async function main() {

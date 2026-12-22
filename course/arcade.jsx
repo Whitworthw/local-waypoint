@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
-
   Cog,
   Lock,
   Pause,
@@ -92,7 +91,11 @@ function Chart() {
                 .map((l) => {
                   const open = rules.isOpen(l, cleared, levels)
                   return open ? (
-                    <a key={l.id} href={'#arcade/' + l.id} className={'row between' + (l === next ? ' next' : '')}>
+                    <a
+                      key={l.id}
+                      href={'#arcade/' + l.id}
+                      className={'row between' + (l === next ? ' next' : '')}
+                    >
                       <span>{l.title}</span>
                       <Stars n={cleared[l.id] || 0} />
                     </a>
@@ -190,7 +193,8 @@ function Game({ level }) {
   useEffect(() => {
     const hide = () => document.hidden && live.current.run.phase !== 'teach' && pause(true)
     const key = (e) => {
-      if (e.key.toLowerCase() === 'p' && !e.metaKey && !e.ctrlKey && !e.target.matches('input')) pause((p) => !p)
+      if (e.key.toLowerCase() === 'p' && !e.metaKey && !e.ctrlKey && !e.target.matches('input'))
+        pause((p) => !p)
     }
     document.addEventListener('visibilitychange', hide)
     window.addEventListener('keydown', key)
@@ -260,7 +264,9 @@ function Game({ level }) {
           </div>
           {prize.stars < 3 && (
             <p className="muted">
-              {prize.stars === 2 ? 'Clear it without a miss for three stars.' : 'Fewer misses earn more stars.'}
+              {prize.stars === 2
+                ? 'Clear it without a miss for three stars.'
+                : 'Fewer misses earn more stars.'}
             </p>
           )}
           {run.missed.length > 0 && (
@@ -307,13 +313,23 @@ function Game({ level }) {
         </a>
         <span className="shields" role="img" aria-label={run.shields + ' shields'}>
           {Array.from({ length: run.full }, (_, i) => (
-            <Shield key={i} size={18} fill={i < run.shields ? 'currentColor' : 'none'} className={i < run.shields ? '' : 'lost'} />
+            <Shield
+              key={i}
+              size={18}
+              fill={i < run.shields ? 'currentColor' : 'none'}
+              className={i < run.shields ? '' : 'lost'}
+            />
           ))}
         </span>
         <Steps run={run} />
         <span className="points">{run.points}</span>
         {run.scans > 0 && run.phase === 'blast' && (
-          <button className="icon" aria-label={'Scanner, ' + run.scans + ' left'} title="Remove a wrong comet" onClick={() => act(rules.scan)}>
+          <button
+            className="icon"
+            aria-label={'Scanner, ' + run.scans + ' left'}
+            title="Remove a wrong comet"
+            onClick={() => act(rules.scan)}
+          >
             <ScanSearch size={18} />
           </button>
         )}
@@ -346,7 +362,11 @@ function Game({ level }) {
         </div>
       ) : (
         <>
-          <div className="mission" aria-live="polite" key={run.phase + run.boss.step + (q ? run.solved + '-' + run.misses : '')}>
+          <div
+            className="mission"
+            aria-live="polite"
+            key={run.phase + run.boss.step + (q ? run.solved + '-' + run.misses : '')}
+          >
             {q && (
               <>
                 <p>{q.ask}</p>
@@ -373,12 +393,7 @@ function Game({ level }) {
           )}
         </>
       )}
-      {run.feedback && !run.down && (
-        <Feedback
-          run={run}
-          go={() => act(rules.onward)}
-        />
-      )}
+      {run.feedback && !run.down && <Feedback run={run} go={() => act(rules.onward)} />}
       {run.down && (
         <div className="overlay">
           <section className="card1 arrive" role="alertdialog" aria-label="Shields are down">
@@ -485,7 +500,9 @@ function Calm({ run, answer, act }) {
       {q.order.map((n, i) => (
         <button
           key={n}
-          className={'comet' + (run.feedback && n === 0 ? ' right' : run.feedback?.choice === i ? ' wrong' : '')}
+          className={
+            'comet' + (run.feedback && n === 0 ? ' right' : run.feedback?.choice === i ? ' wrong' : '')
+          }
           disabled={!!run.feedback}
           onClick={() => answer(i)}
         >
@@ -507,12 +524,22 @@ function Boss({ run, act }) {
     <div className="boss">
       <div className="bossFace" aria-hidden="true">
         <svg viewBox="0 0 120 80" className={line ? '' : 'hurt'}>
-          <path d="M20 50 Q10 20 36 22 Q60 -6 84 22 Q110 20 100 50 Q92 72 60 72 Q28 72 20 50Z" fill="var(--c)" />
+          <path
+            d="M20 50 Q10 20 36 22 Q60 -6 84 22 Q110 20 100 50 Q92 72 60 72 Q28 72 20 50Z"
+            fill="var(--c)"
+          />
           <circle cx="44" cy="42" r="9" fill="#14151f" />
           <circle cx="76" cy="42" r="9" fill="#14151f" />
           <circle cx="47" cy="39" r="3" fill="#fff" />
           <circle cx="79" cy="39" r="3" fill="#fff" />
-          <path d="M46 60 L52 55 L58 60 L64 55 L70 60 L76 55" stroke="#14151f" strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M46 60 L52 55 L58 60 L64 55 L70 60 L76 55"
+            stroke="#14151f"
+            strokeWidth="3.5"
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
           <path d="M34 24 L22 6 M86 24 L98 6" stroke="var(--c)" strokeWidth="5" strokeLinecap="round" />
         </svg>
       </div>
@@ -536,7 +563,12 @@ function Boss({ run, act }) {
             <Text>{boss.why}</Text>
           </p>
           {run.boss.fixes.map((n, i) => (
-            <button key={n} className="comet" disabled={run.boss.tried.includes(i)} onClick={() => strike(i)}>
+            <button
+              key={n}
+              className="comet"
+              disabled={run.boss.tried.includes(i)}
+              onClick={() => strike(i)}
+            >
               {boss.fixes[n].trim()}
             </button>
           ))}
@@ -638,7 +670,8 @@ function Sky({ run, answer, act, paused, color }) {
     }
   }, [])
   // A new question, or one that a scan made shorter.
-  const key = q && !run.feedback ? run.solved + '-' + run.misses + '-' + q.order.length + '-' + run.rescued : null
+  const key =
+    q && !run.feedback ? run.solved + '-' + run.misses + '-' + q.order.length + '-' + run.rescued : null
   const shown = useRef('')
   useEffect(() => {
     if (!key || run.down) return
@@ -668,7 +701,8 @@ function Sky({ run, answer, act, paused, color }) {
         f.current.target = null
       } else if (e.key === ' ') {
         if (field.fire(f.current)) tone('shot')
-      } else if (/^[1-9]$/.test(e.key) && ids()[e.key - 1] !== undefined) field.aimAt(f.current, ids()[e.key - 1])
+      } else if (/^[1-9]$/.test(e.key) && ids()[e.key - 1] !== undefined)
+        field.aimAt(f.current, ids()[e.key - 1])
       else return
       e.preventDefault()
     }
@@ -710,7 +744,14 @@ function Sky({ run, answer, act, paused, color }) {
         }}
         onPointerUp={() => {
           // A tap on open space flies there and shoots. A drag only flies.
-          if (drag.current && f.current.target === null && !paused && !run.feedback && field.fire(f.current)) tone('shot')
+          if (
+            drag.current &&
+            f.current.target === null &&
+            !paused &&
+            !run.feedback &&
+            field.fire(f.current)
+          )
+            tone('shot')
           drag.current = null
         }}
         onPointerCancel={() => (drag.current = null)}

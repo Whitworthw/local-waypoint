@@ -172,10 +172,22 @@ async function until(check, limit = 1000) {
 const start = Date.now()
 const result = until(() => Date.now() - start > 80).then(() => 'ready')`,
         tests: [
-          ['Waits until the check is true', '(async()=>{let ok=false;setTimeout(()=>ok=true,90);await until(()=>ok,800);return ok})()'],
-          ['Continues right away when it’s already true', '(async()=>{const t=Date.now();await until(()=>true);return Date.now()-t<30})()'],
-          ['Gives up with a clear error', '(async()=>{const t=Date.now();try{await until(()=>false,60);return false}catch(e){return /Timed out/.test(e.message)&&Date.now()-t<500}})()'],
-          ['Accepts an async check', '(async()=>{let n=0;await until(async()=>++n>=3,800);return n===3})()'],
+          [
+            'Waits until the check is true',
+            '(async()=>{let ok=false;setTimeout(()=>ok=true,90);await until(()=>ok,800);return ok})()',
+          ],
+          [
+            'Continues right away when it’s already true',
+            '(async()=>{const t=Date.now();await until(()=>true);return Date.now()-t<30})()',
+          ],
+          [
+            'Gives up with a clear error',
+            '(async()=>{const t=Date.now();try{await until(()=>false,60);return false}catch(e){return /Timed out/.test(e.message)&&Date.now()-t<500}})()',
+          ],
+          [
+            'Accepts an async check',
+            '(async()=>{let n=0;await until(async()=>++n>=3,800);return n===3})()',
+          ],
         ],
         hint: 'Loop while the check is false. In each turn, compare the time with the end, then wait briefly.',
         takeaway: 'Wait for a condition, not for a duration, and give up with a clear message.',
@@ -219,10 +231,19 @@ const result = until(() => Date.now() - start > 80).then(() => 'ready')`,
 </script>`,
         tests: [
           ['The × is a real button', 'q("#row button")!==null'],
-          ['Its name is Remove Mug', '(()=>{const b=q("#row button");return (b.getAttribute("aria-label")||b.textContent).trim()==="Remove Mug"})()'],
-          ['The input has the label Quantity', '/^quantity:?$/i.test(q("#qty").labels[0]?.textContent.replace(/\\s+/g," ").trim())'],
+          [
+            'Its name is Remove Mug',
+            '(()=>{const b=q("#row button");return (b.getAttribute("aria-label")||b.textContent).trim()==="Remove Mug"})()',
+          ],
+          [
+            'The input has the label Quantity',
+            '/^quantity:?$/i.test(q("#qty").labels[0]?.textContent.replace(/\\s+/g," ").trim())',
+          ],
           ['You can see the label', 'q("#qty").labels[0].getBoundingClientRect().width>10'],
-          ['Click still removes the row', '(async()=>{await click(q("#row button"));return q("#row")===null})()'],
+          [
+            'Click still removes the row',
+            '(async()=>{await click(q("#row button"));return q("#row")===null})()',
+          ],
         ],
         hint: 'Change `<div id="remove">` to a button and keep the id. Add `<label for="qty">`.',
         takeaway: 'Real controls and real labels give you keyboard and screen reader support for free.',
@@ -312,10 +333,22 @@ const june = [
 const result = [monthTotal(june, '2027-06'), monthTotal(june, '2027-06')]`,
         tests: [
           ['Includes the first day', 'monthTotal([{day:"2027-06-01",amount:10}],"2027-06")===10'],
-          ['Two calls give the same total', '(()=>{const s=[{day:"2027-06-02",amount:4}];return monthTotal(s,"2027-06")===4&&monthTotal(s,"2027-06")===4&&s.length===1})()'],
-          ['Includes the 31st, the same mistake at the other end', 'monthTotal([{day:"2027-07-31",amount:7}],"2027-07")===7'],
-          ['Leaves other months out', 'monthTotal([{day:"2027-07-01",amount:9},{day:"2026-06-10",amount:9}],"2027-06")===0'],
-          ['Keeps the order of the input', '(()=>{const s=[{day:"2027-06-09",amount:1},{day:"2027-06-02",amount:1}];monthTotal(s,"2027-06");return s[0].day==="2027-06-09"})()'],
+          [
+            'Two calls give the same total',
+            '(()=>{const s=[{day:"2027-06-02",amount:4}];return monthTotal(s,"2027-06")===4&&monthTotal(s,"2027-06")===4&&s.length===1})()',
+          ],
+          [
+            'Includes the 31st, the same mistake at the other end',
+            'monthTotal([{day:"2027-07-31",amount:7}],"2027-07")===7',
+          ],
+          [
+            'Leaves other months out',
+            'monthTotal([{day:"2027-07-01",amount:9},{day:"2026-06-10",amount:9}],"2027-06")===0',
+          ],
+          [
+            'Keeps the order of the input',
+            '(()=>{const s=[{day:"2027-06-09",amount:1},{day:"2027-06-02",amount:1}];monthTotal(s,"2027-06");return s[0].day==="2027-06-09"})()',
+          ],
         ],
         hint: '`sort` and `shift` both change the list that was passed in. You need neither of them for a sum.',
         takeaway: 'Reproduce with one input, fix the cause, check its neighbors and keep the test.',

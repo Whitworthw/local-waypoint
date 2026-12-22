@@ -21,7 +21,11 @@ let merged = mergeExtra(
 assert.equal(merged.pens.find((p) => p.id === 'aaaa').js, 'new')
 assert.equal(merged.pens.length, 3)
 assert.equal(merged.pens.find((p) => p.id === 'cccc').gone, true, 'A deleted pen stays deleted')
-merged = mergeExtra('arcade', { levels: { a: 3 }, parts: 5, at: now }, { levels: { a: 1, b: 2 }, parts: 90, at: 5 })
+merged = mergeExtra(
+  'arcade',
+  { levels: { a: 3 }, parts: 5, at: now },
+  { levels: { a: 1, b: 2 }, parts: 90, at: 5 },
+)
 assert.deepEqual([merged.levels, merged.parts], [{ a: 3, b: 2 }, 5], 'Stars stay, spent parts stay spent')
 
 let card
@@ -53,19 +57,38 @@ const tables = {
     { id: 2, name: 'Bo', team: 1, pay: 70 },
     { id: 3, name: 'Cy', team: null, pay: null },
   ],
-  teams: [{ id: 1, label: 'Web' }, { id: 2, label: 'Data' }],
+  teams: [
+    { id: 1, label: 'Web' },
+    { id: 2, label: 'Data' },
+  ],
 }
 for (const [query, expected] of [
   ['SELECT name FROM people WHERE pay > 40 ORDER BY pay DESC', [['Bo'], ['Ana']]],
   ['SELECT count(*), count(pay), avg(pay) FROM people', [[3, 2, 60]]],
-  ['SELECT t.label, count(p.id) AS n FROM teams t LEFT JOIN people p ON p.team = t.id GROUP BY t.label ORDER BY n', [['Data', 0], ['Web', 2]]],
+  [
+    'SELECT t.label, count(p.id) AS n FROM teams t LEFT JOIN people p ON p.team = t.id GROUP BY t.label ORDER BY n',
+    [
+      ['Data', 0],
+      ['Web', 2],
+    ],
+  ],
   ['SELECT name FROM people WHERE team = NULL', []],
   ['SELECT name FROM people WHERE team IS NULL', [['Cy']]],
-  ['WITH x AS (SELECT * FROM people WHERE pay IS NOT NULL) SELECT name, sum(pay) OVER (ORDER BY id) AS s FROM x', [['Ana', 50], ['Bo', 120]]],
+  [
+    'WITH x AS (SELECT * FROM people WHERE pay IS NOT NULL) SELECT name, sum(pay) OVER (ORDER BY id) AS s FROM x',
+    [
+      ['Ana', 50],
+      ['Bo', 120],
+    ],
+  ],
 ]) {
   const out = sql.run(query, tables)
   const rows = Array.isArray(out) ? out : out.rows
-  assert.deepEqual(rows.map((r) => (Array.isArray(r) ? r : Object.values(r))), expected, query)
+  assert.deepEqual(
+    rows.map((r) => (Array.isArray(r) ? r : Object.values(r))),
+    expected,
+    query,
+  )
 }
 assert.throws(() => sql.run('SELECT nope FROM people', tables))
 console.log('PASS damaged saves, merging, spaced review, scoring and SQL')

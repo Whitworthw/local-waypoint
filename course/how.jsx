@@ -96,8 +96,8 @@ export function How() {
     <main className="wrap page slim">
       <h1 tabIndex={-1}>How learning works here</h1>
       <p className="lead">
-        Built for a busy or restless mind: small steps, quick feedback and an easy way back in. Here is what each
-        choice rests on and how sure we can be.
+        Built for a busy or restless mind: small steps, quick feedback and an easy way back in. Here is what
+        each choice rests on and how sure we can be.
       </p>
       <div className="stack">
         {ideas.map((i) => (

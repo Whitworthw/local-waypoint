@@ -62,7 +62,14 @@ export function shortCheck({ cards, seen, next, size = 5, random = Math.random, 
 
 // One sitting. A miss goes back in line a few questions later until it is answered right.
 export function startRun(list, random = Math.random) {
-  const line = list.map((q) => ({ q, order: shuffle(q.options.map((_, i) => i), random), again: false }))
+  const line = list.map((q) => ({
+    q,
+    order: shuffle(
+      q.options.map((_, i) => i),
+      random,
+    ),
+    again: false,
+  }))
   return { line, at: 0, answered: null, first: {}, total: list.length }
 }
 export const current = (run) => run.line[run.at]
@@ -75,7 +82,10 @@ export function answer(run, choice, random = Math.random) {
   if (!ok)
     line.splice(Math.min(run.at + 3, line.length), 0, {
       q,
-      order: shuffle(q.options.map((_, i) => i), random),
+      order: shuffle(
+        q.options.map((_, i) => i),
+        random,
+      ),
       again: true,
     })
   return { ...run, line, first, answered: { choice, ok, right: order.indexOf(0) } }

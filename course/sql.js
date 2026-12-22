@@ -222,7 +222,10 @@ function parse(sql) {
       const not = peek('not') && ['in', 'like', 'between'].some((w) => peek(w, 1)) && eat('not')
       if (eat('in')) {
         need('(')
-        a = peek('select') || peek('with') ? { k: 'in', a, q: query(), not } : { k: 'in', a, list: list(expr), not }
+        a =
+          peek('select') || peek('with')
+            ? { k: 'in', a, q: query(), not }
+            : { k: 'in', a, list: list(expr), not }
         need(')')
       } else if (eat('like')) a = { k: 'like', a, b: add(), not }
       else if (eat('between')) {
@@ -310,7 +313,8 @@ function execute(q, tables, outer) {
     length: (v) => (v === null ? null : String(v).length),
     abs: (v) => (v === null ? null : Math.abs(v)),
     nullif: (a, b) => (a === b ? null : a),
-    substr: (v, at, n) => (v === null ? null : String(v).slice(at - 1, n === undefined ? undefined : at - 1 + n)),
+    substr: (v, at, n) =>
+      v === null ? null : String(v).slice(at - 1, n === undefined ? undefined : at - 1 + n),
     left: (v, n) => (v === null ? null : String(v).slice(0, n)),
   }
   plain.substring = plain.substr
@@ -324,7 +328,8 @@ function execute(q, tables, outer) {
         if (e.op === 'and' || e.op === 'or') {
           const a = truth(value(e.a, s)),
             b = truth(value(e.b, s))
-          if (e.op === 'and') return a === false || b === false ? false : a === null || b === null ? null : true
+          if (e.op === 'and')
+            return a === false || b === false ? false : a === null || b === null ? null : true
           return a || b ? true : a === null || b === null ? null : false
         }
         const a = value(e.a, s),
@@ -332,9 +337,15 @@ function execute(q, tables, outer) {
         if (['+', '-', '*', '/', '%', '||'].includes(e.op)) return math(e.op, a, b)
         if (a === null || b === null || a === undefined || b === undefined) return null
         const c = order(a, b)
-        return { '=': c === 0, '<>': c !== 0, '!=': c !== 0, '<': c < 0, '>': c > 0, '<=': c <= 0, '>=': c >= 0 }[
-          e.op
-        ]
+        return {
+          '=': c === 0,
+          '<>': c !== 0,
+          '!=': c !== 0,
+          '<': c < 0,
+          '>': c > 0,
+          '<=': c <= 0,
+          '>=': c >= 0,
+        }[e.op]
       }
       case 'not':
         return flip(truth(value(e.a, s)))
@@ -349,7 +360,8 @@ function execute(q, tables, outer) {
           ? execute(e.q, local, s).map((r) => Object.values(r)[0])
           : e.list.map((x) => value(x, s))
         if (a === null) return null
-        const yes = vals.some((v) => v !== null && order(a, v) === 0) || (vals.includes(null) ? null : false)
+        const yes =
+          vals.some((v) => v !== null && order(a, v) === 0) || (vals.includes(null) ? null : false)
         return e.not ? flip(yes) : yes
       }
       case 'like': {
@@ -381,7 +393,8 @@ function execute(q, tables, outer) {
       case 'fn': {
         if (e.over) return s.windows.get(e)
         if (aggregates.includes(e.name)) {
-          if (!s.group) throw Error(`Use ${e.name.toUpperCase()} in SELECT, HAVING or ORDER BY, not in WHERE.`)
+          if (!s.group)
+            throw Error(`Use ${e.name.toUpperCase()} in SELECT, HAVING or ORDER BY, not in WHERE.`)
           return total(e, s.group)
         }
         if (!plain[e.name]) throw Error(`This practice engine doesn’t have the function “${e.name}”.`)
@@ -413,7 +426,11 @@ function execute(q, tables, outer) {
             !e.table &&
             q.cols.find((c) => c.e && c.as.toLowerCase() === e.name.toLowerCase())?.e) ||
           e
-    const grouped = q.groups || q.having || q.cols.some((c) => c.e && has(c.e, isAgg)) || q.orders?.some((o) => has(o.e, isAgg))
+    const grouped =
+      q.groups ||
+      q.having ||
+      q.cols.some((c) => c.e && has(c.e, isAgg)) ||
+      q.orders?.some((o) => has(o.e, isAgg))
     if (grouped) {
       const keys = (q.groups || []).map(aliased)
       const bare = (e) =>
@@ -433,7 +450,8 @@ function execute(q, tables, outer) {
       }
       for (const c of q.cols) {
         const found = c.star ? '*' : loose(c.e)
-        if (found) throw Error(`Add “${found}” to GROUP BY or put it inside a function such as COUNT or SUM.`)
+        if (found)
+          throw Error(`Add “${found}” to GROUP BY or put it inside a function such as COUNT or SUM.`)
       }
       const groups = new Map()
       for (const s of scopes) {
@@ -539,7 +557,8 @@ function execute(q, tables, outer) {
 export function run(sql, tables) {
   const text = sql.replace(/--[^\n]*/g, '').trim()
   if (!text) throw Error('Write a query first.')
-  if (!/^(select|with)\b/i.test(text)) throw Error('Start with SELECT or WITH. This practice database is read-only.')
+  if (!/^(select|with)\b/i.test(text))
+    throw Error('Start with SELECT or WITH. This practice database is read-only.')
   const set = Object.fromEntries(Object.entries(tables).map(([k, v]) => [k.toLowerCase(), v]))
   return execute(parse(sql), set, null)
 }

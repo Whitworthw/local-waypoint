@@ -70,7 +70,10 @@ ORDER BY joined DESC`,
         tests: [
           ['Returns Femi, then Chidi', rows('name') + '==="Femi,Chidi"'],
           ['Has the two columns you were asked for', 'Object.keys(result[0]).join()==="name,joined"'],
-          ['Filters with WHERE and sorts', '/where[\\s\\S]*joined/i.test(query) && /order\\s+by/i.test(query)'],
+          [
+            'Filters with WHERE and sorts',
+            '/where[\\s\\S]*joined/i.test(query) && /order\\s+by/i.test(query)',
+          ],
         ],
         hint: 'Join two conditions with `AND`. Put `ORDER BY` last.',
         takeaway: 'Pick columns, filter rows, then say the order you need.',
@@ -137,8 +140,14 @@ GROUP BY c.name
 ORDER BY spent DESC, c.name`,
         tests: [
           ['Keeps all six customers', 'result.length===6'],
-          ['Shows 0 for people without paid orders', '["Bram","Dana","Femi"].every(n=>result.find(r=>r.name===n)?.spent===0)'],
-          ['Adds paid orders only', 'result.find(r=>r.name==="Emi")?.spent===200 && result.find(r=>r.name==="Ada")?.spent===125'],
+          [
+            'Shows 0 for people without paid orders',
+            '["Bram","Dana","Femi"].every(n=>result.find(r=>r.name===n)?.spent===0)',
+          ],
+          [
+            'Adds paid orders only',
+            'result.find(r=>r.name==="Emi")?.spent===200 && result.find(r=>r.name==="Ada")?.spent===125',
+          ],
           ['Sorted by spend, then name', rows('name') + '==="Emi,Chidi,Ada,Bram,Dana,Femi"'],
         ],
         hint: 'Three changes: `LEFT JOIN`, the paid condition inside `ON`, and `COALESCE` around the sum.',
@@ -153,7 +162,7 @@ ORDER BY spent DESC, c.name`,
         why: 'Comparing with NULL returns neither true nor false, so rows disappear without an error. It causes many wrong reports.',
         steps: [
           '`NULL` means unknown. `country = NULL` never matches. Write `country IS NULL`.',
-          '`country <> \'US\'` also skips people with no country. Say whether you want them.',
+          "`country <> 'US'` also skips people with no country. Say whether you want them.",
           'To find people without orders, use `NOT EXISTS` or a left join that keeps rows where the order is NULL.',
         ],
         example: `SELECT name
@@ -175,7 +184,8 @@ ORDER BY name`,
           ['Returns Ada, Dana and Femi', rows('name') + '==="Ada,Dana,Femi"'],
         ],
         hint: 'Add a second condition with `OR`.',
-        takeaway: 'NULL never equals anything. Decide what to do with unknown values and say it in the query.',
+        takeaway:
+          'NULL never equals anything. Decide what to do with unknown values and say it in the query.',
         docs: pg + 'functions-comparison.html',
       }),
       sql({
@@ -186,7 +196,7 @@ ORDER BY name`,
         why: 'Where do people drop out? A funnel answers that, as long as you count people and not page views.',
         steps: [
           '`COUNT(DISTINCT visitor)` counts each person once.',
-          '`CASE WHEN step = \'cart\' THEN visitor END` gives the visitor for that step and NULL for the others. COUNT skips NULL.',
+          "`CASE WHEN step = 'cart' THEN visitor END` gives the visitor for that step and NULL for the others. COUNT skips NULL.",
           'Put the steps side by side in one row, so that they’re easy to compare.',
         ],
         example: `SELECT

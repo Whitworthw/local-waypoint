@@ -109,12 +109,16 @@ function labelFor(status: string): string {
 
 const result = ['draft', 'review', 'gone'].map(labelFor)`,
         tests: [
-          ['Labels every status', '["draft","review","live"].map(labelFor).join()==="Draft,In review,Published"'],
+          [
+            'Labels every status',
+            '["draft","review","live"].map(labelFor).join()==="Draft,In review,Published"',
+          ],
           ['Unknown text gets a safe label', 'labelFor("gone")==="Unknown"'],
           ['Names built into objects are unknown too', 'labelFor("toString")==="Unknown"'],
         ],
         hint: 'Check with `Object.hasOwn(labels, status)`. The `in` operator would also find `toString`.',
-        takeaway: 'Use a union for a fixed set of values, and a Record to prove that you covered all of them.',
+        takeaway:
+          'Use a union for a fixed set of values, and a Record to prove that you covered all of them.',
         docs: docs + '2/everyday-types.html#union-types',
       }),
       ts({
@@ -220,10 +224,14 @@ const result = view({ status: 'ready', items: ['a', 'b'] })`,
           ['One result is singular', 'view({status:"ready",items:["a"]})==="1 result"'],
           ['An empty list has its own text', 'view({status:"ready",items:[]})==="No results"'],
           ['A failure shows its message', 'view({status:"failed",message:"Offline"})==="Offline"'],
-          ['Loading and idle differ', 'view({status:"loading"})==="Loading…" && view({status:"idle"})===""'],
+          [
+            'Loading and idle differ',
+            'view({status:"loading"})==="Loading…" && view({status:"idle"})===""',
+          ],
         ],
         hint: 'Add one case per status. Check for an empty list before you count.',
-        takeaway: 'One status field with one shape per state removes the combinations that should never happen.',
+        takeaway:
+          'One status field with one shape per state removes the combinations that should never happen.',
         docs: docs + '2/narrowing.html#discriminated-unions',
       }),
       ts({
@@ -260,8 +268,14 @@ const result = groupBy(['ant', 'bee', 'ape'], (word) => word[0])`,
 
 const result = groupBy(['ant', 'bee', 'ape'], (word) => word[0])`,
         tests: [
-          ['Groups in order', 'JSON.stringify(groupBy(["ant","bee","ape"],w=>w[0]))===\'{"a":["ant","ape"],"b":["bee"]}\''],
-          ['Works for objects', 'groupBy([{t:"x",n:1},{t:"y",n:2},{t:"x",n:3}],o=>o.t).x.map(o=>o.n).join()==="1,3"'],
+          [
+            'Groups in order',
+            'JSON.stringify(groupBy(["ant","bee","ape"],w=>w[0]))===\'{"a":["ant","ape"],"b":["bee"]}\'',
+          ],
+          [
+            'Works for objects',
+            'groupBy([{t:"x",n:1},{t:"y",n:2},{t:"x",n:3}],o=>o.t).x.map(o=>o.n).join()==="1,3"',
+          ],
           ['An empty list gives an empty object', 'Object.keys(groupBy([],x=>x)).length===0'],
           ['Leaves the input alone', '(()=>{const a=["b","a"];groupBy(a,x=>x);return a.join()==="b,a"})()'],
         ],
@@ -302,9 +316,15 @@ function publicProfile(user: User): Profile {
 
 const result = publicProfile({ id: 'u1', name: 'Noor', email: 'noor@example.com', role: 'admin' })`,
         tests: [
-          ['Keeps id and name', '(()=>{const p=publicProfile({id:"1",name:"A",email:"e",role:"r"});return p.id==="1"&&p.name==="A"})()'],
+          [
+            'Keeps id and name',
+            '(()=>{const p=publicProfile({id:"1",name:"A",email:"e",role:"r"});return p.id==="1"&&p.name==="A"})()',
+          ],
           ['The email is really gone', '!("email" in publicProfile({id:"1",name:"A",email:"e",role:"r"}))'],
-          ['Fields added later stay private', 'Object.keys(publicProfile({id:"1",name:"A",email:"e",role:"r",phone:"5"})).join()==="id,name"'],
+          [
+            'Fields added later stay private',
+            'Object.keys(publicProfile({id:"1",name:"A",email:"e",role:"r",phone:"5"})).join()==="id,name"',
+          ],
         ],
         hint: 'The starter compiles, because a User has everything a Profile needs. It still leaks. Build a new object.',
         takeaway: 'Derive related types from one source, and remember that types never remove data.',
@@ -341,7 +361,8 @@ showOrder(order)                 // safe from here on`,
         correct: 0,
         hint: 'Which option runs a check while the program is running?',
         takeaway: 'Types describe what you believe. At the edge of your app, check it.',
-        challenge: 'Your team casts API data with `as` in 60 places. How would you improve that without stopping other work?',
+        challenge:
+          'Your team casts API data with `as` in 60 places. How would you improve that without stopping other work?',
         model:
           'I would start with the two or three responses that caused incidents or handle money. I’d add one parse function per response and make our fetch helper return unknown, so new code has to check. A lint rule can warn on new casts. We’d convert the rest when we touch those files, and I’d track how many are left.',
         docs: docs + 'release-notes/typescript-3-0.html',
@@ -384,15 +405,25 @@ function parsePayment(data: unknown): Payment {
 
 const result = [{ status: 'paid', cents: 1200 }, { status: 'declined' }, null].map(parsePayment)`,
         tests: [
-          ['Accepts a paid response', '(()=>{const p=parsePayment({status:"paid",cents:1200});return p.ok&&p.cents===1200})()'],
+          [
+            'Accepts a paid response',
+            '(()=>{const p=parsePayment({status:"paid",cents:1200});return p.ok&&p.cents===1200})()',
+          ],
           ['Accepts a free order', 'parsePayment({status:"paid",cents:0}).ok===true'],
           ['Explains a declined card', 'parsePayment({status:"declined"}).reason==="Declined"'],
-          ['Survives null and plain text', '[null,undefined,"paid",5].every(v=>parsePayment(v).reason==="Unexpected response")'],
-          ['Rejects cents that are text, negative or not whole', '["12",-1,1.5,NaN].every(cents=>parsePayment({status:"paid",cents}).ok===false)'],
+          [
+            'Survives null and plain text',
+            '[null,undefined,"paid",5].every(v=>parsePayment(v).reason==="Unexpected response")',
+          ],
+          [
+            'Rejects cents that are text, negative or not whole',
+            '["12",-1,1.5,NaN].every(cents=>parsePayment({status:"paid",cents}).ok===false)',
+          ],
           ['Rejects a status it doesn’t know', 'parsePayment({status:"pending",cents:5}).ok===false'],
         ],
         hint: '`typeof null` is "object", so check for null as well. `Number.isInteger` rejects text, NaN and fractions.',
-        takeaway: 'Parse at the edge, return success or a reason, and let the types make callers handle both.',
+        takeaway:
+          'Parse at the edge, return success or a reason, and let the types make callers handle both.',
         docs: docs + '2/narrowing.html',
       }),
     ],

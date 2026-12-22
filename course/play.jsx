@@ -15,7 +15,10 @@ export function Play() {
             <CometArt />
           </span>
           <h2>Comet Coder</h2>
-          <p>Fly through 24 levels of code. Blast the right answer, build a line in order, then debug the boss.</p>
+          <p>
+            Fly through 24 levels of code. Blast the right answer, build a line in order, then debug the
+            boss.
+          </p>
           <span className="row between gameFoot">
             <small>{won ? `${won} of ${levels.length} levels cleared` : 'About 3 minutes a level'}</small>
             <span className="btn primary">
@@ -28,10 +31,17 @@ export function Play() {
             <RunwayArt />
           </span>
           <h2>Runway</h2>
-          <p>Start a company at a kitchen table. Hire, plan, ship and handle the problems that real teams run into.</p>
+          <p>
+            Start a company at a kitchen table. Hire, plan, ship and handle the problems that real teams run
+            into.
+          </p>
           <span className="row between gameFoot">
             <small>
-              {company.game ? 'Your company is waiting' : company.best ? 'Best: ' + company.best + ' points' : 'A year takes about 20 minutes'}
+              {company.game
+                ? 'Your company is waiting'
+                : company.best
+                  ? 'Best: ' + company.best + ' points'
+                  : 'A year takes about 20 minutes'}
             </small>
             <span className="btn primary">
               {company.game ? 'Continue' : 'Play'} <ArrowRight />
@@ -65,11 +75,25 @@ const CometArt = () => (
   <svg className="scene" viewBox="0 0 400 168" preserveAspectRatio="xMidYMid slice">
     <rect width="400" height="168" fill="#191a2c" />
     {[...Array(34)].map((_, i) => (
-      <circle key={i} cx={(i * 97) % 400} cy={(i * 53) % 168} r={0.7 + (i % 3) * 0.6} fill="#cfd2f5" opacity={0.3 + (i % 4) * 0.17} />
+      <circle
+        key={i}
+        cx={(i * 97) % 400}
+        cy={(i * 53) % 168}
+        r={0.7 + (i % 3) * 0.6}
+        fill="#cfd2f5"
+        opacity={0.3 + (i % 4) * 0.17}
+      />
     ))}
     <circle cx="352" cy="26" r="42" fill="#7fd2ff" opacity=".9" />
     <path d="M296 44Q350 58 408 16" stroke="#ffca79" strokeWidth="5" fill="none" />
-    <g className="float" fontFamily="Jet, monospace" fontWeight="600" fontSize="15" textAnchor="middle" fill="#f1f1fa">
+    <g
+      className="float"
+      fontFamily="Jet, monospace"
+      fontWeight="600"
+      fontSize="15"
+      textAnchor="middle"
+      fill="#f1f1fa"
+    >
       {[
         [82, 52, 'map()', '#ffa3c7'],
         [196, 38, 'filter()', '#70dcc1'],
@@ -77,7 +101,16 @@ const CometArt = () => (
       ].map(([x, y, text, c]) => (
         <g key={text}>
           <path d={`M${x - 32} ${y}L${x} ${y - 54}L${x + 32} ${y}z`} fill={c} opacity=".28" />
-          <rect x={x - 44} y={y - 17} width="88" height="34" rx="12" fill="#232438" stroke={c} strokeWidth="2" />
+          <rect
+            x={x - 44}
+            y={y - 17}
+            width="88"
+            height="34"
+            rx="12"
+            fill="#232438"
+            stroke={c}
+            strokeWidth="2"
+          />
           <text x={x} y={y + 5}>
             {text}
           </text>
@@ -107,7 +140,14 @@ const RunwayArt = () => (
           <circle cx="22" cy="14" r="8" fill={['#c98f62', '#f2c9a5', '#5f3d2a'][i]} />
         </g>
       ))}
-      <path d="M120 150l34-9 30 5 34-16 30 4 34-14" stroke="#70dcc1" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M120 150l34-9 30 5 34-16 30 4 34-14"
+        stroke="#70dcc1"
+        strokeWidth="4"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </g>
   </svg>
 )

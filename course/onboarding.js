@@ -226,7 +226,8 @@ Risk         You guess instead of asking for missing context`,
         correct: 1,
         hint: 'What helps the group decide well and then move?',
         takeaway: 'Turn each value into a behavior you can see, and prepare one honest example for each.',
-        challenge: 'Choose a company you’d like to work for. Pick one published value and tell a true story that shows it.',
+        challenge:
+          'Choose a company you’d like to work for. Pick one published value and tell a true story that shows it.',
         model:
           'For Amazon’s Customer Obsession: our help page had good scores, but three customers in one week misread the same step. I called two of them and watched them use it. The step made sense to us, and to nobody else. I rewrote it that day, and questions about it fell from about ten a week to two.',
         docs: 'https://jobs.netflix.com/culture',
@@ -264,7 +265,8 @@ FYI      Offline Thursday afternoon`,
         correct: 0,
         hint: 'What would you want to read if a colleague had done it?',
         takeaway: 'Write it down where people work, and report results, not hours.',
-        challenge: 'Start a “work log” today. Which three things from the last month belong in it, with a number each?',
+        challenge:
+          'Start a “work log” today. Which three things from the last month belong in it, with a number each?',
         model:
           'First, I shortened the weekly report from three hours to 40 minutes with a saved query. Second, I trained two new colleagues, and both were answering tickets alone after eight days. Third, I found a billing mistake that affected 31 customers, and all of them got their money back within a week.',
         docs: 'https://handbook.gitlab.com/handbook/company/culture/all-remote/',
