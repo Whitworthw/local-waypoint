@@ -8,7 +8,7 @@ const name = 'Local Waypoint'
 const root = path.join(__dirname, '..')
 const read = (file) => fs.readFileSync(path.join(root, file))
 
-function bundle(entry, define = {}) {
+function bundle(entry, define = {}, options = {}) {
   return buildSync({
     absWorkingDir: root,
     entryPoints: [entry],
@@ -18,6 +18,7 @@ function bundle(entry, define = {}) {
     jsx: 'automatic',
     target: 'es2022',
     define: { 'process.env.NODE_ENV': '"production"', ...define },
+    ...options,
   }).outputFiles[0].text
 }
 
@@ -44,11 +45,14 @@ function build({ ai = false } = {}) {
   return {
     'index.html': page(read('course/home.html').toString()),
     'practice.html': page(practice.page()),
-    'course.css': read('course/course.css'),
+    'course.css': Buffer.concat([read('course/course.css'), read('course/play.css')]),
     'app.js': bundle('course/app.jsx', {
       APP_NAME: JSON.stringify(name),
       APP_VERSION: JSON.stringify(version),
       RUNTIME: JSON.stringify(bundle('course/runtime.jsx')),
+      SQL_ENGINE: JSON.stringify(
+        bundle('course/sql.js', {}, { format: 'iife', globalName: 'WaypointSQL' }),
+      ),
       DRILLS: JSON.stringify(practice.drills()),
     }),
     'sans.woff2': read('node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2'),

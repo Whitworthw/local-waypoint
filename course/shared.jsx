@@ -34,6 +34,20 @@ import {
   Sparkles,
   MessageSquare,
   Route,
+  Server,
+  ShieldCheck,
+  Table2,
+  Bug,
+  Bot,
+  DoorOpen,
+  HeartHandshake,
+  Factory,
+  CalendarRange,
+  Binary,
+  Type,
+  Brain,
+  Gamepad2,
+  Building2,
 } from 'lucide-react'
 import { passes, records, change } from './progress'
 export const num = (i) => String(i + 1).padStart(2, '0')
@@ -70,6 +84,18 @@ export const icons = {
   people: Users,
   behavioral: MessageSquare,
   loop: Route,
+  typescript: Type,
+  patterns: Binary,
+  platform: Server,
+  operate: ShieldCheck,
+  analysis: Table2,
+  backend: Database,
+  testing: Bug,
+  assistants: Bot,
+  onboarding: DoorOpen,
+  peopleops: HeartHandshake,
+  bizops: Factory,
+  program: CalendarRange,
 }
 export function Tile({ id }) {
   const I = icons[id] || Boxes
@@ -173,6 +199,9 @@ const badgeIcons = {
   design: Network,
   product: ChartNoAxesCombined,
   behavioral: MessageSquare,
+  quick: Brain,
+  arcade: Gamepad2,
+  company: Building2,
 }
 const colors = [
   ['#ffd977', '#ea9251'],

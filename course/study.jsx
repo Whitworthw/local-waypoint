@@ -21,8 +21,21 @@ import {
   Zap,
   Award,
   FileCode,
+  CodeXml,
 } from 'lucide-react'
-import { labURL, byUnit, lessons, lessonById, change, records, passes, stats, problem } from './progress'
+import {
+  labURL,
+  byUnit,
+  lessons,
+  lessonById,
+  change,
+  records,
+  passes,
+  stats,
+  problem,
+  extras,
+  keep,
+} from './progress'
 import { Text, Modal, Pin, Tile, href } from './shared'
 import { run } from './runner'
 import { SprintBoard } from './board'
@@ -30,6 +43,8 @@ import { MockRound } from './round'
 import { gradeBoard, describeBoard, gradeRound, describeRound } from './workshop.js'
 import { Editor, Code, project } from './editor'
 import { shortcut } from './search.js'
+import { Recall } from './quick'
+import { celebrate, tone } from './flair'
 const modes = {
   js: 'JavaScript',
   react: 'React · JSX',
@@ -253,7 +268,13 @@ const drills = {
 }
 function Explain({ l }) {
   const [example, set] = useState(false)
-  const frame = useRef()
+  const frame = useRef(),
+    list = useRef()
+  // Someone coming back to a finished lesson sees everything at once.
+  const guided = extras.comfort.steps && !passes(l)
+  const [shown, show] = useState(guided ? 1 : l.steps.length)
+  const all = shown >= l.steps.length
+  const visible = guided ? l.steps.slice(0, shown) : l.steps
   useEffect(() => {
     if (!example || !frame.current) return
     return run(frame.current, l, l.solution, false, () => {})
@@ -263,13 +284,26 @@ function Explain({ l }) {
       <p className="why">
         <Text>{l.why}</Text>
       </p>
-      <ol>
-        {l.steps.map((p, i) => (
-          <li key={i}>
+      <ol ref={list} aria-live="polite">
+        {visible.map((p, i) => (
+          <li key={i} className={guided && i === shown - 1 && i ? 'arrive' : ''}>
             <Text>{p}</Text>
           </li>
         ))}
       </ol>
+      {guided && !all && (
+        <div className="row stepMore">
+          <button className="btn small" onClick={() => show(shown + 1)}>
+            Next step
+            <span className="muted">
+              {shown} of {l.steps.length}
+            </span>
+          </button>
+          <button className="subtle" onClick={() => show(l.steps.length)}>
+            Show all
+          </button>
+        </div>
+      )}
       <div className="example">
         <div className="row between">
           <strong>Example</strong>
@@ -282,7 +316,7 @@ function Explain({ l }) {
         {example ? (
           <iframe ref={frame} title="Finished example" sandbox="allow-scripts allow-forms" />
         ) : (
-          <Code content={l.example} mode={l.mode} />
+          <Code content={l.example} mode={l.sql ? 'sql' : l.ts ? 'ts' : l.mode} />
         )}
       </div>
       <div className="row wrapButtons docs">
@@ -292,6 +326,21 @@ function Explain({ l }) {
             Practice 10 more
           </a>
         )}
+        {['js', 'react', 'html'].includes(l.mode) && !l.sql && (
+          <a className="row subtle inline" href={'#playground/new/' + l.id}>
+            <CodeXml size={14} />
+            Open in playground
+          </a>
+        )}
+        <button
+          className="row subtle inline"
+          onClick={() => {
+            keep('comfort', { steps: !extras.comfort.steps })
+            show(extras.comfort.steps ? 1 : l.steps.length)
+          }}
+        >
+          {extras.comfort.steps ? 'Always show all steps' : 'Show one step at a time'}
+        </button>
         {l.docs && (
           <a className="row subtle inline" target="_blank" rel="noreferrer" href={l.docs}>
             Read the docs <ExternalLink size={14} />
@@ -341,6 +390,46 @@ function HistoryLog({ r, l }) {
           .reverse()
       }
     </Fold>
+  )
+}
+function Tables({ tables }) {
+  return (
+    <div className="tables">
+      {Object.entries(tables).map(([name, rows]) => (
+        <details key={name} open={Object.keys(tables).length < 3}>
+          <summary>
+            <code>{name}</code> · {rows.length} rows
+          </summary>
+          <div className="tableScroll" tabIndex={0} role="group" aria-label={'Table ' + name}>
+            <Grid rows={rows} />
+          </div>
+        </details>
+      ))}
+    </div>
+  )
+}
+export function Grid({ rows }) {
+  if (!rows.length) return <p className="muted">No rows</p>
+  const cols = Object.keys(rows[0])
+  return (
+    <table>
+      <thead>
+        <tr>
+          {cols.map((c) => (
+            <th key={c}>{c}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.slice(0, 40).map((r, i) => (
+          <tr key={i}>
+            {cols.map((c) => (
+              <td key={c}>{r[c] === null ? <em>null</em> : String(r[c])}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 function Exercise({ l, theme, open, s }) {
@@ -438,7 +527,9 @@ function Exercise({ l, theme, open, s }) {
       const passed = current.passed
       change(l.id, ok && !passed ? { passed: Date.now() } : {}, event)
       setBusy(false)
+      tone(ok ? 'win' : 'bad')
       if (ok && !passed) {
+        requestAnimationFrame(() => celebrate(saved.current))
         const after = stats()
         setBonus({
           draft,
@@ -473,6 +564,7 @@ function Exercise({ l, theme, open, s }) {
       <p className="task">
         <Text>{l.task}</Text>
       </p>
+      {l.sql && <Tables tables={l.sql} />}
       {board ? (
         <SprintBoard lesson={l} moves={moves} update={(moves) => handleEdit({ moves })} />
       ) : spoken ? (
@@ -499,7 +591,7 @@ function Exercise({ l, theme, open, s }) {
             <div className="row workHead between">
               <span className="row">
                 <FileCode size={16} />
-                {modes[l.mode]}
+                {l.sql ? 'SQL' : l.ts ? 'TypeScript' : modes[l.mode]}
               </span>
               <span className="editorKeys" id="editorKeys">
                 Esc, then Tab to leave the editor
@@ -518,7 +610,7 @@ function Exercise({ l, theme, open, s }) {
             </div>
             <Editor
               value={draft}
-              mode={l.mode}
+              mode={l.sql ? 'sql' : l.ts ? 'ts' : l.mode}
               theme={theme}
               onChange={(draft) => handleEdit({ draft })}
               submit={submit}
@@ -559,11 +651,20 @@ function Exercise({ l, theme, open, s }) {
                 ref={checks}
               />
             )}
-            {(out?.error || out?.output || !visual) && (
+            {l.sql && Array.isArray(out?.rows) && (
+              <div className="tableScroll result" tabIndex={0} role="group" aria-label="Query result">
+                <Grid rows={out.rows} />
+              </div>
+            )}
+            {(out?.error || out?.output || !visual) && !(l.sql && out?.rows) && (
               <pre className={'output ' + (out?.error ? 'error' : '')}>
                 {out?.error ||
                   out?.output ||
-                  (out ? 'Set result or use console.log() to see a value.' : 'Running…')}
+                  (out
+                    ? l.sql
+                      ? 'Write a query to see rows.'
+                      : 'Set result or use console.log() to see a value.'
+                    : 'Running…')}
               </pre>
             )}
           </div>
@@ -641,6 +742,7 @@ function Exercise({ l, theme, open, s }) {
           </div>
         )}
       </div>
+      {ok && <Recall key={l.id} lesson={l} />}
       {ok && l.challenge && (
         <div className="flow challenge">
           <h3>{l.unit === 'team' ? 'Write the handoff' : 'Try it out loud'}</h3>
@@ -687,7 +789,7 @@ function Exercise({ l, theme, open, s }) {
           </button>
         )}
       </div>
-      {answer && <Code content={l.solution} mode={l.mode} />}
+      {answer && <Code content={l.solution} mode={l.sql ? 'sql' : l.ts ? 'ts' : l.mode} />}
       {notes && (
         <textarea
           rows="4"

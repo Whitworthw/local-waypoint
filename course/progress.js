@@ -1,4 +1,5 @@
 import { units, lessons, lessonById, byUnit, paths, renamed } from './catalog.js'
+import { extraNames, clean, mergeExtra } from './extras.js'
 export { units, lessons, lessonById, byUnit, paths }
 export const duration = (ls) => ls.reduce((total, l) => total + l.minutes, 0)
 export const durationText = (mins) =>
@@ -159,6 +160,35 @@ export function change(id, patch, event) {
   if (patch.passed) award()
   notify()
 }
+// Micro tests, the daily plan, games and pens. The colon keeps these names apart from
+// lesson ids, so version 3.1.0 and earlier leave them alone.
+const extraKey = (name) => key + 'app:' + name
+export const extras = Object.fromEntries(
+  extraNames.map((name) => [name, clean(name, read(extraKey(name)))]),
+)
+export function keep(name, patch) {
+  const base = fresh ? extras[name] : mergeExtra(name, extras[name], read(extraKey(name)))
+  extras[name] = clean(name, { ...base, ...patch, at: Date.now() })
+  save(extraKey(name), extras[name])
+  notify()
+}
+// Replace instead of merging, for state that must be able to go down, such as a finished game.
+export function put(name, value) {
+  extras[name] = clean(name, { ...value, at: Date.now() })
+  save(extraKey(name), extras[name])
+  notify()
+}
+// Any kind of practice counts as a day of learning.
+export function markDay() {
+  collect({ days: [day(0)], wins: [] })
+  persist()
+}
+window.addEventListener('storage', (e) => {
+  const name = extraNames.find((n) => e.key === extraKey(n))
+  if (fresh || !name) return
+  extras[name] = clean(name, read(extraKey(name)))
+  notify()
+})
 window.addEventListener('storage', (e) => {
   if (fresh) return
   if (e.key === pathKey) activePath = paths.find((p) => p.id === read(pathKey, '')) || paths[0]
@@ -356,6 +386,13 @@ export function restore(data, replacePractice = () => true) {
       if (typeof name === 'string' && /^(module|badge):[a-z-]+$/.test(name)) earned.add(name)
     save(earnedKey, [...earned])
   }
+  // Older versions ignore this section and newer ones may add to it.
+  if (data.extras && typeof data.extras === 'object')
+    for (const name of extraNames)
+      if (data.extras[name]) {
+        extras[name] = mergeExtra(name, extras[name], data.extras[name])
+        save(extraKey(name), extras[name])
+      }
   let labWork = 'none'
   if (!fresh && data.practice && typeof data.practice === 'object' && hasPractice(data.practice)) {
     labWork = !hasPractice() || replacePractice() ? 'loaded' : 'kept'
@@ -391,6 +428,7 @@ export function backup() {
     credit: ledger(),
     earned: [...earned],
     practice: practice(),
+    extras,
   })
 }
 export function report() {
@@ -456,6 +494,13 @@ function labStats(days) {
   } catch {}
   return wins
 }
+// Micro tests, the arcade and the company game add a little XP. Lessons stay worth the most.
+function bonusPoints() {
+  const quick = Object.values(extras.quick.cards).filter((c) => c.right).length * 2
+  const arcade = Object.values(extras.arcade.levels).filter(Boolean).length * 10
+  const company = extras.company.finished * 25
+  return { quick, arcade, company, total: quick + arcade + company }
+}
 export function stats() {
   const seen = recent(lessons)
   const done = lessons.filter(passes)
@@ -480,10 +525,21 @@ export function stats() {
   }
   for (const d of credit.days) days.add(d)
   const wins = credit.wins
+  // One missed day a week does not end a streak. Coming back matters more than a perfect row.
   let streak = 0,
-    offset = days.has(day(0)) ? 0 : -1
-  while (days.has(day(offset - streak))) streak++
-  const xp = count * 25 + milestones.length * 75 + wins.size * 5
+    rest = 1,
+    back = days.has(day(0)) ? 0 : 1
+  for (; ; back++) {
+    if (days.has(day(-back))) {
+      streak++
+      if (streak % 7 === 0) rest = 1
+    } else if (rest && streak && days.has(day(-back - 1))) rest--
+    else break
+  }
+  const bonus = bonusPoints()
+  const xp = count * 25 + milestones.length * 75 + wins.size * 5 + bonus.total
+  const known = Object.values(extras.quick.cards).filter((c) => c.right).length
+  const cleared = Object.values(extras.arcade.levels).filter(Boolean).length
   const badges = [
     ['First steps', 'Pass your first lesson.', count >= 1, 'star'],
     ['On a roll', 'Practice on three different days.', days.size >= 3, 'fire'],
@@ -509,6 +565,9 @@ export function stats() {
     ['System thinker', 'Finish the front-end system design rounds.', complete('design'), 'design'],
     ['Product mind', 'Finish product sense and metrics.', complete('product'), 'product'],
     ['Storyteller', 'Finish the behavioral interview module.', complete('behavioral'), 'behavioral'],
+    ['Quick thinker', 'Answer 50 micro test questions.', known >= 50, 'quick'],
+    ['Pilot', 'Clear 6 arcade levels.', cleared >= 6, 'arcade'],
+    ['Founder', 'Finish a year in the company game.', extras.company.finished >= 1, 'company'],
     ['Summit', 'Finish the whole path.', count === lessons.length, 'peak'],
   ].map(([label, task, won, icon]) => ({ label, task, won: won || earned.has('badge:' + icon), icon }))
   const route = activePath.lessons
@@ -535,6 +594,7 @@ export function stats() {
     badges,
     checks,
     wins,
+    bonus,
   }
 }
 award()

@@ -33,6 +33,9 @@ import {
   Download,
   Zap,
   CircleCheck,
+  Rocket,
+  Compass,
+  Shapes,
 } from 'lucide-react'
 import {
   fresh,
@@ -62,14 +65,40 @@ import { search, shortcut } from './search.js'
 import { Lesson, Tutor } from './study'
 import { TutorSetup } from './tutor-setup'
 import { Backup, Updates, UpdateNotice } from './updates'
+import { Today, SprintBar } from './today'
+import { Quick } from './quick'
+import { Play as PlayHub } from './play'
+import { Arcade } from './arcade'
+import { Company } from './company'
+import { Playground } from './playground'
+import { Careers } from './careers'
+import { How, Comfort } from './how'
+import { Count, showCalm } from './flair'
 
 if (oneDarkHighlightStyle.module) StyleModule.mount(document, oneDarkHighlightStyle.module)
 const tabs = [
-  ['path', Map, 'Learning path'],
+  ['path', Map, 'Learn'],
   ['lab', CodeXml, 'Practice'],
+  ['play', Rocket, 'Play'],
+  ['careers', Compass, 'Careers'],
   ['progress', ChartNoAxesColumn, 'Progress'],
-  ['saved', Bookmark, 'Saved'],
 ]
+// Pages inside a tab, with the tab they light up. Keep new names clear of the practice
+// lab's own hashes in scripts/portable.cjs.
+const pages = {
+  path: ['path', 'Learning path'],
+  learn: ['path', 'Lesson'],
+  how: ['path', 'How learning works here'],
+  lab: ['lab', 'Practice'],
+  quick: ['lab', 'Micro tests'],
+  playground: ['lab', 'Playground'],
+  play: ['play', 'Play'],
+  arcade: ['play', 'Comet Coder'],
+  company: ['play', 'Runway'],
+  careers: ['careers', 'Careers'],
+  progress: ['progress', 'Progress'],
+  saved: ['progress', 'Saved'],
+}
 function Header({ active, open }) {
   return (
     <header className="top">
@@ -85,7 +114,7 @@ function Header({ active, open }) {
           {tabs.map(([id, I, label]) => (
             <a key={id} href={'#' + id} aria-current={active === id ? 'page' : undefined} className="row">
               <I size={18} />
-              {label}
+              <span>{label}</span>
             </a>
           ))}
         </nav>
@@ -98,6 +127,9 @@ function Header({ active, open }) {
           >
             <Search />
           </button>
+          <a className="icon savedLink" href="#saved" aria-label="Saved lessons" title="Saved lessons">
+            <Bookmark />
+          </a>
           <button className="btn tutor" onClick={() => open('tutor')}>
             <Sparkles size={17} />
             Ask tutor
@@ -198,7 +230,10 @@ function Summary({ s, scoped = false }) {
         <Ring value={info.count} total={total} />
         <div className="grow">
           <div>
-            <b>{info.count}</b> / {total} lessons
+            <b>
+              <Count value={info.count} />
+            </b>{' '}
+            / {total} lessons
           </div>
           <div>
             <b>{info.milestones.length}</b> / {scoped ? s.path.modules.length : units.length} milestones
@@ -314,6 +349,10 @@ function PathPicker({ s, close }) {
                   marketing: 'growth',
                   delivery: 'field',
                   management: 'leadership',
+                  backend: 'backend',
+                  hr: 'peopleops',
+                  operations: 'bizops',
+                  program: 'program',
                 }[p.id]
               }
             />
@@ -372,6 +411,7 @@ function Path({ s, open }) {
           {s.last && !all && <span className="resumeText">{s.next.title}</span>}
         </div>
       </section>
+      <Today s={s} />
       <div className="grid">
         <div>
           <div className="row between outlineTitle">
@@ -406,11 +446,11 @@ function Path({ s, open }) {
           <Summary s={s} scoped />
           <Week s={s} />
           <Badges s={s} />
-          <a href={labURL('cram')} className="panel shortcut row">
+          <a href="#quick" className="panel shortcut row">
             <Timer />
             <span className="grow">
               <strong>Short on time?</strong>
-              <small>Try a 10-minute cram session</small>
+              <small>Take a micro test or cram a module</small>
             </span>
             <ChevronRight />
           </a>
@@ -445,7 +485,13 @@ function Move() {
 function Progress({ s }) {
   return (
     <main className="wrap page">
-      <h1 tabIndex={-1}>Your progress</h1>
+      <div className="row between pageTitle">
+        <h1 tabIndex={-1}>Your progress</h1>
+        <a className="btn small" href="#saved">
+          <Bookmark />
+          Saved lessons
+        </a>
+      </div>
       {s.path.id !== 'all' && (
         <p className="progressScope">
           All paths share this progress and XP.{' '}
@@ -498,9 +544,12 @@ function Progress({ s }) {
             <div>Lessons · {s.count} × 25 XP</div>
             <div>Modules · {s.milestones.length} × 75 XP</div>
             <div>Practice · {s.wins.size} × 5 XP</div>
+            {s.bonus.quick > 0 && <div>Micro tests · {s.bonus.quick / 2} × 2 XP</div>}
+            {s.bonus.arcade > 0 && <div>Arcade levels · {s.bonus.arcade / 10} × 10 XP</div>}
+            {s.bonus.company > 0 && <div>Company years · {s.bonus.company / 25} × 25 XP</div>}
             <small>
               Earn points once for each pass and level up every 250 XP. Check an answer or run practice
-              tests each day to keep your streak.
+              tests each day to keep your streak. One missed day a week doesn’t break it.
             </small>
           </section>
           <Move />
@@ -530,6 +579,24 @@ function Lab({ s }) {
   return (
     <main className="wrap page">
       <h1 tabIndex={-1}>Practice</h1>
+      <div className="duo">
+        <a className="panel padded feature" href="#quick">
+          <Zap className="accent" />
+          <h2>Micro tests &amp; crams</h2>
+          <p>Sixty seconds to five minutes. Misses come back until they stick.</p>
+          <span className="btn primary">
+            Quick round <ArrowRight />
+          </span>
+        </a>
+        <a className="panel padded feature" href="#playground">
+          <Shapes className="accent" />
+          <h2>Playground</h2>
+          <p>Try any idea in HTML, CSS, JavaScript, React or TypeScript and see it run as you type.</p>
+          <span className="btn">
+            Open <ArrowRight />
+          </span>
+        </a>
+      </div>
       {review.length > 0 && (
         <section className="panel padded review">
           <h2>Worth revisiting</h2>
@@ -647,11 +714,17 @@ function App() {
       if (!fresh) localStorage.setItem('js-practice-theme', t)
     } catch {}
   }
-  const [part, id] = route.slice(1).split('/'),
+  const [part, id, ...others] = route.slice(1).split('/'),
+    rest = [id, ...others],
     l = part === 'learn' && lessons.find((v) => v.id === id)
-  const active = tabs.some((t) => t[0] === part) ? part : 'path',
+  const page = part === 'learn' && !l ? 'path' : pages[part] ? part : 'path',
+    active = pages[page][0],
     s = stats()
   const close = () => open(null)
+  useEffect(showCalm)
+  useEffect(() => {
+    document.documentElement.dataset.page = page
+  }, [page])
   useEffect(() => {
     const update = () => {
       if (!document.hidden) notify()
@@ -679,7 +752,7 @@ function App() {
     }
   }, [])
   useEffect(() => {
-    document.title = (l ? l.title : tabs.find((t) => t[0] === active)[2]) + ' · ' + APP_NAME
+    document.title = (l ? l.title : pages[page][1]) + ' · ' + APP_NAME
     const awards = route === '#progress/awards' && document.getElementById('badges')
     if (awards) awards.scrollIntoView()
     else window.scrollTo(0, 0)
@@ -699,15 +772,30 @@ function App() {
           {problem}
         </div>
       )}
+      <SprintBar />
       {!l && <UpdateNotice open={open} />}
       {l ? (
         <Lesson key={l.id} {...{ l, s, focus, setFocus, open, theme }} />
-      ) : active === 'progress' ? (
+      ) : page === 'progress' ? (
         <Progress s={s} />
-      ) : active === 'lab' ? (
+      ) : page === 'lab' ? (
         <Lab s={s} />
-      ) : active === 'saved' ? (
+      ) : page === 'saved' ? (
         <Saved />
+      ) : page === 'quick' ? (
+        <Quick key={route} rest={rest} s={s} />
+      ) : page === 'play' ? (
+        <PlayHub s={s} />
+      ) : page === 'arcade' ? (
+        <Arcade key={id || 'map'} level={id} />
+      ) : page === 'company' ? (
+        <Company />
+      ) : page === 'playground' ? (
+        <Playground key={id || 'last'} id={id} from={others[0]} theme={theme} />
+      ) : page === 'careers' ? (
+        <Careers key={route} rest={rest} />
+      ) : page === 'how' ? (
+        <How />
       ) : (
         <Path key={s.path.id} s={s} open={open} />
       )}
@@ -727,6 +815,7 @@ function App() {
           <button className="btn" onClick={toggle}>
             {theme === 'dark' ? <Sun /> : <Moon />}Use {theme === 'dark' ? 'light' : 'dark'} mode
           </button>
+          <Comfort />
           <TutorSetup />
           <Move />
         </Modal>

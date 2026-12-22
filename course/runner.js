@@ -4,10 +4,13 @@ import { simple } from 'acorn-walk'
 
 // Use a fresh originless frame for visual exercises and a terminable worker for JS.
 // Catch runaway synchronous loops before they can freeze a preview tab.
-function guarded(source, module = false) {
+export function guarded(
+  source,
+  module = false,
+  test = 'if(++window.__iterations>200000)throw Error("Loop stopped. Check your exit condition.")',
+) {
   const edits = []
   const check = ({ body }) => {
-    const test = 'if(++window.__iterations>200000)throw Error("Loop stopped. Check your exit condition.")'
     edits.push([body.start, '{' + test + ';'], [body.end, '}'])
   }
   simple(
@@ -49,14 +52,24 @@ function checks(tests) {
 }
 const format = `const __format=v=>{try{return typeof v==="string"?JSON.stringify(v):JSON.stringify(v,null,2)??String(v)}catch{return String(v)}};
 const __logs=[];console.log=(...args)=>{if(__logs.length<20)__logs.push(args.map(__format).join(" ").slice(0,2500))};`
-function workerRun(code, tests, finish) {
+function workerRun(l, code, tests, finish) {
+  if (l.ts) code = transform(code, { transforms: ['typescript'], production: true }).code
+  // SQL lessons run a small engine in the same worker. Tests read `result` and `query`.
+  if (l.sql)
+    code =
+      SQL_ENGINE +
+      '\nconst query=' +
+      JSON.stringify(code) +
+      ';const result=WaypointSQL.run(query,' +
+      JSON.stringify(l.sql) +
+      ');'
   const body = `"use strict";
  ${format}
  ;(async()=>{
  ${code}
  const __output=typeof result==='undefined'?'':__format(await result);
  ${checks(tests)}
- self.postMessage({output:[...__logs,__output].filter(Boolean).join("\\n").slice(0,4000),checks:__results})
+ self.postMessage({output:[...__logs,__output].filter(Boolean).join("\\n").slice(0,4000),checks:__results${l.sql ? ',rows:result' : ''}})
  })().catch(e=>self.postMessage({error:e.message||String(e)}))`
   const url = URL.createObjectURL(new Blob([body], { type: 'text/javascript' }))
   let worker
@@ -99,7 +112,7 @@ function frameRun(frame, mode, code, tests, finish) {
   const app = react
     ? `
  const {useState,useEffect,useRef,useMemo,useId,useCallback,useReducer}=React
- ${guarded(transform(code, { transforms: ['jsx'], production: true }).code)}
+ ${guarded(transform(code, { transforms: ['jsx', 'typescript'], production: true }).code)}
  const __root=createRoot(document.getElementById('root'),{onUncaughtError:__error})
  flushSync(()=>__root.render(React.createElement(App)))
  await wait(40)
@@ -154,7 +167,7 @@ export function run(frame, l, source, check, callback) {
   )
   try {
     clean =
-      l.mode === 'js' ? workerRun(source, tests, finish) : frameRun(frame, l.mode, source, tests, finish)
+      l.mode === 'js' ? workerRun(l, source, tests, finish) : frameRun(frame, l.mode, source, tests, finish)
   } catch (e) {
     finish({ error: e.message })
   }

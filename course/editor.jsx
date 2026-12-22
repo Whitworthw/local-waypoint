@@ -2,8 +2,8 @@ import { useRef, useEffect, useMemo } from 'react'
 import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from '@codemirror/view'
 import { EditorState } from '@codemirror/state'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
-import { javascript, javascriptLanguage, jsxLanguage } from '@codemirror/lang-javascript'
-import { cssLanguage } from '@codemirror/lang-css'
+import { javascript, javascriptLanguage, jsxLanguage, tsxLanguage } from '@codemirror/lang-javascript'
+import { css, cssLanguage } from '@codemirror/lang-css'
 import { html, htmlLanguage } from '@codemirror/lang-html'
 import { oneDark, oneDarkHighlightStyle } from '@codemirror/theme-one-dark'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
@@ -12,6 +12,7 @@ import {
   syntaxHighlighting,
   defaultHighlightStyle,
   HighlightStyle,
+  StreamLanguage,
 } from '@codemirror/language'
 import { highlightTree } from '@lezer/highlight'
 import { zipSync, strToU8 } from 'fflate'
@@ -23,7 +24,30 @@ const lightHighlightStyle = HighlightStyle.define(
     darker[spec.color] ? { ...spec, color: darker[spec.color] } : spec,
   ),
 )
-export function Editor({ value, mode, onChange, submit, theme }) {
+const sqlWords =
+  /^(select|from|where|group|by|order|having|limit|join|left|inner|on|as|and|or|not|in|is|null|like|between|case|when|then|else|end|with|distinct|asc|desc|over|partition|union|all)$/i
+const sqlLanguage = StreamLanguage.define({
+  token(stream) {
+    if (stream.eatSpace()) return null
+    if (stream.match(/^--.*/)) return 'comment'
+    if (stream.match(/^'(?:[^']|'')*'?/)) return 'string'
+    if (stream.match(/^\d+(?:\.\d+)?/)) return 'number'
+    if (stream.match(/^[a-z_]\w*/i)) {
+      if (sqlWords.test(stream.current())) return 'keyword'
+      return stream.peek() === '(' ? 'variableName.function' : 'variableName'
+    }
+    stream.next()
+    return 'operator'
+  },
+})
+const languages = {
+  html: () => html(),
+  css: () => css(),
+  sql: () => sqlLanguage,
+  react: () => javascript({ jsx: true }),
+  ts: () => javascript({ typescript: true, jsx: true }),
+}
+export function Editor({ value, mode, onChange, submit, theme, label = 'Your code' }) {
   const ref = useRef(),
     view = useRef(),
     cb = useRef()
@@ -42,9 +66,9 @@ export function Editor({ value, mode, onChange, submit, theme }) {
         highlightActiveLine(),
         EditorView.lineWrapping,
         EditorState.tabSize.of(2),
-        mode === 'html' ? html() : javascript({ jsx: mode === 'react' }),
+        (languages[mode] || javascript)(),
         EditorView.contentAttributes.of({
-          'aria-label': 'Your code',
+          'aria-label': label,
           'aria-describedby': 'editorKeys',
           spellcheck: 'false',
           autocapitalize: 'off',
@@ -91,7 +115,11 @@ export function Code({ content, mode }) {
             : javascriptLanguage
         : mode === 'react'
           ? jsxLanguage
-          : javascriptLanguage
+          : mode === 'ts'
+            ? tsxLanguage
+            : mode === 'sql'
+              ? sqlLanguage
+              : javascriptLanguage
     const parts = []
     let pos = 0
     highlightTree(language.parser.parse(content), oneDarkHighlightStyle, (a, b, cl) => {
