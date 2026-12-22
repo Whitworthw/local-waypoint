@@ -1,1 +1,528 @@
 /* Your interview plan */
+.planForm {
+  display: grid;
+  gap: 8px;
+}
+.planForm > label:not(:first-child),
+.planForm > .planLabel {
+  margin-top: 14px;
+}
+.planForm > label,
+.planLabel {
+  font-weight: 640;
+}
+.planForm select,
+.planAdd select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  font-size: 16px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--dim);
+  border-radius: 10px;
+}
+.planForm input,
+.planForm textarea {
+  border-color: var(--dim);
+}
+.planForm input {
+  min-height: 48px;
+  max-width: 100%;
+  min-width: 0;
+  appearance: none;
+}
+.planForm input + small {
+  margin-top: 0;
+}
+.planForm .btn,
+.planNext .btn {
+  min-height: 46px;
+}
+.planForm .wrapButtons {
+  margin-top: 10px;
+}
+.planPills {
+  max-width: 360px;
+}
+.planPills button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 4px;
+  text-align: center;
+}
+.planNote:empty {
+  display: none;
+}
+.page .planNote {
+  margin: 6px 0 0;
+  color: var(--gold);
+  font-weight: 600;
+}
+.planRemove {
+  min-height: 44px;
+  justify-self: start;
+  margin-top: 6px;
+}
+.planBelow {
+  margin-top: 14px;
+}
+.planSetup h1 {
+  margin-bottom: 22px;
+}
+.planColumns {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+}
+.planColumns > * {
+  min-width: 0;
+}
+.planColumns.single {
+  max-width: 620px;
+}
+@media (min-width: 960px) {
+  .planColumns:not(.single) {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 22px;
+  }
+  .planSetup .planColumns:not(.single) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+  .planSetup .planForm {
+    position: sticky;
+    top: 92px;
+  }
+}
+.planAd {
+  display: grid;
+  gap: 18px;
+}
+.planAd h3,
+.planGaps strong {
+  font-size: 16px;
+}
+.planAd h3 {
+  margin-top: 20px;
+}
+.page .planAd p,
+.page .planLeft p,
+.page .planNext p,
+.page .planReady p {
+  margin: 6px 0 0;
+}
+.planLevel small {
+  overflow-wrap: anywhere;
+}
+.planSkills {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.planSkills li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.planSkills li:first-child {
+  border-top: 0;
+}
+.planSkills strong {
+  display: block;
+  font-size: 15px;
+  padding-top: 2px;
+}
+.planSkills .off strong {
+  text-decoration: line-through;
+  color: var(--quiet);
+}
+.planSkills .icon {
+  min-width: 44px;
+  min-height: 44px;
+}
+.planSkills summary {
+  min-height: 28px;
+  font-size: 14px;
+  color: var(--quiet);
+  overflow-wrap: anywhere;
+}
+.planSkills q {
+  quotes: '“' '”';
+}
+.page .planSkills details p {
+  margin: 4px 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+  font-size: 14px;
+  color: var(--quiet);
+  overflow-wrap: anywhere;
+}
+.planAdd {
+  display: grid;
+  gap: 7px;
+  margin-top: 18px;
+  font-weight: 640;
+}
+.planGaps ul,
+.planReady ul {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.planGaps li,
+.planReady li {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.planGaps li:last-child {
+  padding-bottom: 0;
+}
+.page .planGaps li p {
+  margin: 4px 0 0;
+  font-size: 15px;
+}
+.planSub {
+  color: var(--quiet);
+  margin-top: 6px;
+}
+.page .planSub {
+  margin-bottom: 0;
+}
+.planPage .pageTitle {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+.planEdit {
+  min-height: 44px !important;
+}
+.planNext {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.planNext h2 {
+  font-size: 25px;
+  letter-spacing: -0.035em;
+}
+.planNext > .wrapButtons {
+  margin-top: 16px;
+}
+.planNext .btn:not(.primary) {
+  flex-shrink: 1;
+  min-width: 0;
+}
+.page .planBack {
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  border-radius: 11px;
+  background: var(--greenbg);
+}
+.planToday {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.planItem {
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+  animation: arrive 0.3s var(--ease) backwards;
+}
+.planItem > .grow {
+  min-height: 58px;
+  padding: 8px 0;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.planItem small {
+  font-weight: 450;
+}
+.planItem a:hover {
+  color: var(--accent);
+}
+.planItem.done {
+  color: var(--quiet);
+}
+.tickButton {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  margin-left: -10px;
+}
+button.tickButton:hover .tick {
+  border-color: var(--accent);
+}
+.planDays {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.planDay {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 4px 14px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+.planDay:first-child {
+  border-top: 0;
+}
+.planDate {
+  white-space: nowrap;
+  font-weight: 640;
+}
+.planTitles {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+.planTitles .mock {
+  font-weight: 640;
+  color: var(--accent);
+}
+.planTitles b {
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--accent);
+}
+.planDay.light b,
+.planDay.calm b {
+  color: var(--mint);
+}
+.planTitles .done {
+  text-decoration: line-through;
+  color: var(--quiet);
+}
+.planWeek + .planWeek {
+  margin-top: 8px;
+}
+.planWeek summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 18px;
+  font-weight: 620;
+  list-style: none;
+}
+.planWeek summary::-webkit-details-marker {
+  display: none;
+}
+.planWeek summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: solid var(--quiet);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform 0.2s var(--ease);
+}
+.planWeek[open] summary::after {
+  transform: rotate(225deg) translate(-2px, -2px);
+}
+.planWeek .planDays {
+  padding: 0 18px 8px;
+  margin: 0;
+}
+.planWeek .planDay:first-child {
+  border-top: 1px solid var(--line);
+}
+.planWeeks .muted {
+  margin-top: 12px;
+}
+.planReady li:first-child {
+  border-top: 0;
+}
+.planReady li > .accent {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: -10px;
+  font-size: 14px;
+  font-weight: 620;
+}
+.planBar {
+  display: block;
+  height: 7px;
+  margin: 8px 0 6px;
+  border-radius: 9px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.planBar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.34s var(--ease);
+}
+.planReady summary,
+.planExport summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 620;
+}
+.planReady summary {
+  font-size: 14px;
+  color: var(--quiet);
+}
+.planExport {
+  padding-block: 12px;
+}
+.planExport form {
+  padding-bottom: 12px;
+}
+.planExport summary::before,
+.planReady summary::before {
+  content: '+';
+  width: 20px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.planExport[open] summary::before,
+.planReady [open] summary::before {
+  content: '–';
+}
+.planLeft .btn {
+  margin-top: 14px;
+  min-height: 44px;
+  height: auto;
+}
+.planLeft ul {
+  margin-top: 10px;
+}
+.planLeft li a {
+  display: inline-block;
+  padding: 3px 0;
+}
+.planColumns > .stack > .panel {
+  margin-top: 0;
+}
+.page .planLeft p.muted {
+  margin-top: 14px;
+}
+.planThen {
+  margin-top: 22px !important;
+  font-size: 15px !important;
+}
+.planSub,
+.planTitles {
+  overflow-wrap: anywhere;
+}
+.planCard {
+  display: flex;
+  align-items: center;
+  gap: 6px 18px;
+  padding: 6px 18px 6px 20px;
+  margin-top: 14px;
+}
+.planCardMain {
+  flex: 1;
+  min-width: 0;
+  min-height: 58px;
+}
+.planCardMain:hover strong {
+  color: var(--accent);
+}
+.planCardAll {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.planMinutes {
+  white-space: nowrap;
+}
+@media (max-width: 620px) {
+  .planCard {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .planDay {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+  .planForm .btn,
+  .planNext .btn.primary {
+    flex: 1 1 auto;
+  }
+  .planNext h2 {
+    font-size: 22px;
+  }
+}
+@media print {
+  [data-page='plan'] {
+    --bg: #fff;
+    --panel: #fff;
+    --line: #ccc;
+    --text: #000;
+    --quiet: #333;
+    --dim: #555;
+    --accent: #000;
+    --mint: #000;
+    --soft: #ddd;
+    color-scheme: light;
+  }
+  [data-page='plan'] body {
+    padding: 0;
+    font-size: 11pt;
+  }
+  [data-page='plan'] :is(.top, .warning, .sprintBar, .srOnly, .planEdit, .planExport, .btn, .planItem svg),
+  [data-page='plan'] body > :not(#app),
+  [data-page='plan'] .planReady :is(details, .accent),
+  [data-page='plan'] #app > :not(main) {
+    display: none !important;
+  }
+  [data-page='plan'] * {
+    animation: none !important;
+    box-shadow: none !important;
+  }
+  .planPage {
+    width: 100%;
+  }
+  .planPage .planColumns {
+    display: block;
+  }
+  .planPage .stack {
+    display: block;
+  }
+  .planPage .panel {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    margin: 0 0 14pt;
+  }
+  .planPage h1 {
+    font-size: 20pt;
+  }
+  .planPage h2 {
+    font-size: 13pt;
+  }
+  .planPage .planWeek summary {
+    padding: 0;
+    min-height: 0;
+  }
+  .planPage .planWeek summary::after {
+    display: none;
+  }
+  .planPage .planWeek .planDays {
+    padding: 0;
+  }
+  .planPage .planDay {
+    padding: 4pt 0;
+    font-size: 10.5pt;
+    break-inside: avoid;
+  }
+  .planPage .planItem > .grow {
+    min-height: 0;
+    padding: 4pt 0;
+  }
+  .planPage .planBar {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
