@@ -625,7 +625,7 @@
   gap: 14px;
   margin: 16px 0;
 }
-.page .roomCards > .panel {
+.page.roomScore .roomCards > .panel {
   margin: 0;
 }
 .page .roomCards h2 {
@@ -698,7 +698,7 @@
     grid-area: 1 / 2;
     position: sticky;
     top: 82px;
-    max-height: calc(100vh - 100px);
+    max-height: calc(100vh - 170px);
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -868,4 +868,16 @@
 .roomSetup + .roomNoted,
 .lead + .roomNoted {
   margin-top: 14px;
+}
+.roomDug {
+  display: block;
+  margin-top: 4px;
+  font-weight: 450;
+  color: var(--quiet);
+}
+.roomNoted + .roomNext {
+  margin-top: 14px;
+}
+.roomCards[hidden] {
+  display: none;
 }

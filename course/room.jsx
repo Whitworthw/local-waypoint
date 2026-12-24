@@ -652,7 +652,7 @@ function Loop({ store, s }) {
       {result ? (
         <section className="panel padded roomResult flow">
           <p className="eyebrow">The whole loop</p>
-          <h2>{readings[result.id][0]}</h2>
+          <h2>{result.id === 'ready' ? 'A strong loop' : readings[result.id][0]}</h2>
           <p>
             {result.id === 'ready'
               ? 'No round fell behind, and most of them were strong.'
@@ -688,7 +688,7 @@ function Loop({ store, s }) {
                 {engine.loopStepTitle(x)}
                 <small>
                   {x.at
-                    ? dayText(x.at) + ' · ' + readings[engine.readingOf(x.scores, x.solved)][0]
+                    ? dayText(x.at) + ' · ' + engine.verdict(x)
                     : 'about ' + engine.loopStepMinutes(x) + ' min' + (i === at ? ' · next' : '')}
                 </small>
               </span>
@@ -801,6 +801,7 @@ function Live({ store, theme }) {
   useEffect(() => {
     if (shown.current === place) return
     shown.current = place
+    talk(false)
     scrollTo(0, 0)
     main.current?.querySelector('[data-step]')?.focus({ preventScroll: true })
   }, [place])
@@ -915,6 +916,7 @@ function Paused({ r, go }) {
 function Leave({ store }) {
   const [open, set] = useState(null)
   const { act, update } = store
+  const scorable = engine.enough(store.session.round)
   if (!open)
     return (
       <button className="subtle row roomLeave" autoFocus={open === false} onClick={() => set(true)}>
@@ -923,17 +925,23 @@ function Leave({ store }) {
     )
   return (
     <div className="roomLeaving" role="group" aria-label="End this round?">
-      <p>Score what you have so far, or throw this round away?</p>
+      <p>
+        {scorable
+          ? 'Score what you have so far, or throw this round away?'
+          : 'There isn’t enough to score yet. Keep going, or throw this round away?'}
+      </p>
       <div className="row wrapButtons">
         <button className="btn primary" autoFocus onClick={() => set(false)}>
           Keep going
         </button>
-        <button
-          className="btn"
-          onClick={() => act((x) => (x.kind === 'coding' ? engine.toSelf(x) : engine.finishTalk(x)))}
-        >
-          Score it now
-        </button>
+        {scorable && (
+          <button
+            className="btn"
+            onClick={() => act((x) => (x.kind === 'coding' ? engine.toSelf(x) : engine.finishTalk(x)))}
+          >
+            Score it now
+          </button>
+        )}
         <button
           className="btn"
           onClick={() => {
@@ -1463,7 +1471,12 @@ function Mark({ r, act }) {
         ))}
       </fieldset>
       <Pick
-        legend={'Could you answer the follow-up? “' + engine.followUp(lesson, r.q, r.take) + '”'}
+        legend={
+          <>
+            Could you answer the follow-up?
+            <span className="roomDug">{engine.followUp(lesson, r.q, r.take)}</span>
+          </>
+        }
         name={'held' + r.q}
         options={marks.map((m, i) => [i, m])}
         value={a.held}
@@ -1566,7 +1579,7 @@ function Score({ store }) {
       <p className="eyebrow">Scorecard · {roundName(r)}</p>
       <h1 tabIndex={-1}>{card.title}</h1>
       <p className="lead">{card.text}</p>
-      <p className="roomNoted">{basis[p ? 'coding' : 'talk']}</p>
+      {card.reading !== 'short' && <p className="roomNoted">{basis[p ? 'coding' : 'talk']}</p>}
       <section className="panel padded roomNext">
         <div className="grow">
           <span className="eyebrow">Your next step</span>
@@ -1583,8 +1596,8 @@ function Score({ store }) {
           </a>
         )}
       </section>
-      <div className="roomCards">
-        {card.parts.map((d) => (
+      <div className="roomCards" hidden={card.reading === 'short'}>
+        {(card.reading === 'short' ? [] : card.parts).map((d) => (
           <section className="panel padded" key={d.id}>
             <div className="row between">
               <h2>{d.name}</h2>
@@ -1622,7 +1635,7 @@ function Score({ store }) {
           {n}
         </p>
       ))}
-      <p className="roomNoted">{limits}</p>
+      {card.reading !== 'short' && <p className="roomNoted">{limits}</p>}
       {card.reading === 'short' && (
         <p className="roomNoted">
           This round isn’t saved in your history{loop ? ', and the loop still waits for it' : ''}.

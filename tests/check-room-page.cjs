@@ -50,7 +50,7 @@ async function judge(p, option = 'Yes') {
   for (const group of await p.locator('.roomPlan .roomPick').all())
     await group.getByRole('radio', { name: option, exact: true }).check()
   await button(p, 'See my scorecard').click()
-  await p.locator('.roomCards').waitFor()
+  await p.locator('.roomScore').waitFor()
 }
 
 const scenarios = {
@@ -266,22 +266,19 @@ const scenarios = {
     await p.getByLabel('Role').selectOption('hr')
     await button(p, 'Start this loop').click()
     await button(p, 'Start round 1').click()
-    // Leaving after one question isn't enough for a reading, so the round stays open in the loop.
+    // One question isn't enough for a score, so the round can only go on or go away.
     await p.getByLabel('Notes').fill('Something')
     await button(p, 'End this round early').click()
-    await button(p, 'Score it now').click()
-    const marks = p.locator('.roomPlan .roomPick')
-    await marks.getByRole('radio', { name: 'Yes', exact: true }).check()
-    await button(p, 'Last step').click()
-    await judge(p, 'Partly')
-    assert.equal(await p.locator('h1').innerText(), 'Too short to tell')
-    await button(p, 'Back to your loop').click()
+    await p.getByText(/isn’t enough to score yet/).waitFor()
+    assert.equal(await button(p, 'Score it now').count(), 0)
+    await button(p, 'Throw it away').click()
     await button(p, 'Start round 1').click()
     for (const name of ['Next question', 'Next question', 'Finish the interview']) {
       await p.getByLabel('Notes').fill('Something')
       await button(p, 'I’ve answered').click()
       await button(p, name).click()
     }
+    const marks = p.locator('.roomPlan .roomPick')
     for (const name of ['Next', 'Next', 'Last step']) {
       await marks.getByRole('radio', { name: 'Yes', exact: true }).check()
       await button(p, name).click()
@@ -402,6 +399,9 @@ const scenarios = {
     await button(p, 'Start coding').click()
     await button(p, 'Start coding').click()
     await fits('code')
+    await button(p, 'Submit').click()
+    await p.locator('.problemResult').waitFor()
+    await fits('result')
     await button(p, 'Stop coding, talk about it').click()
     await fits('explain')
     await explain(p, problem)

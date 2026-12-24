@@ -871,6 +871,11 @@ function talkScores(r) {
     clear,
   ]
 }
+// The title of a finished round in a loop.
+export const verdict = (s) => {
+  const id = readingOf(s.scores, s.solved)
+  return readings[id === 'ready' && s.kind !== 'coding' ? 'strong' : id][0]
+}
 export const enough = (r) =>
   r.kind === 'coding'
     ? r.submits.length > 0 || (r.planned && r.spent > 5 * MINUTE)
@@ -880,7 +885,8 @@ const average = (scores) => {
   return all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0
 }
 // What the app saw has to fit before a round can count as a strong one.
-const held = (r) => (r.kind === 'coding' ? solved(r) : !thin(r))
+const overrun = (r) => r.spent > total(r) * 1.25
+const held = (r) => !overrun(r) && (r.kind === 'coding' ? solved(r) : !thin(r))
 // Used for one round and for old ones, where only the four numbers are left.
 export function readingOf(scores, passed = true) {
   const all = Object.values(scores)
@@ -894,7 +900,9 @@ export function scorecard(r) {
   const id = enough(r) ? readingOf(scores, held(r)) : 'short'
   const talk = r.kind !== 'coding'
   const [title, text] = readings[talk && id === 'ready' ? 'strong' : id]
-  const rushed = talk && id === 'close' && thin(r) && readingOf(scores) === 'ready'
+  const strong = id === 'close' && readingOf(scores) === 'ready'
+  const rushed = strong && thin(r)
+  const late = strong && overrun(r) && (talk || solved(r))
   const notes = []
   const paused = r.pauses.reduce((n, p) => n + p.ms, 0)
   if (r.pauses.length)
@@ -917,7 +925,13 @@ export function scorecard(r) {
         ' of ' +
         r.length +
         '. Do it once at full length to be sure.'
-      : text,
+      : late
+        ? 'The content was strong, but you needed ' +
+          minutesText(r.spent) +
+          ' for ' +
+          r.length +
+          '. A real interviewer would have ended it earlier.'
+        : text,
     notes,
   }
 }
@@ -973,7 +987,11 @@ export function nextStep(r, card, passed = () => false) {
   const l = talkById[r.topic]
   const again = (why) => ({ label: 'Repeat this round next week', why, href: '#room/' + l.id })
   if (card.reading === 'short')
-    return again('Answer at least half of the questions, even badly. Then there’s something to work with.')
+    return {
+      label: 'Try the first two questions',
+      why: 'A short round is enough to get back in. Rough answers count too.',
+      href: '#room/' + l.id,
+    }
   if (r.answers.length < l.prompts.length && card.reading !== 'not')
     return {
       label: 'Do the whole round',
@@ -997,8 +1015,16 @@ export function nextStep(r, card, passed = () => false) {
       'story-shape',
       'Your content is ahead of your delivery. This lesson gives an answer a clear shape.',
     )
+  if (overrun(r) && card.reading === 'close')
+    return {
+      ...again('Lead with the main point and stop there. The interviewer asks if they want more.'),
+      label: 'Do this round again, in ' + r.length + ' minutes',
+    }
   if (thin(r) && card.reading === 'close')
-    return again('Take your time with each answer, and say it out loud. Then the marks mean more.')
+    return {
+      ...again('Take your time with each answer, and say it out loud. Then the marks mean more.'),
+      label: 'Do this round at full length',
+    }
   const others = byUnit[l.unit].lessons.filter((x) => x.mode !== 'round')
   const target = others.find((x) => !passed(x.id))
   return target

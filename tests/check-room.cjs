@@ -426,6 +426,9 @@ const tests = {
     r = { ...r, answers: r.answers.map((a) => ({ ...a, held: 2, hits: [0, 1, 2, 3] })) }
     r = data.selfChecks.design.reduce((x, [id]) => e.setSelf(x, id, 2), r)
     const card = e.scorecard(r)
+    const late = e.scorecard({ ...r, spent: 60 * minute })
+    assert.equal(late.reading, 'close')
+    assert.match(late.text, /60 minutes for 35/)
     // Perfect marks after no time at all aren't a strong round.
     assert.equal(card.reading, 'close')
     assert.match(card.text, /less than a minute of 35/)

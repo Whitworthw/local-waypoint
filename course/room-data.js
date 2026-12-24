@@ -314,7 +314,7 @@ export const readings = {
   short: ['Too short to tell', 'There wasn’t enough in this round for a fair reading.'],
 }
 export const limits =
-  'This is one round with a script and simple rules. Real interviewers also judge style and depth, and each company weighs these areas in its own way.'
+  'This is practice with a script and simple rules. Real interviewers also judge style and depth, and each company weighs these areas in its own way.'
 
 // The follow-up after each question of a spoken round, by lesson and position.
 export const followUps = {
