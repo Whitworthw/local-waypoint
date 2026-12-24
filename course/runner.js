@@ -175,7 +175,12 @@ export function run(frame, l, source, check, callback) {
     callback(data)
   }
   timer = setTimeout(
-    () => finish({ error: 'Time limit reached. Check for a loop or an unfinished promise.' }),
+    () =>
+      finish({
+        error: l.py
+          ? 'Stopped after two seconds. Check for a loop that never ends, or a step that gets slow with long lists.'
+          : 'Time limit reached. Check for a loop or an unfinished promise.',
+      }),
     l.mode === 'js' ? 2000 : 4500,
   )
   try {
