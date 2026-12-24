@@ -134,7 +134,7 @@ export function lex(source, startLine = 1, inner = false) {
       push('number', all.replaceAll('_', ''))
       continue
     }
-    const name = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(source.slice(i, i + 300))
+    const name = /^[\p{L}\p{Nl}_][\p{L}\p{Mn}\p{Mc}\p{Nd}\p{Nl}\p{Pc}]*/u.exec(source.slice(i, i + 300))
     if (name) {
       i += name[0].length
       push(words.has(name[0]) ? 'word' : 'name', name[0])
@@ -177,6 +177,12 @@ const augmented = new Set(['+=', '-=', '*=', '/=', '//=', '%=', '**=', '&=', '|=
 
 export function parse(source) {
   return new Parser(lex(source)).module()
+}
+export function parseExpression(source) {
+  const p = new Parser(lex(source.trim(), 1, true))
+  const value = p.tuple()
+  if (p.next.t !== 'end') p.fail('invalid syntax')
+  return value
 }
 class Parser {
   constructor(tokens) {
@@ -343,6 +349,7 @@ class Parser {
     let star = false
     while (!this.is(end)) {
       if (this.take('/')) {
+        p.posonly = p.names.length
         this.take(',')
         continue
       }
@@ -377,16 +384,10 @@ class Parser {
   cls(decorators) {
     const { line } = this.need('class')
     const name = this.name()
-    const bases = []
-    if (this.take('(')) {
-      while (!this.is(')')) {
-        bases.push(this.test())
-        if (this.is('=')) this.fail('metaclasses aren’t supported here')
-        if (!this.take(',')) break
-      }
-      this.need(')')
-    }
-    return this.node('Class', { name, bases, body: this.block('class definition'), decorators }, line)
+    let bases = []
+    let keywords = []
+    if (this.take('(')) ({ args: bases, keywords } = this.args())
+    return this.node('Class', { name, bases, keywords, body: this.block('class definition'), decorators }, line)
   }
   tries() {
     const { line } = this.need('try')
@@ -429,9 +430,8 @@ class Parser {
       }
       if (v === 'raise') {
         this.i++
-        const value = this.next.t === 'newline' ? null : this.test()
-        if (this.take('from')) this.test()
-        return this.node('Raise', { value }, line)
+        const value = this.next.t === 'newline' || this.is(';') ? null : this.test()
+        return this.node('Raise', { value, cause: value && this.take('from') ? this.test() : null }, line)
       }
       if (v === 'assert') {
         this.i++
@@ -482,9 +482,11 @@ class Parser {
       return this.node('Augment', { target: first, op: n.v.slice(0, -1), value }, line)
     }
     if (this.take(':')) {
-      this.test()
-      const value = this.take('=') ? this.tuple() : null
-      return this.node('Assign', { targets: [this.target(first)], value, hint: true }, line)
+      const hintNode = this.test()
+      const value = this.take('=') ? (this.is('yield') ? this.yields() : this.tuple()) : null
+      const target = this.target(first)
+      if (target.type === 'Tuple') this.fail('only single target (not tuple) can be annotated')
+      return this.node('Assign', { targets: [target], value, hint: true, hintNode }, line)
     }
     if (this.is('=')) {
       const targets = [first]
@@ -622,7 +624,7 @@ class Parser {
     while (this.next.t === 'op' && binary[level].includes(this.next.v)) {
       const { v, line } = this.tokens[this.i++]
       if (v === '@') this.fail('matrix multiplication isn’t supported here', line)
-      left = this.node('Binary', { op: v, left, right: this.binary(level + 1) }, line)
+      left = this.node('Binary', { op: v, left, right: this.binary(level + 1) }, left.line)
     }
     return left
   }
@@ -639,9 +641,12 @@ class Parser {
   postfix() {
     let e = this.atom()
     for (;;) {
-      const { line } = this.next
-      if (this.take('.')) e = this.node('Attr', { value: e, name: this.name() }, line)
-      else if (this.take('(')) e = this.node('Call', { value: e, ...this.args() }, line)
+      // Python reports a method call on the line of its name, and everything else where it starts.
+      const { line } = e
+      if (this.take('.')) {
+        const at = this.next.line
+        e = this.node('Attr', { value: e, name: this.name() }, at)
+      } else if (this.take('(')) e = this.node('Call', { value: e, ...this.args() }, line)
       else if (this.take('[')) {
         e = this.subscript(e, line)
         this.need(']')
@@ -732,7 +737,7 @@ class Parser {
       this.i++
       return this.node('Constant', { name: v }, line)
     }
-    if (this.take('...')) return this.node('Constant', { name: 'None' }, line)
+    if (this.take('...')) return this.node('Constant', { name: 'Ellipsis' }, line)
     if (this.take('(')) {
       if (this.take(')')) return this.node('Tuple', { items: [] }, line)
       if (this.is('yield')) {

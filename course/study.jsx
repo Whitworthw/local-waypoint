@@ -52,6 +52,8 @@ const modes = {
   choice: 'Scenario',
   round: 'Mock round',
 }
+// Some lessons share a mode but not a language.
+const language = (l) => (l.sql ? 'sql' : l.py ? 'py' : l.ts ? 'ts' : l.mode)
 function sequence(l, s) {
   return s.path.lessons.includes(l) ? s.path.lessons : lessons
 }
@@ -60,8 +62,8 @@ function TutorMessage({ answer }) {
     i % 2 ? (
       <Code
         key={i}
-        content={s.replace(/^(js|jsx|javascript|html|css|tsx|ts)?\s*/i, '').trimEnd()}
-        mode="react"
+        content={s.replace(/^(js|jsx|javascript|html|css|tsx|ts|python|py)?\s*/i, '').trimEnd()}
+        mode={/^py/i.test(s) ? 'py' : 'react'}
       />
     ) : (
       <div key={i}>
@@ -99,6 +101,7 @@ export function Tutor({ id, close }) {
       const context = l
         ? [
             l.title,
+            l.py && 'The learner writes Python and knows JavaScript.',
             l.why,
             l.task,
             choiceContext(l, r),
@@ -180,7 +183,7 @@ export function Tutor({ id, close }) {
             </details>
             <details>
               <summary>See the example</summary>
-              <Code content={l.example} mode={l.mode} />
+              <Code content={l.example} mode={language(l)} />
             </details>
           </div>
         )}
@@ -316,7 +319,7 @@ function Explain({ l }) {
         {example ? (
           <iframe ref={frame} title="Finished example" sandbox="allow-scripts allow-forms" />
         ) : (
-          <Code content={l.example} mode={l.sql ? 'sql' : l.ts ? 'ts' : l.mode} />
+          <Code content={l.example} mode={language(l)} />
         )}
       </div>
       <div className="row wrapButtons docs">
@@ -326,7 +329,7 @@ function Explain({ l }) {
             Practice 10 more
           </a>
         )}
-        {['js', 'react', 'html'].includes(l.mode) && !l.sql && (
+        {['js', 'react', 'html'].includes(l.mode) && !l.sql && !l.py && (
           <a className="row subtle inline" href={'#playground/new/' + l.id}>
             <CodeXml size={14} />
             Open in playground
@@ -381,7 +384,7 @@ function HistoryLog({ r, l }) {
             >
               {() => (
                 <>
-                  <Code content={e.draft || ''} mode={l.mode} />
+                  <Code content={e.draft || ''} mode={language(l)} />
                   <p>{e.feedback}</p>
                 </>
               )}
@@ -591,7 +594,7 @@ function Exercise({ l, theme, open, s }) {
             <div className="row workHead between">
               <span className="row">
                 <FileCode size={16} />
-                {l.sql ? 'SQL' : l.ts ? 'TypeScript' : modes[l.mode]}
+                {l.sql ? 'SQL' : l.py ? 'Python' : l.ts ? 'TypeScript' : modes[l.mode]}
               </span>
               <span className="editorKeys" id="editorKeys">
                 Esc, then Tab to leave the editor
@@ -610,7 +613,7 @@ function Exercise({ l, theme, open, s }) {
             </div>
             <Editor
               value={draft}
-              mode={l.sql ? 'sql' : l.ts ? 'ts' : l.mode}
+              mode={language(l)}
               theme={theme}
               onChange={(draft) => handleEdit({ draft })}
               submit={submit}
@@ -663,7 +666,9 @@ function Exercise({ l, theme, open, s }) {
                   (out
                     ? l.sql
                       ? 'Write a query to see rows.'
-                      : 'Set result or use console.log() to see a value.'
+                      : l.py
+                        ? 'Set result or use print() to see a value.'
+                        : 'Set result or use console.log() to see a value.'
                     : 'Running…')}
               </pre>
             )}
@@ -789,7 +794,7 @@ function Exercise({ l, theme, open, s }) {
           </button>
         )}
       </div>
-      {answer && <Code content={l.solution} mode={l.sql ? 'sql' : l.ts ? 'ts' : l.mode} />}
+      {answer && <Code content={l.solution} mode={language(l)} />}
       {notes && (
         <textarea
           rows="4"

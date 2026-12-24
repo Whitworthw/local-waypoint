@@ -1,0 +1,73 @@
+// Recall questions for the Python module, in the format of course/questions.js.
+export default [
+  [
+    'py-values',
+    'What does this give in Python?',
+    '-15 % 60',
+    ['45', '-15', '15'],
+    'The result takes the sign of the right side. JavaScript gives -15.',
+  ],
+  [
+    'py-lists',
+    'What does this return when n is 0?',
+    'items[-n:]',
+    ['The whole list', 'An empty list', 'An IndexError'],
+    '-0 is 0, so the slice starts at the beginning.',
+  ],
+  [
+    'py-dicts',
+    'The key isn’t in the dictionary. What happens?',
+    "ages['Ana']",
+    ['It raises KeyError', 'It returns undefined', 'It adds the key with None'],
+    'Use ages.get("Ana") when the key may be missing.',
+  ],
+  [
+    'py-sets',
+    'How do you make an empty set?',
+    null,
+    ['set()', '{}', 'new Set()'],
+    '{} is an empty dictionary.',
+  ],
+  [
+    'py-loops',
+    'a has 3 items and b has 5. How often does this loop run?',
+    'for x, y in zip(a, b):',
+    ['3 times', '5 times', 'Never, it raises an error'],
+    'zip stops at the shorter one without a warning.',
+  ],
+  [
+    'py-sort',
+    'What is ranked after this line?',
+    'ranked = scores.sort()',
+    ['None', 'A sorted copy', 'The same list, sorted'],
+    'sort() changes scores itself and returns None. sorted(scores) returns a new list.',
+  ],
+  [
+    'py-defaults',
+    'What does the second call return?',
+    'def tag(name, tags=[]):\n    tags.append(name)\n    return tags\n\ntag("a")\ntag("b")',
+    ["['a', 'b']", "['b']", "[['a'], 'b']"],
+    'The default list is made once and shared by all calls. Use None instead.',
+  ],
+  [
+    'py-defaults',
+    'What does this print?',
+    'jobs = [lambda: n for n in range(3)]\nprint([job() for job in jobs])',
+    ['[2, 2, 2]', '[0, 1, 2]', '[3, 3, 3]'],
+    'Each function looks up n when it runs. By then the loop has ended at 2.',
+  ],
+  [
+    'py-build',
+    'You want to skip None but keep 0. Which filter?',
+    null,
+    ['if n is not None', 'if n', 'if n != 0'],
+    '0 counts as false, so a plain if n would drop it.',
+  ],
+  [
+    'py-cost',
+    'Which of these gets slow with a long list?',
+    null,
+    ['items.pop(0)', 'items.append(x)', 'items.pop()'],
+    'Every other item has to move up. Use a deque and popleft().',
+  ],
+]

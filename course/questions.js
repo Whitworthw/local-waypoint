@@ -1,7 +1,12 @@
 // Short recall questions. Each entry: [lesson id, question, code or null, [right answer, wrong, wrong…], why].
 // The right answer comes first here. The app shuffles them. Only add questions at the end of a module,
 // because saved progress uses their position.
+import pyprep from './pyprep-questions.js'
+import scale from './scale-questions.js'
+
 export const bank = {
+  pyprep,
+  scale,
   js: [
     [
       'js-quantity',
@@ -229,7 +234,7 @@ export const bank = {
       'What does this type allow?',
       "type Size = 's' | 'm' | 'l'",
       ['One of three exact texts', 'Any text', 'A list with these three texts'],
-      'A typo such as “xl” is an error before you run anything.',
+      'Any other text, such as “xl”, is an error before you run anything.',
     ],
     [
       'tsc-narrow',
@@ -904,7 +909,7 @@ export const bank = {
       'Every provider of your model is down. Which AI Gateway setting helps?',
       null,
       ['models', 'order', 'temperature'],
-      'order lists providers for one model. models lists other models to try.',
+      'order sets which providers of one model go first. models lists other models to try.',
     ],
     [
       'operate-sandbox',
@@ -1189,10 +1194,10 @@ export const bank = {
     ],
     [
       'hr-metrics',
-      '3 of 10 people left: 30%. What do you always show with it?',
+      'A report says “30% turnover”. What do you always show with it?',
       null,
-      ['The count', 'A chart', 'The names'],
-      'Small groups create big percentages.',
+      ['How many people that is', 'A chart', 'The names of those who left'],
+      'In a team of ten, that’s three people. Small groups create big percentages.',
     ],
     [
       'hr-calibrate',
@@ -1203,10 +1208,10 @@ export const bank = {
     ],
     [
       'hr-ai',
-      'A tool picks 40% of men and 20% of women. What’s the ratio, and is it a warning?',
+      'A tool picks 40% of men and 20% of women. What’s the ratio, and do you look closer?',
       null,
       ['0.5, yes', '0.5, no', '2.0, no'],
-      'Below 0.8 is a common warning line in US practice.',
+      'Below 0.8 is an old US rule of thumb. It’s a reason to look closer, not proof.',
     ],
   ],
   bizops: [

@@ -1,6 +1,303 @@
-import { parse, PySyntaxError } from './python-parse.js'
+// Runs Python in the browser, offline. python-parse.js reads the code, python-compile.js turns it into
+// JavaScript, and python-core.js, python-text.js, python-lib.js and python-modules.js are what that runs on.
+import { parse, parseExpression, PySyntaxError } from './python-parse.js'
+import * as core from './python-core.js'
+import { fstring } from './python-text.js'
+import { B, clearLine, flush, limits, max2, min2 } from './python-lib.js'
+import { Deque, allFunctions, exportsOf, finishNamed, load, pull } from './python-modules.js'
+import { Compiler } from './python-compile.js'
+
+const { T, Dict, Exc, Float, FrozenSet, Gen, Iter, Obj, PySet, Super, Tuple, attr, callable, err, flt, state, typeError, nameOf } = core
 export { PySyntaxError }
-export function start(source) {
-  parse(source)
-  throw Error('Not ready yet')
+
+// ---------- What the compiled code calls ----------
+const isIn = (v, x) => core.contains(x, v)
+const tr = (v) => v === true || (v !== false && core.truthy(v))
+function makeDict(list) {
+  const d = new Dict()
+  for (let i = 0; i < list.length; i += 2) {
+    if (list[i] !== undefined) d.put(list[i], list[i + 1])
+    else if (list[i + 1] instanceof Dict) core.updateDict(d, list[i + 1])
+    else throw typeError(`'${nameOf(list[i + 1])}' object is not a mapping`)
+  }
+  return d
+}
+// The pairs of a dict without a tuple for each.
+function pairs(d) {
+  if (!(d instanceof Dict) || d.$items !== Dict.prototype.$items) return core.it(core.m(d, 'items', 0).$items())
+  if (d.o !== null) return d.$items()
+  const { m } = d
+  const n = m.size
+  const i = m.entries()
+  return {
+    [Symbol.iterator]() {
+      return this
+    },
+    next() {
+      if (m.size !== n || d.m !== m) throw err('RuntimeError', 'dictionary changed size during iteration')
+      return i.next()
+    },
+  }
+}
+function enter(c) {
+  for (const name of ['__exit__', '__enter__'])
+    if (attr(c, name, null) === null)
+      throw typeError(`'${nameOf(c)}' object does not support the context manager protocol (missed ${name} method)`)
+  return c.$__enter__()
+}
+const leave = (c, e) => core.truthy(e ? c.$__exit__(e.cls, e, null) : c.$__exit__(null, null, null))
+function wrongCount(f, name, n, args) {
+  if (f.min !== undefined) core.arity(f, n)
+  else core.arity({ cname: name, min: 0, max: limits[name] }, n)
+  return f(...args)
+}
+const again = () => state.current || err('RuntimeError', 'No active exception to reraise')
+const back = (v, line) => {
+  state.line = line
+  return v
+}
+const defaults = (list, only) => {
+  list.only = only
+  return list
+}
+const done = (C) => {
+  if (C.factory$ !== 'named') return core.done(C)
+  return finishNamed(C)
+}
+const nameFor = (f) => `${f?.meta || f?.user ? '__main__.' : ''}${f?.meta?.qual ?? f?.qual ?? f?.cname ?? 'function'}`
+const plainOf = (v) => (typeof v === 'function' && v.self && !v.mro ? core.unbound(v) : v)
+const helpers = { ...core, Tuple, Dict, PySet, Gen, Super, isIn, tr, makeDict, pairs, enter, leave, wrongCount, again, back, defaults, done, plainOf, nameFor, fstring, max2, min2, load, pull }
+const used =
+  'add sub mul div floordiv mod pow and or xor shl shr mulmod iadd isub imul idiv ifloordiv imod ipow iand ior ixor ishl ishr ' +
+  'neg unary lt gt le ge eq ne is isIn tr it iter idx len str getitem getslice setitem setslice delitem delattr attr setattr m callable callKw callMethodKw applyKw ' +
+  'keywords nameFor spread superCall Super fn bind badArgs defaults unboundName plainOf cls done Tuple Dict PySet Gen setOf makeDict pairs unpack unpackStar yieldFrom flt fstring ' +
+  'raise caught matches err again enter leave wrongCount back max2 min2 load pull'
+
+// Which built-in methods accept a number of arguments: true, false, or undefined for other names.
+const arities = new Map()
+for (const p of [Array, String, Tuple, Dict, PySet, FrozenSet, Deque, T.Counter.js, T.OrderedDict.js, Number, Float, Gen, core.Range])
+  for (const k of Object.getOwnPropertyNames(p.prototype)) {
+    if (k[0] !== '$') continue
+    const f = Object.getOwnPropertyDescriptor(p.prototype, k).value
+    if (!f?.bi || f.min === undefined) continue
+    const name = k.slice(1)
+    if (!arities.has(name)) arities.set(name, [])
+    arities.get(name).push(f)
+  }
+for (const f of Object.values(allFunctions))
+  if (f.min !== undefined) {
+    if (!arities.has(f.cname)) arities.set(f.cname, [])
+    arities.get(f.cname).push(f)
+  }
+const accepts = (name, n) => {
+  if (name === 'pop' && n < 2) return true // these check for themselves
+  return arities.get(name)?.every((f) => n >= f.min && n <= f.max)
+}
+
+// Chrome, Node and Firefox tell the line of generated code in a stack. Safari doesn’t, so there the
+// generated code keeps the line itself.
+function readsLines() {
+  try {
+    ;(0, eval)('\n(()=>{null.x})()\n//# sourceURL=waypoint.py')
+  } catch (e) {
+    return core.lineOf({ stack: e.stack, map: [0, 0, 2] }) === 2
+  }
+  return false
+}
+state.track = !readsLines()
+export const trackLines = (on) => (state.track = on)
+
+class TreeNodeBase {}
+void TreeNodeBase
+// TreeNode and ListNode are ready for the learner’s code, the way coding sites have them.
+const nodes = `
+class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+    def __repr__(self):
+        return f"TreeNode({self.val!r})"
+class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+    def __repr__(self):
+        return f"ListNode({self.val!r})"
+`
+let ready = null
+function nodeClasses() {
+  if (!ready) {
+    const { hook } = compile(nodes)
+    ready = { TreeNode: hook('$TreeNode'), ListNode: hook('$ListNode') }
+  }
+  return ready
+}
+function compile(source) {
+  const compiler = new Compiler({ builtins: ready ? { ...B, ...ready } : B, limits, exportsOf, arities: accepts })
+  compiler.helpers = used.split(' ').join(',')
+  const tree = parse(source)
+  const { code, map } = compiler.program(tree)
+  compiler.declared = new Set(compiler.module.names)
+  core.setMap(map)
+  let hook
+  const f = (0, eval)(code + '\n//# sourceURL=waypoint.py')
+  const run = () => f({ ...helpers, hook: (h) => (hook = h) }, ready ? { ...B, ...ready } : B, state)
+  try {
+    run()
+  } catch (e) {
+    throw core.caught(e)
+  }
+  return { compiler, hook, map }
+}
+
+// ---------- The session ----------
+export function start(source, { print = () => {} } = {}) {
+  if ('stackTraceLimit' in Error) Error.stackTraceLimit = 40
+  clearLine()
+  state.current = null
+  state.out = print
+  nodeClasses()
+  // Whatever runs, finish the last line of output and report Python errors.
+  const guard = (f) => {
+    state.out = print
+    try {
+      return f()
+    } catch (e) {
+      throw e instanceof PySyntaxError ? e : core.caught(e)
+    } finally {
+      flush()
+    }
+  }
+  const { compiler, hook, map } = guard(() => compile(source))
+  const at = (f) =>
+    guard(() => {
+      core.setMap(map)
+      return f()
+    })
+  const has = (name) => compiler.declared.has(name) && hook('$' + name) !== undefined
+  const get = (name) => {
+    if (has(name)) return hook('$' + name)
+    return ready[name] ?? B[name] ?? core.unboundName(name, 'G')
+  }
+  const into = (v, kind) => fromJs(v, kind, get)
+  return {
+    eval: (expr) => at(() => hook(compiler.expression(parseExpression(expr)))),
+    truthy: (v) => at(() => core.truthy(v)),
+    repr: (v) => at(() => core.repr(v)),
+    has,
+    get: (name) => at(() => get(name)),
+    call: (name, args, kinds = [], out) => at(() => toJs(callable(get(name))(...args.map((a, i) => into(a, kinds[i]))), out)),
+    make: (name, args = []) => at(() => callable(get(name))(...args.map((a) => into(a)))),
+    method: (obj, name, args = []) => at(() => toJs(callable(attr(obj, name))(...args.map((a) => into(a))))),
+  }
+}
+
+// ---------- Plain data in and out ----------
+const LIMIT = 1000000
+export function fromJs(v, kind, get = (name) => nodeClasses()[name]) {
+  if (kind === 'tree') {
+    if (!v?.length) return null
+    const Node = callable(get('TreeNode'))
+    const root = Node(into(v[0]))
+    const queue = [root]
+    let i = 1
+    for (const n of queue) {
+      if (i >= v.length) break
+      for (const side of ['left', 'right'])
+        if (i < v.length) {
+          const x = v[i++]
+          if (x === null || x === undefined) continue
+          const child = Node(into(x))
+          core.setattr(n, side, child)
+          queue.push(child)
+        }
+    }
+    return root
+  }
+  if (kind === 'list') {
+    const Node = callable(get('ListNode'))
+    let head = null
+    for (let i = (v?.length ?? 0) - 1; i >= 0; i--) {
+      const n = Node(into(v[i]))
+      core.setattr(n, 'next', head)
+      head = n
+    }
+    return head
+  }
+  if (Array.isArray(v) && typeof kind === 'string' && kind.endsWith('[]')) return v.map((x) => fromJs(x, kind.slice(0, -2), get))
+  if (kind === 'float' && typeof v === 'number') return flt(v)
+  return into(v)
+}
+function into(v) {
+  if (typeof v === 'number') return Number.isInteger(v) ? (Number.isSafeInteger(v) ? v + 0 : BigInt(v)) : v
+  if (typeof v === 'string') return core.text(v)
+  if (v === null || v === undefined) return null
+  if (Array.isArray(v)) return v.map(into)
+  if (typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) return core.dictOf(Object.entries(v).map(([k, x]) => [core.text(k), into(x)]))
+  return v
+}
+const field = (n, name) => attr(n, name, null)
+export function toJs(v, kind, depth = 0) {
+  if (kind === 'tree' || (!kind && v instanceof Obj && v.$left !== undefined && v.$right !== undefined)) {
+    if (v !== null && !(v instanceof Obj)) return toJs(v)
+    const out = []
+    const queue = [v]
+    for (const n of queue) {
+      if (out.length > LIMIT) break
+      if (n === null || n === undefined) out.push(null)
+      else {
+        out.push(toJs(field(n, 'val')))
+        queue.push(field(n, 'left'), field(n, 'right'))
+      }
+    }
+    while (out.length && out.at(-1) === null) out.pop()
+    return out
+  }
+  if (kind === 'list' || (!kind && v instanceof Obj && v.$next !== undefined && v.$val !== undefined)) {
+    if (v !== null && !(v instanceof Obj)) return toJs(v)
+    const out = []
+    for (let n = v; n !== null && out.length < LIMIT; n = field(n, 'next')) out.push(toJs(field(n, 'val')))
+    return out
+  }
+  const inner = typeof kind === 'string' && kind.endsWith('[]') ? kind.slice(0, -2) : undefined
+  const each = (x) => toJs(x, /tree|list/.test(inner || '') ? inner : undefined, depth + 1)
+  if (depth > 500) throw err('RecursionError', 'the result is nested too deeply, or contains itself')
+  if (v === null || v === undefined) return null
+  if (typeof v === 'bigint') return Number(v)
+  if (typeof v !== 'object') return typeof v === 'function' ? core.repr(v) : v
+  if (v instanceof Float) return v.v
+  if (Array.isArray(v)) return v.map(each)
+  if (v instanceof Tuple) return v.a.map(each)
+  if (v instanceof Dict) {
+    const all = [...v.entries()].map(([k, x]) => [toJs(k), toJs(x, undefined, depth + 1)])
+    return all.every(([k]) => typeof k === 'string') ? Object.fromEntries(all) : all
+  }
+  if (v instanceof Exc || v instanceof Obj) return core.repr(v)
+  if (v instanceof Iter || v instanceof Gen || v[Symbol.iterator]) {
+    const out = []
+    for (const x of v) {
+      if (out.length >= LIMIT) break
+      out.push(each(x))
+    }
+    return out
+  }
+  return core.repr(v)
+}
+// One line for the learner, like “IndexError: list index out of range (line 4)”.
+export function describe(e) {
+  try {
+    if (!(e instanceof PySyntaxError)) e = core.caught(e)
+  } catch {
+    return String(e?.message || e)
+  }
+  const name = e instanceof PySyntaxError ? e.type : e.cls.cname
+  let message
+  try {
+    message = e instanceof PySyntaxError ? e.message : core.str(e)
+  } catch {
+    message = ''
+  }
+  const { line } = e
+  return name + (message ? ': ' + message : '') + (line ? ` (line ${line})` : '')
 }

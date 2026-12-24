@@ -4,7 +4,8 @@ const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
 const assert = require('node:assert/strict')
-const { lessonById } = require('../course/catalog.js')
+const { lessons: course, lessonById } = require('../course/catalog.js')
+const python = require('../course/python.js')
 const read = (name) => fs.readFileSync(path.join(__dirname, '../lab', name + '.js'), 'utf8')
 
 const context = vm.createContext({ structuredClone })
@@ -119,7 +120,17 @@ part('Move the highlight with arrow keys', 'current === -1 && step === -1 ? size
 
 // Each test gets its own run here. The solution must pass every one and the mistake must fail one.
 const tools = { setTimeout, clearTimeout, performance, structuredClone, console: { log() {} } }
+// Python lessons run through the same engine as in the app.
 const checks = async (id, solution) => {
+  if (lessonById[id].py)
+    return lessonById[id].tests.every(([, test]) => {
+      try {
+        const run = python.start(solution, { print() {} })
+        return run.truthy(run.eval(test))
+      } catch {
+        return false
+      }
+    })
   for (const [, test] of lessonById[id].tests) {
     try {
       const code = '"use strict";(async () => {' + solution + '\nreturn (' + test + ')})()'
@@ -172,6 +183,58 @@ lesson('case-csv', "digits === '' || ", '')
 lesson('case-csv', "replaceAll(',', '')", "replace(',', '')")
 lesson('case-sync', 'old.name !== p.name || ', '')
 lesson('motion-map', 'Math.min(1, Math.max(0, share))', 'share')
+lesson('py-values', ' % (24 * 60)', '')
+lesson(
+  'py-values',
+  '(start - before) % (24 * 60)',
+  '(start - before + 1440) if start < before else start - before',
+)
+lesson('py-values', '% 60:02', '% 60')
+lesson('py-lists', 'log[::-1][:n]', 'log[-n:][::-1]')
+lesson('py-lists', 'return log[::-1][:n]', 'log.reverse()\n    return log[:n]')
+lesson('py-dicts', "ticket.get('team') or 'unassigned'", "ticket.get('team', 'unassigned')")
+lesson('py-dicts', "ticket.get('team') or 'unassigned'", "ticket['team'] or 'unassigned'")
+lesson('py-sets', 'seen = {(x, y)}', 'seen = set()')
+lesson('py-sets', 'seen.add((x, y))', "seen.add(f'{x}{y}')")
+lesson('py-loops', 'start=1', 'start=0')
+lesson('py-loops', '    rows.extend(range(shorter + 1, longer + 1))\n', '')
+lesson('py-build', 'if cents is not None', 'if cents')
+lesson('py-build', '> 500', '>= 500')
+lesson('py-sort', 'key=lambda p: (-p[1], p[0])', 'key=lambda p: (p[1], p[0]), reverse=True')
+lesson('py-sort', 'key=lambda p: (-p[1], p[0])', 'key=lambda p: -p[1]')
+lesson('py-defaults', 'if guests is None:', 'if not guests:')
+lesson(
+  'py-counter',
+  'dict(Counter(needed) - Counter(stock))',
+  '{p: n for p, n in Counter(needed).items() if p not in stock}',
+)
+lesson(
+  'py-counter',
+  'dict(Counter(needed) - Counter(stock))',
+  '{p: n - stock.count(p) for p, n in Counter(needed).items()}',
+)
+lesson('py-heap', 'heapq.heappop(free)', 'free.pop(0)')
+lesson('py-heap', 'return max(free)', 'return sum(calls) // people')
+lesson(
+  'py-class',
+  'max(longest(question.yes), longest(question.no))',
+  'longest(question.yes) + longest(question.no)',
+)
+lesson('py-class', 'max(longest(question.yes), longest(question.no))', 'longest(question.yes)')
+lesson('py-debug', 'float(hours)', 'int(hours)')
+lesson('py-debug', 'if not line.strip():', "if line == '':")
+lesson('py-cost', '            seen.add(person)\n', '')
+lesson('py-interview', 'times[0] <= now', 'times[0] < now')
+lesson('py-interview', 'len(times) > limit', 'len(times) >= limit')
+lesson('py-interview', 'recent[user]', "recent['all']")
+for (const l of course.filter((l) => l.py))
+  pending.push(
+    (async () => {
+      assert.ok(await checks(l.id, l.solution), l.id + ' solution')
+      // The starter of py-cost is right but slow. The app stops it after two seconds.
+      if (l.id !== 'py-cost') assert.ok(!(await checks(l.id, l.starter)), l.id + ' accepts its starter')
+    })(),
+  )
 Promise.all(pending).then(
   () => console.log(count, 'plausible wrong answers were rejected and their reference answers passed.'),
   (e) => {

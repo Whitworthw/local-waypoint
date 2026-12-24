@@ -1,0 +1,1059 @@
+// Turns the syntax tree from python-parse.js into JavaScript for the functions in python-core.js.
+//
+// A Python variable x is $x in the module and _x in a function. Python functions become JavaScript
+// functions, loops become loops, and operators become calls like add(a, b) that are quick for numbers.
+import { PySyntaxError } from './python-parse.js'
+import { flt, state, text } from './python-core.js'
+
+const binary = { '+': 'add', '-': 'sub', '*': 'mul', '/': 'div', '//': 'floordiv', '%': 'mod', '**': 'pow', '&': 'and', '|': 'or', '^': 'xor', '<<': 'shl', '>>': 'shr' }
+const compares = { '<': 'lt', '>': 'gt', '<=': 'le', '>=': 'ge', '==': 'eq', '!=': 'ne' }
+const scopeNodes = new Set(['Def', 'Class', 'Lambda'])
+const q = JSON.stringify
+const unique = (a) => [...new Set(a)]
+
+class Scope {
+  constructor(kind, parent, props) {
+    this.kind = kind // module, function, class or comp
+    this.parent = parent
+    this.names = new Set()
+    this.params = new Set()
+    this.globals = new Set()
+    this.nonlocals = new Set()
+    this.deleted = new Set()
+    this.known = new Set()
+    this.used = 0
+    this.most = 0
+    this.yields = false
+    Object.assign(this, props)
+  }
+}
+// Everything a block of statements assigns to.
+function collect(scope, body) {
+  const target = (t) => {
+    if (t.type === 'Name') scope.names.add(t.name)
+    else if (t.type === 'Tuple') t.items.forEach(target)
+    else if (t.type === 'Star') target(t.value)
+    else visit(t)
+  }
+  const visit = (n) => {
+    if (n === null || typeof n !== 'object') return
+    if (Array.isArray(n)) return n.forEach(visit)
+    switch (n.type) {
+      case 'Def':
+        scope.names.add(n.name)
+        visit(n.decorators)
+        visit(n.params.defaults)
+        return visit(Object.values(n.params.onlyDefaults))
+      case 'Lambda':
+        visit(n.params.defaults)
+        return visit(Object.values(n.params.onlyDefaults))
+      case 'Class':
+        scope.names.add(n.name)
+        visit(n.decorators)
+        visit(n.bases)
+        return visit(n.keywords)
+      case 'Assign':
+        n.targets.forEach(target)
+        return visit(n.value)
+      case 'Augment':
+        target(n.target)
+        return visit(n.value)
+      case 'For':
+        target(n.target)
+        break
+      case 'With':
+        for (const [, t] of n.items) if (t) target(t)
+        break
+      case 'Try':
+        for (const h of n.handlers) if (h.name) scope.names.add(h.name)
+        break
+      case 'Import':
+        for (const [, name] of n.names) scope.names.add(name)
+        return
+      case 'From':
+        for (const [, name] of n.names) scope.names.add(name)
+        return
+      case 'Walrus':
+        scope.names.add(n.name)
+        break
+      case 'Del':
+        for (const t of n.targets)
+          if (t.type === 'Name') {
+            scope.names.add(t.name)
+            scope.deleted.add(t.name)
+          } else visit(t)
+        return
+      case 'Scope': {
+        const set = n.kind === 'global' ? scope.globals : scope.nonlocals
+        for (const name of n.names) {
+          if (scope.params.has(name)) throw new PySyntaxError(`name '${name}' is parameter and ${n.kind}`, n.line)
+          if (scope.names.has(name)) throw new PySyntaxError(`name '${name}' is assigned to before ${n.kind} declaration`, n.line)
+          set.add(name)
+        }
+        return
+      }
+      case 'Yield':
+        scope.yields = true
+        break
+    }
+    for (const k in n) if (k !== 'type' && k !== 'line' && typeof n[k] === 'object') visit(n[k])
+  }
+  visit(body)
+  for (const name of [...scope.globals, ...scope.nonlocals]) scope.names.delete(name)
+}
+
+export class Compiler {
+  constructor({ builtins, limits, exportsOf, arities }) {
+    this.builtins = builtins
+    this.limits = limits
+    this.exportsOf = exportsOf
+    this.arities = arities // method name → true when every built-in type takes this number of arguments
+    this.consts = []
+    this.count = 0
+    this.line = 0
+    this.module = new Scope('module', null)
+    this.scope = this.module
+    this.loops = []
+    this.handler = null
+  }
+  fail(message, line = this.line) {
+    throw new PySyntaxError(message, line)
+  }
+  id(s) {
+    return s + ++this.count
+  }
+  constant(code) {
+    const old = this.consts.find((c) => c[1] === code)
+    if (old) return old[0]
+    const name = this.id('K')
+    this.consts.push([name, code])
+    return name
+  }
+  temp() {
+    const s = this.scope
+    s.used++
+    if (s.used > s.most) s.most = s.used
+    return 't' + s.used
+  }
+  mark(line) {
+    return `\x01${line}\x02` + (state.track ? `S.line=${line};` : '')
+  }
+
+  // ---------- Whole programs ----------
+  program(body) {
+    // `from x import *` has to be known before anything else.
+    for (const n of body) if (n.type === 'From' && n.names === '*') n.names = this.exportsOf(n.module).map((x) => [x, x])
+    collect(this.module, body)
+    this.findGlobals(body)
+    const code = this.block(body)
+    const names = [...this.module.names]
+    const vars = [...names.map((n) => '$' + n), ...this.temps(this.module)]
+    return this.lay(
+      `(function(R,B,S){"use strict";const {${this.helpers}}=R;\n` +
+        `${vars.length ? `var ${vars.join(',')};` : ''}const E=s=>eval(s);R.hook(E);${this.constants()}${code}\x010\x02})`,
+    )
+  }
+  constants() {
+    const code = this.consts.map(([n, c]) => `const ${n}=${c};`).join('')
+    this.consts = []
+    return code
+  }
+  // Names that a function declares `global` belong to the module.
+  findGlobals(body) {
+    const visit = (n) => {
+      if (n === null || typeof n !== 'object') return
+      if (Array.isArray(n)) return n.forEach(visit)
+      if (n.type === 'Scope' && n.kind === 'global') for (const x of n.names) this.module.names.add(x)
+      for (const k in n) if (typeof n[k] === 'object') visit(n[k])
+    }
+    visit(body)
+  }
+  expression(node) {
+    collect(this.module, node)
+    this.scope = this.module
+    this.module.used = this.module.most = 0
+    this.module.known = new Set()
+    const extra = []
+    collect({ names: { add: (n) => extra.push(n) }, params: new Set(), globals: new Set(), nonlocals: new Set(), deleted: new Set() }, node)
+    this.line = node.line
+    const code = this.expr(node)
+    const vars = [...this.temps(this.module), ...extra.filter((n) => !this.declared.has(n)).map((n) => '$' + n)]
+    return `(()=>{${vars.length ? `var ${vars.join(',')};` : ''}${this.constants()}return ${code}\n})()`.replace(/\x01\d+\x02/g, '\n')
+  }
+  temps(scope) {
+    return Array.from({ length: scope.most }, (_, i) => 't' + (i + 1))
+  }
+  // Give every marked piece its own line and remember which Python line it came from.
+  lay(code) {
+    const map = [undefined]
+    let out = ''
+    let line = 0
+    const parts = code.split(/\x01(\d+)\x02/)
+    for (let i = 0; i < parts.length; i += 2) {
+      if (i) {
+        line = +parts[i - 1]
+        out += '\n'
+      }
+      map.push(line || undefined)
+      const breaks = parts[i].split('\n').length - 1
+      for (let j = 0; j < breaks; j++) map.push(line || undefined)
+      out += parts[i]
+    }
+    return { code: out, map }
+  }
+
+  // ---------- Names ----------
+  where(name) {
+    let s = this.scope
+    const from = s
+    let crossed = false
+    for (; s; s = s.parent) {
+      if (s.kind === 'module') return { scope: s, crossed }
+      if (s.globals.has(name)) return { scope: this.module, crossed: true }
+      if (s.nonlocals.has(name)) {
+        crossed = true
+        continue
+      }
+      if (s.names.has(name) && (s.kind !== 'class' || s === from)) return { scope: s, crossed }
+      if (s.kind === 'function' || s.kind === 'class') crossed = true
+    }
+    return { scope: this.module, crossed }
+  }
+  mangle(name) {
+    if (!name.startsWith('__') || name.endsWith('__')) return name
+    for (let s = this.scope; s; s = s.parent) if (s.kind === 'class') return '_' + s.name.replace(/^_+/, '') + name
+    return name
+  }
+  // The code to read a variable. `sure` means that it’s a plain JavaScript name with a value.
+  read(name) {
+    const { scope, crossed } = this.where(name)
+    if (scope.kind === 'class') {
+      const kept = this.scope
+      this.scope = scope.parent
+      const outer = this.read(name).code
+      this.scope = kept
+      return { code: `(${scope.ns}[${q(name)}]===undefined?${outer}:plainOf(${scope.ns}[${q(name)}]))`, sure: false }
+    }
+    if (scope.kind === 'module') {
+      const inBuiltins = Object.hasOwn(this.builtins, name)
+      if (!scope.names.has(name)) {
+        if (inBuiltins) return { code: 'B.' + name, sure: false, builtin: name }
+        return { code: `unboundName(${q(name)},"G")`, sure: false }
+      }
+      const v = '$' + name
+      if (!crossed && scope.known.has(name)) return { code: v, sure: true, v }
+      if (inBuiltins) return { code: `(${v}===undefined?B.${name}:${v})`, sure: false }
+      return { code: `(${v}===undefined?unboundName(${q(name)},"G"):${v})`, sure: false, v, kind: 'G' }
+    }
+    const v = '_' + name
+    const kind = crossed ? 'F' : 'L'
+    if ((scope.params.has(name) || (!crossed && scope.known.has(name))) && !scope.deleted.has(name)) return { code: v, sure: true, v }
+    return { code: `(${v}===undefined?unboundName(${q(name)},"${kind}"):${v})`, sure: false, v, kind }
+  }
+  builtin(node, name) {
+    return node.type === 'Name' && node.name === name && this.read(name).builtin === name
+  }
+  store(name) {
+    const { scope } = this.where(name)
+    if (scope.kind === 'class') return `${scope.ns}[${q(this.mangle(name))}]`
+    if (scope.kind === 'module') {
+      if (!scope.names.has(name)) scope.names.add(name)
+      return '$' + name
+    }
+    return '_' + name
+  }
+  learn(name) {
+    const { scope, crossed } = this.where(name)
+    if (!crossed && !scope.deleted.has(name)) scope.known.add(name)
+  }
+  get flow() {
+    let s = this.scope
+    while (s.kind === 'comp') s = s.parent
+    return s
+  }
+
+  // ---------- Expressions ----------
+  // Code for a value. Parts from another line get their own line, for error messages.
+  expr(n) {
+    if (!n.line || n.line === this.line) return this.value(n)
+    const { line } = this
+    this.line = n.line
+    const code = this.value(n)
+    this.line = line
+    if (/^[\w$.]+$/.test(code)) return code
+    const back = `\x01${line}\x02`
+    return state.track ? `(\x01${n.line}\x02S.line=${n.line},${code}${back})` : `(\x01${n.line}\x02${code}${back})`
+  }
+  // The same for code that isn’t one expression in the tree.
+  at(line, make) {
+    const old = this.line
+    if (line === old) return make()
+    this.line = line
+    const code = make()
+    this.line = old
+    return `(\x01${line}\x02${code}\x01${old}\x02)`
+  }
+  // [code that evaluates it once, code to use it again]
+  twice(n) {
+    const code = this.expr(n)
+    if (/^(?:[$_][\p{L}\p{N}_$]*|K\d+|-?\d+|null|true|false)$/u.test(code)) return [code, code]
+    const t = this.temp()
+    return [`(${t}=${code})`, t]
+  }
+  test(n) {
+    switch (n.type) {
+      case 'Constant':
+        return n.name === 'True' ? 'true' : n.name === 'Ellipsis' ? 'true' : 'false'
+      case 'Not':
+        return `!${this.test(n.value)}`
+      case 'Bool':
+        return `(${n.items.map((x) => this.test(x)).join(n.op === 'and' ? '&&' : '||')})`
+      case 'Compare':
+        if (n.line === this.line) return this.compare(n, true)
+    }
+    return `tr(${this.expr(n)})`
+  }
+  one(op, a, b) {
+    return op === 'in' ? `isIn(${a},${b})` : op === 'is' ? `is(${a},${b})` : `${compares[op]}(${a},${b})`
+  }
+  compare(n, asTest) {
+    const { left, rest } = n
+    const make = (op, a, b, last) => {
+      if (op === 'not in') return `!isIn(${a},${b})`
+      if (op === 'is not') return `!is(${a},${b})`
+      const code = this.one(op, a, b)
+      return (asTest || !last) && compares[op] ? `tr(${code})` : code
+    }
+    if (rest.length === 1) {
+      const [op, right] = rest[0]
+      if (right.type === 'Constant' && (op === 'is' || op === 'is not')) {
+        const c = { None: 'null', True: 'true', False: 'false', Ellipsis: 'B.Ellipsis' }[right.name]
+        return `(${this.expr(left)}${op === 'is' ? '===' : '!=='}${c})`
+      }
+      return make(op, this.expr(left), this.expr(right), true)
+    }
+    // a < b < c looks at b once, and stops at the first false answer.
+    let a = this.expr(left)
+    const parts = []
+    let result
+    rest.forEach(([op, right], i) => {
+      const last = i === rest.length - 1
+      const [first, again] = last ? [this.expr(right)] : this.twice(right)
+      if (asTest || last) parts.push(make(op, a, first, true))
+      else {
+        result ??= this.temp()
+        parts.push(`tr(${result}=${op === 'not in' || op === 'is not' ? make(op, a, first) : this.one(op, a, first)})`)
+      }
+      a = again
+    })
+    if (asTest) return `(${parts.join('&&')})`
+    return `(${parts.slice(0, -1).join('&&')}?${parts.at(-1)}:${result})`
+  }
+  number(s) {
+    if (/^0[xob]/i.test(s) || /^\d+$/.test(s)) {
+      const v = BigInt(/^\d+$/.test(s) ? s.replace(/^0+(?=\d)/, '') : s.toLowerCase())
+      return v <= 9007199254740991n ? String(v) : this.constant(v + 'n')
+    }
+    const v = Number(s)
+    return typeof flt(v) === 'number' ? (v === Infinity ? 'Infinity' : String(v)) : this.constant(`flt(${v})`)
+  }
+  string(s) {
+    return q(text(s)).replace(/[\x7f-\x9f\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))
+  }
+  fixed(n) {
+    // Tuples of plain values never change, so one is enough.
+    return ['Number', 'String', 'Constant'].includes(n.type) || (n.type === 'Unary' && n.op === '-' && n.value.type === 'Number') || (n.type === 'Tuple' && n.items.length > 0 && n.items.every((x) => this.fixed(x)))
+  }
+  items(list) {
+    return list.map((x) => (x.type === 'Star' ? `...spread(${this.expr(x.value)})` : this.expr(x))).join(',')
+  }
+  value(n) {
+    switch (n.type) {
+      case 'Name':
+        return this.read(this.mangle(n.name)).code
+      case 'Raw':
+        return n.code
+      case 'Number':
+        return this.number(n.text)
+      case 'String':
+        return this.string(n.value)
+      case 'Constant':
+        return { None: 'null', True: 'true', False: 'false', Ellipsis: 'B.Ellipsis' }[n.name]
+      case 'Format':
+        return this.format(n.parts)
+      case 'List':
+        return `[${this.items(n.items)}]`
+      case 'Tuple': {
+        if (this.fixed(n)) {
+          const { line } = this
+          const code = `new Tuple([${n.items.map((x) => this.value(x)).join(',')}])`
+          this.line = line
+          return this.constant(code)
+        }
+        return `new Tuple([${this.items(n.items)}])`
+      }
+      case 'Set':
+        return `setOf([${this.items(n.items)}])`
+      case 'Dict':
+        if (!n.entries.length) return 'new Dict()'
+        return `makeDict([${n.entries.map(([k, v]) => (k ? `${this.expr(k)},${this.expr(v)}` : `undefined,${this.expr(v)}`)).join(',')}])`
+      case 'Unary': {
+        if (n.op === '-' && n.value.type === 'Number') {
+          const c = this.number(n.value.text)
+          if (/^[\d.e+-]+$/.test(c)) return c === '0' ? '0' : `-${c}`
+          if (c === 'Infinity') return '-Infinity'
+        }
+        const v = this.expr(n.value)
+        return n.op === '-' ? `neg(${v})` : `unary(${q(n.op)},${v})`
+      }
+      case 'Not':
+        return `!${this.test(n.value)}`
+      case 'Binary': {
+        const { op, left, right } = n
+        if (op === '%' && left.type === 'Binary' && left.op === '*' && left.line === this.line)
+          return `mulmod(${this.expr(left.left)},${this.expr(left.right)},${this.expr(right)})`
+        return `${binary[op]}(${this.expr(left)},${this.expr(right)})`
+      }
+      case 'Compare':
+        return this.compare(n, false)
+      case 'Bool': {
+        // `a or b` gives one of its values, not True or False.
+        const go = (i) => {
+          if (i === n.items.length - 1) return this.expr(n.items[i])
+          const [first, again] = this.twice(n.items[i])
+          return n.op === 'or' ? `(tr(${first})?${again}:${go(i + 1)})` : `(tr(${first})?${go(i + 1)}:${again})`
+        }
+        return go(0)
+      }
+      case 'IfExp':
+        return `(${this.test(n.test)}?${this.expr(n.body)}:${this.expr(n.orelse)})`
+      case 'Walrus': {
+        const v = this.expr(n.value)
+        for (let s = this.scope; s?.kind === 'comp'; s = s.parent)
+          if (s.names.has(n.name)) this.fail(`assignment expression cannot rebind comprehension iteration variable '${n.name}'`, n.line)
+        const { scope } = this
+        while (this.scope.kind === 'comp') this.scope = this.scope.parent
+        const to = this.store(n.name)
+        this.scope = scope
+        return `(${to}=${v})`
+      }
+      case 'Lambda':
+        return this.func({ ...n, name: '<lambda>', body: [{ type: 'Return', value: n.value, line: n.value.line }] }, false)
+      case 'Comp':
+        return this.comp(n)
+      case 'Attr': {
+        const name = this.mangle(n.name)
+        const [first, again] = this.twice(n.value)
+        const t = this.temp()
+        // `x.name` straight away, and everything unusual in attr().
+        return `((${t}=${first}?.$${name})!==undefined&&typeof ${t}!=="function"?${t}:attr(${again},${q(name)}))`
+      }
+      case 'Index':
+        return `getitem(${this.expr(n.value)},${this.expr(n.index)})`
+      case 'Slice':
+        return `getslice(${this.expr(n.value)},${this.slice(n)})`
+      case 'Call':
+        return this.call(n)
+      case 'Yield': {
+        const f = this.flow
+        if (this.scope.kind === 'comp') this.fail("'yield' inside a comprehension", n.line)
+        if (f.kind !== 'function') this.fail("'yield' outside function", n.line)
+        if (n.from) return this.after(`((yield* yieldFrom(${this.expr(n.value)}))??null)`)
+        return this.after(`((yield ${n.value ? this.expr(n.value) : 'null'})??null)`)
+      }
+      case 'Star':
+        this.fail("can't use starred expression here", n.line)
+    }
+    throw Error('Unknown expression ' + n.type)
+  }
+  slice(n) {
+    return [n.from, n.to, n.step].map((x) => (x ? this.expr(x) : 'null')).join(',')
+  }
+  // Without line numbers in the stack, set the line again after calling other code.
+  after(code) {
+    return state.track ? `back(${code},${this.line})` : code
+  }
+  format(parts) {
+    const code = parts.map((p) => {
+      if (typeof p === 'string') return this.string(p)
+      const spec = p.spec.length ? this.format(p.spec) : ''
+      const v = this.expr(p.value)
+      return p.show || spec ? `fstring(${v},${p.show ? q(p.show) : 'null'}${spec ? ',' + spec : ''})` : `fstring(${v})`
+    })
+    if (!code.length) return '""'
+    return code.length === 1 ? code[0] : `(${code.join('+')})`
+  }
+  call(n) {
+    return this.after(this.plainCall(n))
+  }
+  plainCall({ value: f, args, keywords }) {
+    const spread = args.some((a) => a.type === 'Star')
+    // super().name(…)
+    const inside = this.superArgs()
+    if (inside && f.type === 'Attr' && f.value.type === 'Call' && this.builtin(f.value.value, 'super') && !f.value.args.length) {
+      const [C, self] = inside
+      const target = `superCall(${C},${self},${q(this.mangle(f.name))})`
+      if (keywords.length) return `applyKw(${target},${self},[${this.items(args)}],${this.keywords(keywords)})`
+      return `${target}.call(${[self, ...(args.length ? [this.items(args)] : [])].join(',')})`
+    }
+    if (inside && this.builtin(f, 'super') && !args.length) return `new Super(${inside.join(',')})`
+    if (keywords.length) {
+      const known = f.type === 'Name' && this.read(f.name).v
+      const kw = () => this.keywords(keywords, known ? `nameFor(${known})` : undefined)
+      if (f.type === 'Attr')
+        return `callMethodKw(${this.expr(f.value)},${q(this.mangle(f.name))},[${this.items(args)}],${kw()})`
+      return `callKw(${this.expr(f)},[${this.items(args)}],${kw()})`
+    }
+    if (f.type === 'Attr') {
+      const name = this.mangle(f.name)
+      const [first, again] = this.twice(f.value)
+      const known = this.arities(name, args.length)
+      const fine = !spread && known !== false
+      const check = fine ? '' : `&&!${again}.$${name}.bi`
+      const target = `(typeof ${first}?.$${name}==="function"${check}?${again}:m(${again},${q(name)}${spread ? '' : ',' + args.length})).$${name}`
+      const code = `${target}(${this.items(args)})`
+      return f.line === this.line ? code : `(\x01${f.line}\x02${code}\x01${this.line}\x02)`
+    }
+    if (f.type === 'Name') {
+      const at = this.read(this.mangle(f.name))
+      if (at.builtin) return this.builtinCall(at.builtin, args, spread)
+      if (at.v) return `(typeof ${at.v}==="function"?${at.v}:callable(${at.v},${q(f.name)},"${at.kind ?? 'G'}"))(${this.items(args)})`
+    }
+    const [first, again] = this.twice(f)
+    return `(typeof ${first}==="function"?${again}:callable(${again}))(${this.items(args)})`
+  }
+  keywords(list, name = '"function"') {
+    const names = list.map(([k]) => k).filter(Boolean)
+    const twice = names.find((k, i) => names.indexOf(k) !== i)
+    if (twice) this.fail(`keyword argument repeated: ${twice}`)
+    return `keywords(${name},${list.map(([k, v]) => `${k ? q(k) : 'null'},${this.expr(v)}`).join(',')})`
+  }
+  superArgs() {
+    let s = this.scope
+    while (s && s.kind !== 'function') s = s.parent
+    let c = s
+    while (c && c.kind !== 'class') c = c.parent
+    if (!c || !s.first) return null
+    return [c.js, '_' + s.first]
+  }
+  builtinCall(name, args, spread) {
+    const f = this.builtins[name]
+    const n = args.length
+    if (!spread) {
+      const min = f?.min ?? 0
+      const max = f?.max ?? this.limits[name] ?? Infinity
+      if (n < min || n > max) return `wrongCount(B.${name},${q(name)},${n},[${this.items(args)}])`
+      const [a] = args
+      if (n === 1 && a.type === 'Comp' && a.kind === 'gen') {
+        // These read everything at once, so a list is quicker than a generator.
+        if (['sum', 'min', 'max', 'sorted', 'tuple', 'frozenset', 'dict'].includes(name)) return `B.${name}(${this.expr({ ...a, kind: 'list' })})`
+        if (name === 'list' || name === 'set' || name === 'any' || name === 'all') return this.expr({ ...a, kind: name })
+      }
+      if (n === 2 && (name === 'max' || name === 'min')) return `${name}2(${this.items(args)})`
+      if (name === 'len') return `len(${this.expr(a)})`
+      if (name === 'str' && n === 1) return `str(${this.expr(a)})`
+    }
+    if (typeof f !== 'function') return `callable(B.${name})(${this.items(args)})`
+    return `B.${name}(${this.items(args)})`
+  }
+
+  // ---------- Loops ----------
+  // Code around a loop body. `iter` is a node, or code that is already evaluated.
+  loop(target, iter, body) {
+    const { type, value: f, args, keywords } = iter
+    const call = type === 'Call' && !keywords.length && !args.some((a) => a.type === 'Star')
+    const pair = target.type === 'Tuple' && target.items.length === 2 && !target.items.some((t) => t.type === 'Star')
+    if (call && this.builtin(f, 'range') && args.length >= 1 && args.length <= 3) {
+      const [a, b, s] = args.length === 1 ? [null, args[0]] : args
+      const step = !s ? 1 : s.type === 'Number' && /^[1-9]\d{0,9}$/.test(s.text) ? +s.text : s.type === 'Unary' && s.op === '-' && s.value.type === 'Number' && /^[1-9]\d{0,9}$/.test(s.value.text) ? -s.value.text : 0
+      if (step) {
+        const i = this.id('i')
+        const e = this.id('e')
+        const from = a ? `idx(${this.expr(a)})` : '0'
+        const to = `idx(${this.expr(b)})`
+        const move = step === 1 ? `${i}++` : step === -1 ? `${i}--` : `${i}+=${step}`
+        return [`for(let ${i}=${from},${e}=${to};${i}${step > 0 ? '<' : '>'}${e};${move}){`, () => this.assign(target, i) + body(), '}']
+      }
+    }
+    if (call && pair && this.builtin(f, 'enumerate') && (args.length === 1 || args.length === 2)) {
+      const v = this.id('v')
+      const i = this.id('i')
+      const src = this.id('s')
+      return [
+        `{const ${src}=it(${this.expr(args[0])});let ${i}=${args[1] ? `idx(${this.expr(args[1])})` : '0'};for(const ${v} of ${src}){`,
+        () => this.assign(target.items[0], i) + `${i}++;` + this.assign(target.items[1], v) + body(),
+        '}}',
+      ]
+    }
+    if (call && pair && f.type === 'Attr' && f.name === 'items' && !args.length) {
+      const v = this.id('v')
+      return [`for(const ${v} of pairs(${this.expr(f.value)})){`, () => this.assign(target, v) + body(), '}']
+    }
+    const from = `it(${this.expr(iter)})`
+    if (target.type === 'Name' && this.where(target.name).scope.kind !== 'class') {
+      const code = `for(${this.store(target.name)} of ${from}){`
+      return [code, () => (this.learn(target.name), body()), '}']
+    }
+    const v = this.id('v')
+    return [`for(const ${v} of ${from}){`, () => this.assign(target, v) + body(), '}']
+  }
+  comp(n) {
+    const outer = this.scope
+    const [first, ...others] = n.parts
+    const inner = new Scope('comp', outer)
+    const names = (t) => (t.type === 'Name' ? inner.names.add(t.name) : t.type === 'Tuple' ? t.items.forEach(names) : t.type === 'Star' && names(t.value))
+    for (const p of n.parts) names(p.target)
+    // The first iterable is worked out before the comprehension starts.
+    let iter = first.iter
+    let given = []
+    let params = []
+    if (iter.type === 'Call' && this.builtin(iter.value, 'range') && !iter.keywords.length && iter.args.length <= 3 && n.kind !== 'gen') {
+      const names = []
+      const args = iter.args.map((a) => {
+        if (a.type === 'Star' || this.fixed(a)) return a
+        const p = this.id('p')
+        names.push(p)
+        given.push(this.expr(a))
+        return { type: 'Raw', code: p }
+      })
+      if (!iter.args.some((a) => a.type === 'Star')) {
+        iter = { ...iter, args }
+        params = names
+      } else given = []
+    }
+    if (iter === first.iter) {
+      const p = this.id('p')
+      params = [p]
+      given = [n.kind === 'gen' ? `iter(${this.expr(iter)})` : this.expr(iter)]
+      iter = { type: 'Raw', code: p }
+    }
+    this.scope = inner
+    const r = this.id('r')
+    const inside = () => {
+      if (n.kind === 'dict') {
+        const k = this.expr(n.item)
+        return `${r}.put(${k},${this.expr(n.value)});`
+      }
+      const { item } = n
+      if (item.type === 'Star') return `for(const x of it(${this.expr(item.value)}))${n.kind === 'gen' ? 'yield x' : n.kind === 'set' ? `${r}.add(x)` : `${r}.push(x)`};`
+      if (n.kind === 'any') return `if(${this.test(item)})return true;`
+      if (n.kind === 'all') return `if(!${this.test(item)})return false;`
+      const v = this.expr(item)
+      return n.kind === 'gen' ? `yield ${v};` : n.kind === 'set' ? `${r}.add(${v});` : `${r}.push(${v});`
+    }
+    const nest = (i) => {
+      if (i === n.parts.length) return inside()
+      const p = i ? others[i - 1] : { ...first, iter }
+      const [open, middle, close] = this.loop(p.target, p.iter, () => {
+        const tests = p.tests.map((t) => `if(!${this.test(t)})continue;`).join('')
+        return tests + nest(i + 1)
+      })
+      return open + middle() + close
+    }
+    const body = nest(0)
+    this.scope = outer
+    const vars = [...[...inner.names].map((x) => '_' + x), ...this.temps(inner)]
+    const start = vars.length ? `var ${vars.join(',')};` : ''
+    if (n.kind === 'gen') return `new Gen((function*(${params}){${start}${body}})(${given}),"<genexpr>")`
+    const [make, end] = { list: ['[]', r], set: ['new PySet()', r], dict: ['new Dict()', r], any: ['', 'false'], all: ['', 'true'] }[n.kind]
+    return `((${params})=>{${start}${make ? `const ${r}=${make};` : ''}${body}return ${end}})(${given})`
+  }
+
+  // ---------- Assignment ----------
+  // `v` must be code that is safe to repeat: a name or a constant.
+  assign(t, v) {
+    switch (t.type) {
+      case 'Name': {
+        const code = `${this.store(t.name)}=${v};`
+        this.learn(t.name)
+        return code
+      }
+      case 'Attr': {
+        const name = this.mangle(t.name)
+        const [first, again] = this.twice(t.value)
+        return `if(${first}?.ok$===true)${again}.$${name}=${v};else setattr(${again},${q(name)},${v});`
+      }
+      case 'Index':
+        return `setitem(${this.expr(t.value)},${this.expr(t.index)},${v});`
+      case 'Slice':
+        return `setslice(${this.expr(t.value)},${this.slice(t)},${v});`
+      case 'Star':
+        this.fail('starred assignment target must be in a list or tuple', t.line)
+        break
+      case 'Tuple': {
+        const stars = t.items.filter((x) => x.type === 'Star').length
+        if (stars > 1) this.fail('multiple starred expressions in assignment', t.line)
+        const at = t.items.findIndex((x) => x.type === 'Star')
+        const u = this.id('u')
+        const direct = t.items.every((x) => x.type === 'Name')
+        const n = t.items.length
+        const get = stars ? `unpackStar(${v},${at},${n - at - 1})` : `unpack(${v},${n})`
+        // Copy first when the assignments could change the list that is being unpacked.
+        return `{const ${u}=${direct || stars ? get : `[...${get}]`};${t.items.map((x, i) => this.assign(x.type === 'Star' ? x.value : x, `${u}[${i}]`)).join('')}}`
+      }
+    }
+    throw Error('Unknown target ' + t.type)
+  }
+  stable(n) {
+    return n.type === 'Constant' || n.type === 'Number' || (n.type === 'String' && n.value.length < 40) || (n.type === 'Name' && this.read(n.name).sure)
+  }
+
+  // ---------- Statements ----------
+  block(list) {
+    return list.map((n) => this.statement(n)).join('')
+  }
+  statement(n) {
+    this.line = n.line
+    this.scope.used = 0
+    return this.mark(n.line) + this.run(n)
+  }
+  // Compile a branch and give back the names that are certain at its end.
+  branch(list, before) {
+    const { flow } = this
+    flow.known = new Set(before)
+    const code = this.block(list)
+    const after = flow.known
+    const last = list.at(-1)?.type
+    return [code, ['Return', 'Raise', 'Break', 'Continue'].includes(last) ? null : after]
+  }
+  run(n) {
+    const { flow } = this
+    switch (n.type) {
+      case 'Pass':
+      case 'Scope':
+        if (n.kind === 'nonlocal') this.checkNonlocal(n)
+        else if (n.kind === 'global' && this.scope.kind === 'module') return ''
+        return ''
+      case 'Expr': {
+        const v = n.value
+        if (v.type === 'String' || v.type === 'Constant') return ''
+        if (v.type === 'Yield' && !v.from && !state.track && flow.kind === 'function') return `yield ${v.value ? this.expr(v.value) : 'null'};`
+        return this.expr(v) + ';'
+      }
+      case 'Assign':
+        return this.assignment(n)
+      case 'Augment':
+        return this.augment(n)
+      case 'If': {
+        const before = flow.known
+        const test = this.test(n.test)
+        const [body, a] = this.branch(n.body, before)
+        const [orelse, b] = this.branch(n.orelse, before)
+        flow.known = !a ? b || new Set(before) : !b ? a : new Set([...a].filter((x) => b.has(x)))
+        return `if(${test}){${body}}${n.orelse.length ? `else{${orelse}}` : ''}`
+      }
+      case 'While':
+      case 'For': {
+        const before = new Set(flow.known)
+        const done = n.orelse.length ? this.id('b') : ''
+        this.loops.push(done)
+        let code
+        if (n.type === 'While') {
+          const test = this.test(n.test)
+          code = `while(${state.track ? `(S.line=${n.line},${test})` : test}){${this.branch(n.body, before)[0]}}`
+        } else {
+          const [open, middle, close] = this.loop(n.target, n.iter, () => this.block(n.body))
+          const reset = state.track ? `S.line=${n.line};` : ''
+          code = open + reset + middle() + close
+        }
+        this.loops.pop()
+        flow.known = new Set(before)
+        if (!done) return code
+        const orelse = this.block(n.orelse)
+        flow.known = before
+        return `{let ${done}=false;${code}if(!${done}){${orelse}}}`
+      }
+      case 'Break': {
+        if (!this.loops.length || this.loops.at(-1) === null) this.fail("'break' outside loop", n.line)
+        const done = this.loops.at(-1)
+        return done ? `${done}=true;break;` : 'break;'
+      }
+      case 'Continue':
+        if (!this.loops.length || this.loops.at(-1) === null) this.fail("'continue' not properly in loop", n.line)
+        return 'continue;'
+      case 'Return':
+        if (flow.kind !== 'function') this.fail("'return' outside function", n.line)
+        return `return ${n.value ? this.expr(n.value) : 'null'};`
+      case 'Raise':
+        if (!n.value) return this.handler ? `throw ${this.handler};` : 'throw again();'
+        return `throw raise(${this.expr(n.value)}${n.cause ? ',' + this.expr(n.cause) : ''});`
+      case 'Assert':
+        return `if(!${this.test(n.test)})throw err("AssertionError"${n.message ? ',' + this.expr(n.message) : ''});`
+      case 'Del':
+        return n.targets.map((t) => this.remove(t)).join('')
+      case 'Import':
+        return n.names
+          .map(([module, name]) => {
+            const whole = module.includes('.') && name === module.split('.')[0]
+            const code = `${this.store(name)}=${whole ? `(load(${q(module)}),load(${q(name)}))` : `load(${q(module)})`};`
+            this.learn(name)
+            return code
+          })
+          .join('')
+      case 'From':
+        if (n.names === '*') this.fail('import * only allowed at module level', n.line)
+        if (!n.names.length) return `load(${q(n.module)});`
+        return n.names
+          .map(([what, name]) => {
+            const code = `${this.store(name)}=pull(${q(n.module)},${q(what)});`
+            this.learn(name)
+            return code
+          })
+          .join('')
+      case 'Def': {
+        const inClass = this.scope.kind === 'class'
+        const special = ['__new__', '__init_subclass__', '__class_getitem__'].includes(n.name)
+        const asMethod = inClass && !n.decorators.length && !special && n.params.names.length > n.params.defaults.length
+        let f = this.func(n, asMethod)
+        if (inClass && n.name === '__class_getitem__') f = `B.classmethod(${f})`
+        return this.named(n, f)
+      }
+      case 'Class':
+        return this.named(n, this.cls(n))
+      case 'Try':
+        return this.tries(n)
+      case 'With':
+        return this.withs(n)
+    }
+    throw Error('Unknown statement ' + n.type)
+  }
+  named(n, code) {
+    for (const d of [...n.decorators].reverse()) code = this.at(d.line, () => this.after(`callable(${this.expr(d)})(${code})`))
+    code = `${this.store(n.name)}=${code};`
+    this.learn(n.name)
+    return code
+  }
+  checkNonlocal(n) {
+    for (const name of n.names) {
+      let s = this.scope.parent
+      while (s && !(s.kind === 'function' && s.names.has(name))) s = s.parent
+      if (!s) this.fail(this.scope.kind === 'module' ? 'nonlocal declaration not allowed at module level' : `no binding for nonlocal '${name}' found`, n.line)
+    }
+  }
+  assignment(n) {
+    const { targets, value } = n
+    const [t] = targets
+    let code = ''
+    if (n.hint && this.scope.kind === 'class' && t.type === 'Name') code += `${this.scope.js}.notes.push({name:${q(t.name)},kind:${q(n.kind || '')}});`
+    if (!value) return code
+    if (targets.length === 1) {
+      if (t.type === 'Name') {
+        const v = this.expr(value)
+        code += `${this.store(t.name)}=${v};`
+        this.learn(t.name)
+        return code
+      }
+      const literal = (value.type === 'Tuple' || value.type === 'List') && t.type === 'Tuple'
+      if (literal && value.items.length === t.items.length && ![...value.items, ...t.items].some((x) => x.type === 'Star')) {
+        // a, b = b, a
+        const list = value.items.map((x) => {
+          if (x.type === 'Constant' || x.type === 'Number') return this.expr(x)
+          const v = this.temp()
+          code += `${v}=${this.expr(x)};`
+          return v
+        })
+        return code + t.items.map((x, i) => this.assign(x, list[i])).join('')
+      }
+      if (this.stable(value)) return code + this.assign(t, this.expr(value))
+    }
+    const v = this.temp()
+    return `${code}${v}=${this.expr(value)};${targets.map((x) => this.assign(x, v)).join('')}`
+  }
+  augment({ target: t, op, value }) {
+    const f = 'i' + binary[op]
+    if (t.type === 'Name') return `${this.store(t.name)}=${f}(${this.read(t.name).code},${this.expr(value)});`
+    const [a, a2] = this.twice(t.value)
+    const first = a === a2 ? '' : a + ';'
+    if (t.type === 'Attr') {
+      const name = this.mangle(t.name)
+      const v = this.temp()
+      return `${first}${v}=${f}(attr(${a2},${q(name)}),${this.expr(value)});if(${a2}?.ok$===true)${a2}.$${name}=${v};else setattr(${a2},${q(name)},${v});`
+    }
+    if (t.type === 'Slice') {
+      const parts = [t.from, t.to, t.step].map((x) => (x ? this.twice(x) : ['null', 'null']))
+      const before = parts.map(([x, y]) => (x === y ? '' : x + ';')).join('')
+      const at = parts.map((p) => p[1]).join(',')
+      return `${first}${before}setslice(${a2},${at},${f}(getslice(${a2},${at}),${this.expr(value)}));`
+    }
+    const [i, i2] = this.twice(t.index)
+    return `${first}${i === i2 ? '' : i + ';'}setitem(${a2},${i2},${f}(getitem(${a2},${i2}),${this.expr(value)}));`
+  }
+  remove(t) {
+    if (t.type === 'Tuple') return t.items.map((x) => this.remove(x)).join('')
+    if (t.type === 'Name') {
+      const at = this.store(t.name)
+      return this.scope.kind === 'class' ? `delete ${at};` : `if(${at}===undefined)${this.read(t.name).code};${at}=undefined;`
+    }
+    if (t.type === 'Attr') return `delattr(${this.expr(t.value)},${q(this.mangle(t.name))});`
+    if (t.type === 'Index') return `delitem(${this.expr(t.value)},${this.expr(t.index)});`
+    return `setslice(${this.expr(t.value)},${this.slice(t)});`
+  }
+  tries({ body, handlers, orelse, last }) {
+    const { flow } = this
+    const before = new Set(flow.known)
+    let code
+    if (handlers.length) {
+      const ok = orelse.length ? this.id('b') : ''
+      const e = this.id('x')
+      const [inside, after] = this.branch(body, before)
+      code = `try{${inside}${ok ? `${ok}=true;` : ''}}catch(${e}){${e}=caught(${e});`
+      const old = this.handler
+      this.handler = e
+      const ends = [after]
+      handlers.forEach((h, i) => {
+        if (!h.test && i < handlers.length - 1) this.fail("default 'except:' must be last", h.line)
+        this.line = h.line
+        this.scope.used = 0
+        flow.known = new Set(before)
+        const test = h.test ? `matches(${e},${this.expr(h.test)})` : 'true'
+        let start = ''
+        if (h.name) start = this.assign({ type: 'Name', name: h.name }, e)
+        const [part, end] = this.branch(h.body, flow.known)
+        if (h.name) end?.delete(h.name)
+        ends.push(end)
+        code += `${i ? 'else ' : ''}${this.mark(h.line)}if(${test}){${start}${part}${h.name ? `${this.store(h.name)}=undefined;` : ''}}`
+      })
+      this.handler = old
+      code += `else throw ${e}}`
+      flow.known = new Set(after || before)
+      if (ok) {
+        const [more, end] = this.branch(orelse, after || before)
+        ends[0] = end
+        code = `{let ${ok}=false;${code}if(${ok}){${more}}}`
+      }
+      const live = ends.filter(Boolean)
+      flow.known = live.length ? new Set([...live[0]].filter((x) => live.every((s) => s.has(x)))) : new Set(before)
+    } else {
+      code = ''
+      const [inside, after] = this.branch(body, before)
+      code = `{${inside}}`
+      flow.known = after || new Set(before)
+    }
+    if (last.length) {
+      const known = flow.known
+      const loops = this.loops
+      const [end] = this.branch(last, before)
+      this.loops = loops
+      flow.known = known
+      code = `try{${code}}finally{${end}}`
+    }
+    return code
+  }
+  withs({ items, body, line }) {
+    const go = (i) => {
+      if (i === items.length) return this.block(body)
+      const [value, target] = items[i]
+      const c = this.id('c')
+      const v = this.id('v')
+      const ok = this.id('b')
+      const e = this.id('x')
+      this.line = line
+      const open = `const ${c}=${this.expr(value)};const ${v}=enter(${c});`
+      const set = target ? this.assign(target, v) : ''
+      const known = new Set(this.flow.known)
+      const inside = go(i + 1)
+      this.flow.known = known
+      return `{${open}let ${ok}=true;try{${set}${inside}}catch(${e}){${ok}=false;${e}=caught(${e});if(!leave(${c},${e}))throw ${e}}finally{if(${ok})leave(${c},null)}}`
+    }
+    return go(0)
+  }
+
+  // ---------- Functions and classes ----------
+  path(name) {
+    let out = name
+    for (let s = this.scope; s; s = s.parent) {
+      if (s.kind === 'function') out = s.name + '.<locals>.' + out
+      else if (s.kind === 'class') out = s.name + '.' + out
+    }
+    return out
+  }
+  func(n, asMethod) {
+    const { params: p, body, line } = n
+    const outer = this.scope
+    const kept = [this.line, this.loops, this.handler]
+    const names = p.names.map((x) => this.mangle(x))
+    const all = unique([...names, ...p.only, ...(p.rest ? [p.rest] : []), ...(p.extra ? [p.extra] : [])])
+    const doc = n.type !== 'Lambda' && body[0]?.type === 'Expr' && body[0].value.type === 'String' ? body[0].value.value : undefined
+    const meta = this.constant(
+      q({ name: n.name, qual: this.path(n.name), names, defaults: p.defaults.length, only: p.only, rest: !!p.rest, extra: !!p.extra, self: asMethod, posonly: p.posonly || 0, doc }),
+    )
+    // Default values are worked out once, where the function is defined.
+    const values = p.defaults.map((d) => this.expr(d))
+    const only = Object.entries(p.onlyDefaults).map(([k, d]) => `${q(k)}:${this.expr(d)}`)
+    const scope = new Scope('function', outer, { name: n.name, first: names[0] })
+    for (const x of all) {
+      scope.params.add(x)
+      scope.names.add(x)
+    }
+    collect(scope, body)
+    this.scope = scope
+    this.loops = [null]
+    this.handler = null
+    const D = values.length || only.length ? this.id('d') : ''
+    const complex = p.rest || p.extra || p.only.length
+    const own = asMethod ? names.slice(1) : names
+    let head = asMethod ? `var _${names[0]}=this;` : ''
+    let signature
+    if (complex) {
+      const list = [...own, ...(p.rest ? [p.rest] : []), ...p.only, ...(p.extra ? [p.extra] : [])]
+      signature = '...a'
+      head += `a=bind(${meta},${D || 'null'},a);var ${list.map((x, i) => `_${x}=a[${i}]`).join(',')};`
+    } else {
+      signature = own.map((x) => '_' + x).join(',')
+      const max = own.length
+      const min = max - values.length
+      head += min === max ? `if(arguments.length!==${max})badArgs(${meta},arguments);` : `if(${min ? `arguments.length<${min}||` : ''}arguments.length>${max})badArgs(${meta},arguments);`
+      values.forEach((_, i) => {
+        const x = '_' + own[min + i]
+        head += `if(${x}===undefined)${x}=${D}[${i}];`
+      })
+    }
+    let code = this.block(body)
+    const last = body.at(-1).type
+    if (last !== 'Return' && last !== 'Raise') code += 'return null;'
+    const vars = [...[...scope.names].filter((x) => !scope.params.has(x)).map((x) => '_' + x), ...this.temps(scope)]
+    if (vars.length) code = `var ${vars.join(',')};` + code
+    if (scope.yields) code = `return new Gen((function*(){${code}})(),${q(n.name)});`
+    this.scope = outer
+    ;[this.line, this.loops, this.handler] = kept
+    void line
+    // Mark the first line, so that a wrong call isn’t blamed on the function.
+    const f = `function(${signature}){\x010\x02${head}${code}\x01${this.line}\x02}`
+    if (!D) return `fn(${f},${meta})`
+    return `(${D}=>fn(${f},${meta},${D}))(defaults([${values.join(',')}],{${only.join(',')}}))`
+  }
+  cls(n) {
+    const outer = this.scope
+    const kept = [this.line, this.loops, this.handler]
+    const bases = this.items(n.bases)
+    const kw = n.keywords.map(([k, v]) => (k ? `${q(k)}:${this.expr(v)}` : this.fail('** isn’t supported in a class definition'))).join(',')
+    const js = this.id('C')
+    const ns = this.id('n')
+    const scope = new Scope('class', outer, { name: n.name, js, ns })
+    const qual = this.path(n.name)
+    collect(scope, n.body)
+    this.scope = scope
+    this.loops = [null]
+    this.handler = null
+    for (const x of n.body)
+      if (x.type === 'Assign' && x.hint) {
+        const { hintNode: h } = x
+        const base = h?.type === 'Index' ? h.value : h
+        if ((base?.type === 'Name' && base.name === 'ClassVar') || (base?.type === 'Attr' && base.name === 'ClassVar')) x.kind = 'ClassVar'
+      }
+    const first = n.body[0]
+    const doc = first?.type === 'Expr' && first.value.type === 'String' ? `${ns}.__doc__=${this.string(first.value.value)};` : ''
+    const body = this.block(n.body)
+    this.scope = outer
+    const [line, loops, handler] = kept
+    this.line = line
+    this.loops = loops
+    this.handler = handler
+    const vars = [js, ...this.temps(scope)]
+    const make =
+      `function(a,b,c,d){\x010\x02const o=new K();switch(arguments.length){case 0:o.$__init__();break;case 1:o.$__init__(a);break;case 2:o.$__init__(a,b);break;` +
+      `case 3:o.$__init__(a,b,c);break;case 4:o.$__init__(a,b,c,d);break;default:o.$__init__(...arguments)}return o\x01${line}\x02}`
+    return `(()=>{var ${vars.join(',')};const K=function(){};${js}=cls(${make},K,${q(n.name)},${q(qual)},[${bases}],{${kw}});const ${ns}=${js}.ns;${doc}${body}\x01${line}\x02return ${js}=done(${js})})()`
+  }
+}
+void scopeNodes

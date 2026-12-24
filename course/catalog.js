@@ -12,6 +12,7 @@ import utilities from './utilities.js'
 import components from './components.js'
 import browser from './browser.js'
 import design from './design.js'
+import scale from './scale.js'
 import product from './product.js'
 import models from './models.js'
 import library from './library.js'
@@ -23,6 +24,7 @@ import behavioral from './behavioral.js'
 import search from './job-search.js'
 import typescript from './typescript.js'
 import patterns from './patterns.js'
+import pyprep from './pyprep.js'
 import platforms from './platform.js'
 import analysis from './analysis.js'
 import backend from './backend.js'
@@ -64,11 +66,13 @@ const order = [
   'capstone',
   // Interview practice, added in 3.1.0. Add a module next to its topic, and keep the order of the others.
   'coding',
+  'pyprep',
   'patterns',
   'utilities',
   'interfaces',
   'browser',
   'design',
+  'scale',
   'library',
   'motion',
   'product',
@@ -97,6 +101,7 @@ const all = [
   ...components,
   ...browser,
   ...design,
+  ...scale,
   ...product,
   ...models,
   ...library,
@@ -108,6 +113,7 @@ const all = [
   ...search,
   ...typescript,
   ...patterns,
+  ...pyprep,
   ...platforms,
   ...analysis,
   ...backend,
@@ -270,6 +276,8 @@ export const paths = [
       'cases',
       'models',
       'coding',
+      'pyprep',
+      'scale',
       'product',
       'behavioral',
       'loop',
@@ -295,6 +303,7 @@ export const paths = [
       'peopleops',
       'product',
       'design',
+      'scale',
       'behavioral',
       'loop',
     ],
@@ -320,10 +329,12 @@ export const paths = [
       'architecture',
       'onboarding',
       'coding',
+      'pyprep',
       'patterns',
       'utilities',
       'browser',
       'design',
+      'scale',
       'behavioral',
       'loop',
     ],

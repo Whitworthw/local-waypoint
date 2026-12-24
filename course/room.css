@@ -1,1 +1,816 @@
 /* Interview room */
+.roomNote {
+  margin-bottom: 18px;
+  border-color: var(--accent);
+}
+.page .roomNote {
+  color: var(--text);
+}
+.roomNote a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.roomFirst {
+  display: flex;
+  align-items: center;
+  gap: 18px 28px;
+  flex-wrap: wrap;
+  background: var(--wash);
+  border-color: var(--accent);
+}
+.page .roomFirst .grow {
+  flex: 1 1 240px;
+}
+.page .roomFirst .eyebrow,
+.roomNext .eyebrow {
+  color: var(--accent);
+}
+.page .roomFirst h2 {
+  margin: 5px 0 4px;
+  font-size: 25px;
+}
+.page .roomFirst p {
+  color: var(--text);
+  max-width: 60ch;
+}
+.roomFirst .btn {
+  min-height: 48px;
+}
+.roomKinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 12px;
+}
+.roomKind {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 17px 18px;
+  min-height: 84px;
+}
+.roomKind:hover {
+  border-color: var(--accent);
+}
+.roomKind strong {
+  font-size: 16.5px;
+}
+.roomKind > svg:last-child {
+  color: var(--dim);
+}
+
+.roomFour {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+}
+
+/* History */
+.roomRunsHead {
+  align-items: baseline;
+}
+.roomRunsHead .subtle {
+  min-height: 44px;
+}
+.roomTrends {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.roomTrend {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 15px 18px;
+}
+.roomColumns {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  width: 76px;
+  height: 46px;
+  border-bottom: 1px solid var(--line);
+}
+.roomColumns i {
+  flex: 1;
+  max-width: 12px;
+  border-radius: 3px 3px 0 0;
+  background: var(--dim);
+}
+.roomColumns i:last-child {
+  background: var(--accent);
+}
+.roomRuns {
+  list-style: none;
+  margin: 0;
+  padding: 0 20px;
+}
+.roomRuns li {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  padding: 15px 0;
+}
+.roomRuns li + li {
+  border-top: 1px solid var(--line);
+}
+.roomRuns small {
+  overflow-wrap: anywhere;
+}
+.roomAverage {
+  flex: none;
+  font-size: 21px;
+  font-weight: 680;
+  text-align: right;
+  line-height: 1.1;
+}
+.roomAverage small {
+  font-weight: 450;
+  font-size: 13px;
+}
+
+/* Setting up */
+.roomSetup > * + * {
+  margin-top: 24px;
+}
+.roomPick {
+  border: 0;
+  margin-inline: 0;
+  padding: 0;
+  min-width: 0;
+}
+.roomPick legend,
+.roomPoints legend {
+  padding: 0;
+  margin-bottom: 9px;
+  font-weight: 650;
+  font-size: 15.5px;
+  line-height: 1.45;
+}
+.roomPick > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.roomPick label {
+  position: relative;
+  cursor: pointer;
+}
+.roomPick label.wide {
+  flex: 1 1 190px;
+}
+.roomPick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.roomPick label > span {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  min-height: 44px;
+  min-width: 56px;
+  padding: 9px 15px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--inside);
+  font-size: 15px;
+  font-weight: 620;
+  transition:
+    border-color 0.16s,
+    background-color 0.16s;
+}
+.roomPick label small {
+  font-weight: 450;
+  line-height: 1.4;
+  margin-top: 2px;
+}
+.roomPick label:hover > span {
+  border-color: var(--dim);
+}
+.roomPick input:checked + span {
+  border-color: var(--accent);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.roomPick input:focus-visible + span {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.roomGo {
+  min-height: 48px;
+}
+.roomField {
+  display: block;
+}
+.roomField > small {
+  margin-bottom: 8px;
+}
+.roomField textarea {
+  min-height: 0;
+}
+.roomField select {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--inside);
+  color: var(--text);
+}
+.roomSteps {
+  list-style: none;
+  padding: 0;
+}
+.roomSteps li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 0;
+  font-weight: 620;
+}
+.roomSteps li + li {
+  border-top: 1px solid var(--line);
+}
+.roomSteps small {
+  font-weight: 450;
+}
+.roomDot {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  font-size: 14px;
+}
+.roomSteps .now .roomDot {
+  background: var(--solid);
+  color: #211936;
+}
+.roomSteps .done .roomDot {
+  background: var(--mint);
+  color: var(--bg);
+}
+.roomResult {
+  border-color: var(--accent);
+  margin-bottom: 16px;
+}
+.page .roomResult h2 {
+  font-size: 28px;
+  margin: 4px 0 0;
+}
+.roomResult .btn,
+.roomDone .btn {
+  height: auto;
+  min-height: 48px;
+  padding-block: 9px;
+}
+
+/* The round */
+.roomLive {
+  padding-top: 20px;
+}
+.roomBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  margin-bottom: 12px;
+}
+.roomTrack {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  font-size: 14px;
+  color: var(--quiet);
+}
+.roomTrack li {
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+.roomTrack .now {
+  background: var(--wash);
+  color: var(--accent);
+  font-weight: 680;
+}
+.roomTrack .done {
+  color: var(--mint);
+}
+.roomTools {
+  flex: none;
+  gap: 2px;
+}
+.roomTools .icon {
+  min-width: 44px;
+  min-height: 44px;
+}
+.roomClock {
+  font-size: 20px;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+  margin-right: 6px;
+}
+.roomClock.over {
+  color: var(--gold);
+}
+.roomSplit {
+  display: grid;
+  gap: 16px;
+}
+.roomStage {
+  min-width: 0;
+}
+.roomStage > * + * {
+  margin-top: 14px;
+}
+.roomStage > .srOnly + * {
+  margin-top: 0;
+}
+.roomStage > .panel {
+  animation: arrive 0.3s var(--ease) backwards;
+}
+.roomTalk {
+  display: flex;
+  flex-direction: column;
+}
+.roomWho {
+  width: 100%;
+  padding: 11px 16px;
+}
+.roomWho small {
+  font-size: 13px;
+}
+.roomFace {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--solid);
+  color: #211936;
+  font-weight: 750;
+}
+.roomMore {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 620;
+  gap: 4px;
+}
+.roomMore svg {
+  transition: transform 0.25s var(--ease);
+}
+.open .roomMore svg {
+  transform: rotate(180deg);
+}
+.roomLog {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.page .roomLog p {
+  max-width: 88%;
+  padding: 9px 13px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--inside);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  animation: arrive 0.25s var(--ease) backwards;
+}
+.page .roomLog .me {
+  align-self: flex-end;
+  border-radius: 14px 14px 4px;
+  background: var(--wash);
+}
+.roomQuick {
+  padding: 0 16px 12px;
+  gap: 8px;
+}
+.roomQuick .btn {
+  min-height: 44px;
+}
+.roomSay {
+  padding: 0 16px 16px;
+  gap: 8px;
+}
+.roomSay input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+}
+.roomSay .btn {
+  min-height: 46px;
+  padding: 0 14px;
+}
+.roomProblem p + p {
+  margin-top: 9px;
+}
+.page .roomProblem h2 {
+  font-size: 23px;
+  margin-bottom: 10px;
+}
+.page .roomProblem p {
+  color: var(--text);
+}
+.page .roomProblem :is(.roomPart, h3) {
+  font-size: 15px;
+  margin: 18px 0 8px;
+}
+.roomProblem summary {
+  margin: -12px 0;
+  padding: 12px 0;
+  color: var(--text);
+}
+.roomProblem[open] summary {
+  margin-bottom: 0;
+}
+.roomProblem .snippet {
+  max-height: none;
+  margin: 10px 0;
+  border-radius: 10px;
+}
+.roomExample + .roomExample {
+  margin-top: 10px;
+}
+.roomExample pre {
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--code);
+  font-size: 13.5px;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+.roomProblem .plain {
+  font-size: 15px;
+  color: var(--quiet);
+}
+.roomAsk ul {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 18px;
+  display: grid;
+  gap: 9px;
+}
+.page .roomAsk h2,
+.page .roomPlan h2 {
+  margin: 0 0 5px;
+}
+.roomAsk li .btn {
+  width: 100%;
+  height: auto;
+  min-height: 50px;
+  padding: 11px 15px;
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 560;
+}
+.asked {
+  padding: 11px 15px;
+  border: 1px solid var(--mint);
+  border-radius: 10px;
+  font-size: 15px;
+}
+.asked strong {
+  align-items: flex-start;
+  display: block;
+  font-weight: 600;
+}
+.asked svg {
+  color: var(--mint);
+  vertical-align: -2px;
+  margin-right: 6px;
+}
+.roomPlan > * + * {
+  margin-top: 18px;
+}
+.page .roomPlan h2 + p {
+  margin-top: 0;
+}
+.page .roomScene {
+  padding-left: 14px;
+  border-left: 3px solid var(--line);
+}
+.page .roomPlan .roomQuestion {
+  font-size: 24px;
+  margin: 4px 0 0;
+  animation: arrive 0.3s var(--ease) backwards;
+}
+.roomPer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.page .roomSample {
+  margin-top: 18px;
+  background: var(--inside);
+}
+.roomHelp {
+  gap: 10px 14px;
+}
+.roomHelp small {
+  flex: 1 1 170px;
+}
+.page button.roomLeave {
+  min-height: 44px;
+  margin-top: 8px;
+}
+.roomLeaving {
+  padding-top: 6px;
+}
+.roomLeaving p {
+  margin-bottom: 10px;
+}
+.roomLeaving .btn {
+  min-height: 44px;
+}
+.roomPaused {
+  max-width: 560px;
+  margin: 8vh auto 0;
+  text-align: center;
+}
+.roomNotes {
+  margin-inline: 0;
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: var(--inside);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.roomNotes span {
+  display: block;
+  margin-top: 8px;
+}
+.roomPoints {
+  border: 0;
+  margin-inline: 0;
+  padding: 0;
+  min-width: 0;
+}
+.roomPoints label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 0;
+  font-size: 15.5px;
+  cursor: pointer;
+}
+.roomPoints label + label {
+  border-top: 1px solid var(--line);
+}
+.roomPoints input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--solid);
+}
+.roomPlan summary {
+  min-height: 44px;
+  display: list-item;
+  padding: 10px 0;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+/* Scorecard */
+.page.roomScore > .eyebrow {
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.roomNext {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  border-color: var(--accent);
+  background: var(--wash);
+}
+.roomNext .grow {
+  flex: 1 1 260px;
+}
+.page .roomNext h2 {
+  margin: 4px 0 3px;
+}
+.page .roomNext p {
+  color: var(--text);
+}
+.roomNext .btn {
+  min-height: 48px;
+}
+.roomCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+.roomCards > .panel {
+  margin: 0;
+}
+.page .roomCards h2 {
+  margin: 0;
+}
+.roomNumber {
+  font-size: 25px;
+  white-space: nowrap;
+}
+.roomNumber small {
+  display: inline;
+  font-weight: 450;
+}
+.roomMeter {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 10px 0 15px;
+}
+.roomMeter i {
+  height: 6px;
+  border-radius: 4px;
+  background: var(--soft);
+}
+.roomMeter .on {
+  background: var(--accent);
+}
+.roomCards ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 9px;
+  font-size: 15px;
+}
+.roomCards li {
+  display: flex;
+  gap: 10px;
+}
+.roomCards li svg {
+  margin-top: 3px;
+}
+.roomCards li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.roomMiss {
+  color: var(--red);
+}
+.roomHalf {
+  color: var(--gold);
+}
+.page .roomNoted {
+  max-width: 76ch;
+  font-size: 14px;
+  margin-bottom: 9px;
+}
+.roomDone {
+  margin-top: 20px;
+}
+@media (min-width: 941px) {
+  .roomSplit {
+    grid-template-columns: minmax(0, 1fr) 370px;
+    align-items: start;
+  }
+  .roomStage {
+    grid-area: 1 / 1;
+  }
+  .roomSide {
+    grid-area: 1 / 2;
+    position: sticky;
+    top: 82px;
+    max-height: calc(100vh - 100px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .roomTalk {
+    flex: 0 1 auto;
+    min-height: 260px;
+  }
+  .roomLog {
+    flex: 0 1 auto;
+    min-height: 60px;
+  }
+  .roomSide .roomProblem {
+    flex: 0 1 auto;
+    min-height: 60px;
+    max-height: 52vh;
+    overflow-y: auto;
+    padding-block: 17px;
+  }
+}
+@media (max-width: 940px) {
+  .roomSide {
+    display: contents;
+  }
+  /* Only the latest line stays in view. The rest opens on a tap. */
+  .roomTalk {
+    position: sticky;
+    top: 70px;
+    z-index: 6;
+    box-shadow: 0 8px 20px -12px #0007;
+  }
+  .roomTalk:not(.open) .roomLog p:not(.latest),
+  .roomTalk:not(.open) .roomSay {
+    display: none;
+  }
+  .roomTalk:not(.open) .roomWho {
+    padding-bottom: 6px;
+  }
+  .roomTalk:not(.open) .roomWho small {
+    display: none;
+  }
+  .roomTalk:not(.open) .roomFace {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+  .roomTalk:not(.open) .roomLog {
+    max-height: 88px;
+    padding-bottom: 12px;
+  }
+  .page .roomTalk:not(.open) .roomLog p {
+    max-width: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 14.5px;
+  }
+  .roomTalk.open .roomLog {
+    max-height: 40vh;
+  }
+  /* While someone types, the screen belongs to the text. */
+  .roomSplit:has(.roomStage :is(.cm-focused, textarea:focus)) .roomTalk {
+    position: static;
+  }
+}
+@media (max-width: 480px) {
+  .roomTrack {
+    font-size: 13px;
+    gap: 0;
+  }
+  .roomTrack li {
+    padding: 3px 5px;
+  }
+  .roomTrack .now {
+    padding-inline: 8px;
+  }
+  .roomBar {
+    gap: 4px;
+  }
+  .roomClock {
+    font-size: 18px;
+    margin-right: 0;
+  }
+  .roomGo {
+    width: 100%;
+  }
+  .roomNext .btn,
+  .roomFirst .btn {
+    width: 100%;
+  }
+}
+@media (max-width: 380px) {
+  .roomBar {
+    flex-wrap: wrap;
+  }
+}
+.roomLetters {
+  margin-top: 8px;
+}
+@media (max-width: 375px) {
+  .roomStage .problemActions {
+    margin-inline: -12px;
+    padding-inline: 12px;
+  }
+}
+.roomHelp .btn,
+.roomPaused .btn,
+.roomPlan .btn,
+.roomSetup .btn {
+  min-height: 48px;
+}
+.roomAsk li:focus,
+.roomSample:focus {
+  outline: 0;
+}

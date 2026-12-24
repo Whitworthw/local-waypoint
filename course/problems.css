@@ -1,1 +1,860 @@
-/* Coding problems */
+/* Coding problems: the workbench, one problem and the list. */
+.problemBench {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.problemEditor {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--code);
+}
+.problemEditor:focus-within {
+  border-color: var(--accent);
+}
+.problemEditorHead {
+  padding: 7px 8px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.problemEditorHead .pills {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.problemEditorHead .icon {
+  min-width: 44px;
+  min-height: 40px;
+}
+.problemShort {
+  display: none;
+}
+.problemEditor .cm-scroller {
+  min-height: max(240px, 34dvh);
+  max-height: max(300px, 58dvh);
+}
+.compact .problemEditor .cm-scroller {
+  min-height: 200px;
+  max-height: max(260px, 44dvh);
+}
+.problemActions {
+  padding: 12px 0;
+}
+.problemActions .btn {
+  min-height: 44px;
+}
+.problemKeys kbd {
+  color: var(--text);
+}
+.problemOut {
+  display: grid;
+  gap: 12px;
+}
+.problemAnchor {
+  scroll-margin: 80px 0 24px;
+  min-width: 0;
+}
+.page .problemIdle,
+.problemIdle {
+  padding: 18px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  color: var(--quiet);
+  font-size: 14px;
+  text-align: center;
+}
+.problemResult {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  background: var(--panel);
+  animation: arrive 0.24s var(--ease) backwards;
+}
+.problemResult.success > div:first-child {
+  margin: 0;
+}
+.problemResult h2 {
+  font-size: 18px;
+  gap: 9px;
+}
+.problemResult.success h2 svg {
+  color: var(--mint);
+}
+.problemResult.miss h2 svg {
+  color: var(--red);
+}
+.problemResult.slow h2 svg {
+  color: var(--gold);
+}
+.problemResult [role='status'] p {
+  margin-top: 5px;
+  color: var(--quiet);
+  font-size: 15px;
+}
+.problemCases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+.problemCases button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 48px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--inside);
+  font-size: 14px;
+  font-weight: 620;
+}
+.problemCases span {
+  align-self: center;
+  margin-left: 4px;
+  color: var(--quiet);
+  font-size: 13px;
+}
+.problemCases .yes svg {
+  color: var(--mint);
+}
+.problemCases .no svg {
+  color: var(--red);
+}
+.problemCases button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--wash);
+}
+.problemCase {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.problemField {
+  min-width: 0;
+}
+.problemField > span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 620;
+  color: var(--quiet);
+}
+.problemField pre,
+.problemCalls {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 260px;
+  overflow: auto;
+  border-radius: 10px;
+  background: var(--inside);
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.problemField.no pre {
+  background: var(--badbg);
+}
+.problemField.yes pre {
+  background: var(--greenbg);
+}
+.problemField small {
+  margin-top: 4px;
+}
+.problemCalls {
+  list-style: none;
+  font-family: Jet, monospace;
+}
+.problemCalls li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+.problemCalls code {
+  padding: 0;
+  background: none;
+  color: var(--text);
+  font-size: 1em;
+}
+.problemCalls span {
+  color: var(--mint);
+}
+.problemCalls span::before {
+  content: '→ ' / '';
+  color: var(--dim);
+}
+.problemCalls .off {
+  background: var(--badbg);
+}
+.problemCalls .off span,
+.problemCalls .off b {
+  color: var(--red);
+}
+.problemMistake {
+  margin-top: 12px;
+}
+.problemCase .problemMistake {
+  margin: 0;
+}
+.problemMistake p,
+.page .problemMistake p {
+  color: var(--red);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.problemMistake button {
+  margin-top: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--badbg);
+  font-size: 14px;
+}
+.problemMistake b {
+  flex: none;
+}
+.problemMistake code {
+  min-width: 0;
+  padding: 0;
+  background: none;
+  color: var(--text);
+}
+.page .problemWhy,
+.problemWhy {
+  font-size: 15px;
+  color: var(--text);
+}
+.problemOwn {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.problemOwn .problemFold {
+  padding-inline: 16px;
+}
+.problemOwn form {
+  display: grid;
+  gap: 14px;
+  padding: 4px 16px 16px;
+  justify-items: start;
+}
+.problemOwn label {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+}
+.problemOwn label > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.problemOwn label small {
+  font-weight: 450;
+}
+.problemOwn textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--dim);
+  border-radius: 10px;
+  background: var(--code);
+  color: var(--text);
+  font:
+    16px/1.5 Jet,
+    monospace;
+  field-sizing: content;
+  max-height: 220px;
+  resize: vertical;
+}
+.problemOwn textarea[aria-invalid='true'] {
+  border-color: var(--red);
+}
+.problemOwn .problemWrong {
+  color: var(--red);
+}
+.problemOwn .btn {
+  min-height: 44px;
+}
+.problemFold {
+  width: 100%;
+  min-height: 48px;
+  gap: 11px;
+  font-size: 15px;
+  font-weight: 620;
+}
+.problemFold > svg:first-child {
+  color: var(--accent);
+}
+.problemFold > svg:last-child,
+.problemGroup h2 button > svg:last-child {
+  color: var(--dim);
+  transition: transform 0.25s var(--ease);
+}
+.problemFold[aria-expanded='true'] > svg:last-child,
+.problemGroup h2 button[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+
+/* One problem */
+.problemPage {
+  width: min(1360px, 100% - 64px);
+  margin-inline: auto;
+  padding-top: 18px;
+}
+.page.problemPage {
+  max-width: none;
+}
+.problemTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.problemTop .backLink {
+  margin: 0;
+  white-space: nowrap;
+  min-height: 44px;
+}
+.problemViews,
+.problemStart {
+  display: none;
+}
+.problemColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 36px;
+  align-items: start;
+  margin-top: 8px;
+}
+.problemTask {
+  position: sticky;
+  top: 80px;
+  max-height: calc(100dvh - 96px);
+  overflow: auto;
+  overscroll-behavior: auto;
+  padding: 2px 14px 20px 4px;
+  scrollbar-width: thin;
+}
+.problemWork {
+  min-width: 0;
+}
+.page .problemTask h1 {
+  margin: 0 0 6px;
+  font-size: clamp(25px, 2.4vw, 31px);
+  letter-spacing: -0.035em;
+}
+.problemTask h2 {
+  margin: 24px 0 10px;
+  font-size: 16px;
+}
+.page .problemMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 14px;
+}
+.problemMeta .row {
+  gap: 5px;
+  font-weight: 620;
+}
+.problemPrompt {
+  margin-top: 16px;
+}
+.page .problemPrompt p {
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.62;
+}
+.problemPrompt p + p {
+  margin-top: 11px;
+}
+.problemExample + .problemExample {
+  margin-top: 12px;
+}
+.problemExample pre {
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: var(--inside);
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.problemExample pre b {
+  color: var(--mint);
+  letter-spacing: 0;
+}
+.problemExample small {
+  margin-top: 5px;
+}
+.problemLimits {
+  margin: 0 0 22px;
+  padding-left: 19px;
+  color: var(--quiet);
+  font-size: 15px;
+}
+.problemHelp {
+  border-top: 1px solid var(--line);
+}
+.problemHelp:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+.problemFolded {
+  padding: 2px 0 18px 29px;
+}
+.problemFolded > p {
+  margin-bottom: 12px;
+}
+.problemFolded .btn {
+  min-height: 44px;
+}
+.problemAsks,
+.problemHints {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.problemAsks li + li {
+  border-top: 1px solid var(--line);
+}
+.problemAsks button {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 0;
+  font-size: 15px;
+}
+.problemAsks button:hover {
+  color: var(--accent);
+}
+.page .problemAsks p {
+  padding-bottom: 12px;
+}
+.problemHints li {
+  margin-bottom: 14px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.problemHints b {
+  display: block;
+  color: var(--accent);
+  font-size: 14px;
+}
+.problemPattern strong {
+  font-size: 16px;
+}
+.problemPattern a {
+  min-height: 44px;
+  text-align: left;
+}
+.page .problemOld {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 12px;
+  background: var(--wash);
+  color: var(--text);
+}
+.problemOld .grow {
+  flex-basis: 210px;
+}
+.problemOld .btn {
+  min-height: 44px;
+}
+.problemAsk {
+  margin-top: 18px;
+}
+.problemAfter {
+  scroll-margin: 76px 0 calc(var(--bottom) + 20px);
+}
+.problemAfter > .btn {
+  margin: 14px 0 4px;
+  min-height: 44px;
+}
+.page .problemAfter > h2 {
+  margin-bottom: 4px;
+}
+.problemAfter .problemPattern {
+  margin-top: 16px;
+}
+.problemAfter > .problemFold {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+}
+.problemAfter .snippet {
+  overflow-x: auto;
+}
+.problemCost {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0 10px;
+}
+.problemCost div {
+  display: flex;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 9px;
+  background: var(--inside);
+  font-size: 15px;
+}
+.problemCost dt {
+  color: var(--quiet);
+}
+.problemCost dd {
+  margin: 0;
+  font-weight: 660;
+}
+.problemAfter h3 {
+  margin-top: 20px;
+}
+.page .problemFollow {
+  color: var(--text);
+}
+
+/* The list */
+.problemHero {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.problemNext small {
+  color: var(--accent);
+  font-weight: 620;
+}
+.page .problemNext > h2 {
+  margin: 0;
+  font-size: 25px;
+}
+.problemTotal .bar {
+  margin: 0;
+}
+.problemTotal > p {
+  margin-top: 14px;
+}
+.problemTotal h3 {
+  margin: 18px 0 0 !important;
+  font-size: 16px;
+}
+.problemTotal .problemRow {
+  padding-inline: 0;
+}
+.problemTotal .subtle {
+  min-height: 44px;
+}
+.problemBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 34px;
+}
+.problemBar .pills a {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: auto;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 620;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.problemBar .pills a[aria-current] {
+  background: var(--solid);
+  color: #211936;
+}
+.problemBar .pills a::after {
+  display: none;
+}
+.problemSearch {
+  position: relative;
+  flex: 1 1 200px;
+}
+.problemSearch svg {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--dim);
+}
+.problemSearch input,
+.problemBar select {
+  width: 100%;
+  height: 46px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 16px;
+}
+.problemSearch input {
+  padding: 0 12px 0 39px;
+}
+.problemBar select {
+  width: auto;
+  padding: 0 10px;
+  font-size: 15px;
+}
+.problemCount {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 24px;
+  margin: 8px 2px !important;
+}
+.problemCount .subtle {
+  min-height: 44px;
+}
+.problemGroup {
+  overflow: hidden;
+}
+.page section.problemGroup + section.problemGroup {
+  margin-top: 10px;
+}
+.problemGroup h2 {
+  font-size: 17px;
+}
+.problemGroup h2 button {
+  width: 100%;
+  min-height: 72px;
+  padding: 13px 20px;
+  gap: 14px;
+}
+.problemGroup h2 button:disabled {
+  opacity: 1;
+}
+.problemGroup h2 button:not(:disabled):hover,
+.problemRow:hover,
+.problemMore:hover {
+  background: var(--inside);
+}
+.problemGroup h2 small {
+  font-weight: 450;
+  letter-spacing: 0;
+}
+.problemDone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--quiet);
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.problemGroup .problemRows {
+  border-top: 1px solid var(--line);
+}
+.problemRows {
+  overflow: hidden;
+}
+.problemRow {
+  min-height: 60px;
+  padding: 9px 20px;
+  gap: 14px;
+  font-weight: 600;
+}
+.problemRow small {
+  font-weight: 450;
+}
+.problemRow > svg:last-child {
+  color: var(--dim);
+}
+.problemRow + .problemRow,
+.problemMore {
+  border-top: 1px solid var(--line);
+}
+.problemMark {
+  color: var(--dim);
+}
+.problemMark.open,
+.problemMark.back {
+  color: var(--accent);
+}
+.problemMark.solved {
+  color: var(--mint);
+}
+.problemLesson {
+  min-height: 48px;
+  padding: 8px 20px;
+  background: var(--inside);
+  color: var(--quiet);
+  font-size: 14px;
+}
+.problemLesson:hover {
+  color: var(--accent);
+}
+.problemMore {
+  width: 100%;
+  min-height: 52px;
+  text-align: center;
+  font-weight: 620;
+}
+.page .problemLost {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  color: var(--text);
+}
+.problemRow:focus-visible,
+.problemGroup button:focus-visible,
+.problemLesson:focus-visible,
+.problemMore:focus-visible {
+  outline-offset: -3px;
+  border-radius: 14px;
+}
+
+/* One column: the task and the code take turns, with the main button near the thumb. */
+@media (max-width: 1000px) {
+  .problemPage {
+    width: min(760px, 100% - 32px);
+    padding-bottom: 28px;
+  }
+  .problemTop {
+    position: sticky;
+    top: 56px;
+    z-index: 12;
+    margin-inline: -16px;
+    padding: 6px 16px;
+    background: var(--bg);
+  }
+  .problemViews {
+    display: flex;
+  }
+  .problemViews button {
+    min-height: 40px;
+    min-width: 72px;
+    text-align: center;
+  }
+  .problemColumns {
+    display: block;
+  }
+  .problemTask {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+  }
+  .show-task .problemWork,
+  .show-code .problemTask > :not(h1) {
+    display: none;
+  }
+  .page.show-code .problemTask h1 {
+    margin-bottom: 10px;
+    font-size: 19px;
+    letter-spacing: -0.02em;
+  }
+  .problemStart {
+    display: flex;
+    position: sticky;
+    bottom: var(--bottom);
+    z-index: 11;
+    margin: 22px -16px 0;
+    padding: 10px 16px;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+  }
+  .problemStart .btn {
+    flex: 1;
+    min-height: 48px;
+  }
+  .problemEditor .cm-scroller,
+  .compact .problemEditor .cm-scroller {
+    min-height: max(190px, 30dvh);
+    max-height: max(220px, 100dvh - 380px);
+  }
+  .problemActions {
+    order: 3;
+    position: sticky;
+    bottom: var(--bottom);
+    z-index: 11;
+    margin-inline: -16px;
+    padding: 10px 16px;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+  }
+  .problemKeys {
+    display: none;
+  }
+  .problemActions .btn {
+    flex: 1;
+    min-height: 48px;
+    padding-inline: 10px;
+  }
+  .problemOut {
+    margin: 12px 0;
+  }
+  .problemAnchor {
+    scroll-margin: 120px 0 calc(var(--bottom) + 84px);
+  }
+}
+@media (min-width: 801px) and (max-width: 1000px) {
+  .problemTop {
+    top: 64px;
+  }
+}
+@media (max-width: 800px) {
+  .problemHero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .problemEditorHead .pills button {
+    min-height: 44px;
+  }
+  .problemCases button {
+    min-height: 44px;
+  }
+  .problemBar .pills,
+  .problemSearch {
+    flex: 1 1 100%;
+  }
+  .problemBar .pills a {
+    min-height: 42px;
+  }
+  .problemBar select {
+    flex: 1 1 130px;
+    min-width: 0;
+  }
+}
+@media (max-width: 360px) {
+  .problemWide {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .problemLong {
+    display: none;
+  }
+  .problemShort {
+    display: inline;
+  }
+  .problemEditorHead .pills button {
+    min-width: 48px;
+    text-align: center;
+  }
+  .problemGroup h2 button,
+  .problemRow,
+  .problemLesson {
+    padding-inline: 16px;
+  }
+  .problemResult {
+    padding: 14px;
+  }
+  .problemFolded {
+    padding-left: 0;
+  }
+}
