@@ -8,8 +8,10 @@ const { Worker: Thread } = require('node:worker_threads')
 const path = require('node:path')
 const { buildSync } = require('esbuild')
 
+let workers = 0 // running now
 globalThis.Worker = class {
   constructor(url) {
+    workers++
     this.queue = []
     resolveObjectURL(url)
       .text()
@@ -29,6 +31,7 @@ parentPort.on('message',data=>{heard.forEach(f=>f({data}));self.onmessage?.({dat
     this.thread ? this.thread.postMessage(m) : this.queue.push(m)
   }
   terminate() {
+    if (!this.gone) workers--
     this.gone = true
     this.thread?.terminate()
   }
@@ -144,6 +147,66 @@ const either = {
 }
 const samples = [pair, flip, turn, box, either]
 
+// Mistakes that people really make, as changes to the sample solutions.
+const mutants = [
+  ['first-repeat', 'return -1', 'return 0'],
+  [
+    'first-repeat',
+    'if (seen.has(badge)) return badge',
+    'if (badges.indexOf(badge) !== badges.lastIndexOf(badge)) return badge',
+  ],
+  ['two-charges', 'if (firstAt.has(missing))', 'if (firstAt.get(missing))'],
+  ['two-charges', 'total - charge in first_at', 'first_at.get(total - charge)', 'py'],
+  ['same-boxes', "[...items].sort().join(',')", "items.join(',')"],
+  ['same-boxes', ".join(',')", ".join('')"],
+  ['close-gaps', 'next++', 'next += 2'],
+  ['mirror-voucher', ' || mirrored(left, right - 1)', ''],
+  ['widest-banner', 'posts[left] < posts[right]', 'posts[left] > posts[right]'],
+  ['three-entries', 'if (i > 0 && sorted[i] === sorted[i - 1]) continue', ''],
+  ['busiest-stretch', 'total > best', 'total >= best'],
+  ['fresh-playlist', 'Math.max(start, last + 1)', 'last + 1'],
+  ['goal-days', 'while (total', 'if (total'],
+  ['formula-brackets', '!== partner[ch]', '=== undefined'],
+  ['formula-brackets', 'open.length ? open.at(-1) : -1', '-1'],
+  ['days-until-more', '] < orders[i]', '] <= orders[i]'],
+  ['price-tier', '<= quantity', '< quantity'],
+  ['log-spans', 'to + 1', 'to'],
+  ['ring-log', 'ring[low] <= ring[middle]', 'ring[low] < ring[middle]'],
+  ['newest-reply-first', 'return previous', 'return replies'],
+  ['one-visitor-log', 'north || south', 'north'],
+  ['cancel-from-the-back', 'return start.next', 'return jobs'],
+  ['approval-levels', 'Math.max', 'Math.min'],
+  ['settings-drift', 'live.val === approved.val', 'live'],
+  ['lopsided-belts', '>= 2', '> 2'],
+  ['largest-spill', "!== '#' || seen[row][col]", "!== '#' || col < 0"],
+  ['robot-to-the-dock', 'wave = next', 'wave = next.slice(0, 1)'],
+  ['nearest-help-desk', '[...desks]', '[desks[0]]'],
+  ['largest-invoices', '.sort((a, b) => b - a)', '.sort().reverse()'],
+  ['nearest-repair-crews', 'a.index > b.index', 'a.index < b.index'],
+  ['outage-minutes', 'if (end <= covered) continue', ''],
+  ['add-a-booking', 'block[1] < start', 'block[1] <= start'],
+  ['loading-docks', '<= arrival', '< arrival'],
+  ['speaking-order', 'orders.push([...order])', 'orders.push(order)'],
+  ['exact-packs', 'add(i, left', 'add(i + 1, left'],
+  ['welcome-bags', 'bag.length -= count', ''],
+  ['promo-calendar', 'day - rest', 'day - 1'],
+  ['credit-packs', 'fewest[credits] === Infinity ? -1 : fewest[credits]', 'fewest[credits]'],
+  ['cheapest-aisle-route', '=== -1 ? Infinity', '=== -1 ? 0'],
+  ['add-long-numbers', ' || carry)', ')'],
+  ['add-long-numbers', /const digits = \[\][^]*join\(''\)/, 'return String(Number(a) + Number(b))'],
+  ['turn-the-photo', 'pixels.reverse()', ''],
+  ['live-viewers', '<= second - this.span', '< second - this.span'],
+  ['profile-cache', 'this.names.delete(id)\n    this.names.set(id, name)\n    return name', 'return name'],
+  ['settings-history', '[0] <= time', '[0] < time'],
+  ['fresh-playlist', 'max(start, last_at.get(song, -1) + 1)', 'last_at.get(song, -1) + 1', 'py'],
+  ['goal-days', 'while total', 'if total', 'py'],
+  ['exact-packs', 'packs[:]', 'packs', 'py'],
+  ['ring-log', '<= number < ring', '< number < ring', 'py'],
+  ['approval-levels', 'return 1 + max', 'return max', 'py'],
+  ['profile-cache', '        self.names.move_to_end(id)\n        return self', '        return self', 'py'],
+  ['nearest-help-desk', 'queue.popleft()', 'queue.pop()', 'py'],
+]
+
 const checks = {
   async 'sample solutions pass in JavaScript and TypeScript'() {
     for (const p of samples)
@@ -234,7 +297,7 @@ const checks = {
       undefined,
       /loops back/,
     )
-    await at(box, 'js', 'class CountBox {}', undefined, /no method named addMany/)
+    await at(box, 'js', 'class CountBox {}', undefined, /no method named `addMany`/)
     // Breaking out of the wrapper is a syntax error, not a trick.
     await at(pair, 'js', '}; (() => {', 1, /Syntax error/)
   },
@@ -314,9 +377,345 @@ const checks = {
     await new Promise((r) => setTimeout(r, 300))
     assert.equal(called, 0)
   },
+  async 'what comes back is checked and named in plain words'() {
+    const says = async (p, code, words, lang = 'js') => {
+      const r = await run(p, lang, code, 'examples')
+      assert.equal(r.passed, 0, code)
+      const { error } = r.error ? r : r.results[0]
+      assert.match(error || '', words, code)
+      assert.ok(!/undefined|target|harness/.test(error), error)
+    }
+    await says(
+      pair,
+      'const findPair = () => new Set([0, 1])',
+      /returned a Set.*expect an array.*\[\.\.\.result\]/,
+    )
+    await says(pair, 'function* findPair() {\n  yield 0\n  yield 1\n}', /returned a generator/)
+    await says(pair, 'const findPair = () => [Promise.resolve(0), 1]', /an array with a promise in it/)
+    await says(pair, 'const findPair = () => ({ 0: 0, 1: 1 })', /returned an object/)
+    await says(pair, 'const findPair = () => findPair', /returned a function/)
+    await says(
+      pair,
+      'const findPair = () => {\n  const a = []\n  a.push(a)\n  return a\n}',
+      /contains itself/,
+    )
+    await says(turn, 'const turnList = () => [3, 2, 1]', /returned an array.*first node of a linked list/)
+    await says(turn, 'const turnList = (head) => (head ? head.val : 0)', /returned 1\. .*first node/)
+    await says(flip, 'const flipTree = async (root) => root', /returned a promise/)
+    await says(
+      pair,
+      'def find_pair(list, goal):\n    yield 0\n    yield 1',
+      /returned a generator.*`list\(result\)`/,
+      'py',
+    )
+    await says(pair, 'def find_pair(list, goal):\n    return {0, 1}', /returned a set.*expect a list/, 'py')
+    await says(pair, 'def find_pair(list, goal):\n    return map(int, "01")', /returned a generator/, 'py')
+    await says(
+      pair,
+      'def find_pair(list, goal):\n    a = []\n    a.append(a)\n    return a',
+      /contains itself/,
+      'py',
+    )
+    await says(
+      turn,
+      'def turn_list(head):\n    return [3, 2, 1]',
+      /returned a list.*linked list, or None/,
+      'py',
+    )
+    for (const code of ['[NaN, -Infinity]', '[0n, 1n]', '"0,1"', '[0, 1, undefined]', '["0", "1"]', 'null'])
+      assert.equal((await run(pair, 'js', 'const findPair = () => ' + code, 'examples')).passed, 0, code)
+    // These are fine.
+    for (const code of ['new Int32Array([0, 1])', '[-0, 1.0]'])
+      assert.equal((await run(pair, 'js', 'const findPair = () => ' + code, 'examples')).passed, 2, code)
+    assert.equal(
+      (await run(pair, 'py', 'def find_pair(list, goal):\n    return 0, 1', 'examples')).passed,
+      2,
+    )
+    // Nothing came back: the page can say so for nodes, too.
+    const none = await run(flip, 'js', 'function flipTree(root) {}', 'examples')
+    assert.equal(none.results[0].got, undefined)
+    assert.equal(none.passed, 1, 'no node is an empty tree')
+    assert.equal((await run(flip, 'py', 'def flip_tree(root):\n    pass', 'examples')).results[0].got, null)
+  },
+  async 'loops in trees and lists are found in both languages'() {
+    for (const [p, lang, code, words] of [
+      [
+        turn,
+        'js',
+        'function turnList(head) {\n  if (head) head.next = head\n  return head\n}',
+        /^Your list loops/,
+      ],
+      [
+        flip,
+        'js',
+        'function flipTree(root) {\n  if (root) root.left = root\n  return root\n}',
+        /^Your tree loops/,
+      ],
+      [
+        turn,
+        'py',
+        'def turn_list(head):\n    if head:\n        head.next = head\n    return head',
+        /^Your list loops/,
+      ],
+      [
+        flip,
+        'py',
+        'def flip_tree(root):\n    if root:\n        root.left = root\n    return root',
+        /^Your tree loops/,
+      ],
+    ])
+      assert.match((await run(p, lang, code, 'examples')).results[0].error, words)
+  },
+  async 'a class of the learner’s own works for nodes'() {
+    const js =
+      'class ListNode {\n  constructor(val, next) {\n    this.val = val\n    if (next) this.next = next\n  }\n}\nfunction turnList(head) {\n  let last\n  for (; head; head = head.next) last = new ListNode(head.val, last)\n  return last\n}'
+    assert.equal((await run(turn, 'js', js, 'all')).passed, 3)
+    const py =
+      'class ListNode:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\ndef turn_list(head):\n    last = None\n    while head:\n        last = ListNode(head.val, last)\n        head = head.next\n    return last'
+    assert.equal((await run(turn, 'py', py, 'all')).passed, 3)
+  },
+  async 'a different name or place is explained'() {
+    const says = async (p, lang, code, words) =>
+      assert.match((await run(p, lang, code, 'examples')).error, words, code)
+    await says(pair, 'js', 'function twoSum() {}', /named `findPair`. Your code has `twoSum`. Rename it/)
+    await says(pair, 'ts', 'const findpair = (a: number[]) => a', /Your code has `findpair`/)
+    await says(pair, 'js', 'class Solution {\n  findPair() {}\n}', /inside something else/)
+    await says(pair, 'js', 'const findPair = 4', /something else/)
+    await says(pair, 'js', 'class findPair {}', /something else/)
+    await says(pair, 'js', 'let findPair', /no value yet/)
+    await says(box, 'js', 'const CountBox = () => {}', /a class named `CountBox`/)
+    await says(box, 'js', 'class Box {}', /has `Box`. Rename it to `CountBox`/)
+    await says(
+      pair,
+      'py',
+      'def findPair(list, goal):\n    pass',
+      /Your code has `findPair`. Rename it to `find_pair`/,
+    )
+    await says(
+      pair,
+      'py',
+      'class Solution:\n    def find_pair(self, list, goal):\n        pass',
+      /top level/,
+    )
+    await says(pair, 'py', 'find_pair = 3', /something else/)
+    await says(pair, 'js', pair.py, /looks like Python/)
+    await says(pair, 'py', pair.js, /looks like JavaScript/)
+    await says(pair, 'js', 'function findPair(list: number[]) {}', /uses TypeScript/)
+    // Extra and missing parameters are the learner's choice in JavaScript.
+    assert.equal(
+      (await run(pair, 'js', 'const findPair = (list, goal, memo = {}) => [0, 1]', 'examples')).passed,
+      2,
+    )
+    assert.equal((await run(pair, 'js', 'const findPair = () => [0, 1]', 'examples')).passed, 2)
+    const short = await run(pair, 'py', 'def find_pair(list):\n    return [0, 1]', 'examples')
+    assert.match(short.results[0].error, /takes 1 positional.*The tests call `find_pair\(list, goal\)`/)
+    assert.equal(short.results[0].line, undefined)
+  },
+  async 'classes: void methods, missing methods and self'() {
+    // What a void method gives back doesn't matter.
+    const chain = box.js.replace('this.n += n', 'this.n += n\n    return this')
+    assert.equal((await run(box, 'js', chain, 'all')).passed, 3)
+    assert.equal(
+      (await run(box, 'py', box.py.replace('+= n', '+= n\n        return self'), 'all')).passed,
+      3,
+    )
+    const old =
+      'function CountBox(start) {\n  this.n = start\n}\nCountBox.prototype.addMany = function (n) {\n  this.n += n\n}\nCountBox.prototype.total = function () {\n  return this.n\n}'
+    assert.equal((await run(box, 'js', old, 'all')).passed, 3)
+    const camel = (await run(box, 'py', box.py.replace('add_many', 'addMany'), 'examples')).results[0]
+    assert.match(camel.error, /no method named `add_many`.*rename `addMany`/)
+    assert.equal(camel.call, 1)
+    const self = (await run(box, 'py', box.py.replace('self, n)', 'n)'), 'examples')).results[0]
+    assert.match(self.error, /Is `self` missing/)
+    const late = await run(box, 'js', box.js.replace('total()', 'async total()'), 'examples')
+    assert.match(late.results[0].error, /Your method `total` returned a promise/)
+    const crash = (await run(box, 'py', box.py.replace('self.n += n', 'self.m += n'), 'examples'))
+      .results[0]
+    assert.equal(crash.line, 6)
+    assert.equal(crash.call, 1)
+  },
+  async 'TypeScript with every common kind of type'() {
+    const code = `type Pair = [number, number]
+interface Seen<T> {
+  has(key: T): boolean
+  get(key: T): number | undefined
+  readonly size: number
+}
+enum Side {
+  Left,
+  Right = 'right',
+}
+abstract class Store<K extends number, V = number> {
+  protected abstract name: string
+  constructor(
+    private readonly data: Map<K, V> = new Map<K, V>(),
+    public side: Side = Side.Left,
+  ) {}
+  look(key: K): V | undefined {
+    return this.data.get(key)
+  }
+  save(key: K, value: V): this {
+    this.data.set(key, value)
+    return this
+  }
+}
+class Index extends Store<number> {
+  protected override name = 'index'
+  declare extra: string
+}
+function first<T,>(list: readonly T[], test: (item: T, i: number) => boolean): T | null
+function first<T,>(list: readonly T[], test: (item: T, i: number) => boolean): T | null {
+  for (const [i, item] of list.entries()) if (test(item, i)) return item
+  return null
+}
+const empty = [] as const satisfies readonly number[]
+function findPair(this: void, list: number[], goal: number, limit?: number): Pair | number[] {
+  const at = new Index()
+  if (at.side !== Side.Left || first<number>([1, 2], (n) => n > 1)! !== 2) throw Error('types')
+  for (let i = 0; i < list.length; i++) {
+    const other = at.look(goal - list[i])
+    if (other !== undefined) return [other, i] as Pair
+    if (at.look(list[i]) === undefined) at.save(<number>list[i], i)
+  }
+  return [...empty]
+}`
+    const r = await run(pair, 'ts', code, 'all')
+    assert.equal(r.passed, 4, r.error || r.results.find((x) => !x.ok)?.error)
+    const row = code.split('\n').findIndex((l) => l.includes('const at =')) + 1
+    const crash = await run(
+      pair,
+      'ts',
+      code.replace('const at =', '(null as any).x; const at ='),
+      'examples',
+    )
+    assert.equal(crash.results[0].line, row)
+    const broken = await run(pair, 'ts', code.replace('const at =', 'const at = ='), 'examples')
+    assert.equal(broken.line, row)
+  },
+  async 'syntax errors point at the right line and say what to do'() {
+    const at = async (lang, code, line, words) => {
+      const r = await run(pair, lang, code, 'examples')
+      assert.equal(r.line, line, code + ' ' + r.error)
+      assert.match(r.error, words, code)
+    }
+    const body = (text) => 'function findPair(list, goal) {\n  const a = 1\n' + text + '\n}'
+    for (const lang of ['js', 'ts']) {
+      await at(lang, body('  const b = "abc'), 3, /missing its closing quote/)
+      await at(lang, body('  if (a > 1 {\n    return a\n  }'), 3, /Syntax error/)
+      await at(lang, body('  const a = 2'), 3, /“a” is already declared/)
+      await at(lang, body('  break'), 3, /only works inside a loop/)
+      await at(lang, 'function findPair() {\n}\nreturn 1', 3, /outside of any function/)
+      await at(lang, body('/* never closed'), 3, /missing its closing \*\//)
+      await at(lang, body('  const b = `abc'), 3, /backtick/)
+    }
+    await at('js', body('  const b = “abc”'), 3, /curly quote/)
+    await at('js', body('  const b = 010'), 3, /Invalid number/)
+    await at('js', '#!/usr/bin/env node\nfunction findPair() {}', 1, /Syntax error/)
+    const py = (text) => 'def find_pair(list, goal):\n    a = 1\n' + text
+    await at('py', py('    b = "abc\n    return b'), 3, /unterminated string/)
+    await at('py', py('    b = [1, 2\n    return b'), 3, /never closed/)
+    await at('py', py('      return a'), 3, /IndentationError/)
+    await at('py', py('    if a = 1:\n        return a'), 3, /SyntaxError/)
+  },
+  async 'printing: a lot, at the top level and in code that never ends'() {
+    const many = await run(
+      pair,
+      'js',
+      'console.log("top")\nfunction findPair() {\n  for (let i = 0; i < 5000; i++) console.log(i)\n  return [0, 1]\n}',
+      'examples',
+    )
+    assert.equal(many.passed, 2)
+    const [one, two] = many.results.map((r) => r.logs)
+    assert.deepEqual([one[0], one[1], one.length], ['top', '0', 101])
+    assert.equal(one.at(-1), '… and 4,901 more lines')
+    assert.deepEqual([two[0], two.at(-1)], ['0', '… and 4,900 more lines'])
+    const loop = await run(
+      pair,
+      'js',
+      'function findPair(list) {\n  let i = 0\n  while (i < 3) console.log(list, i)\n}',
+      'examples',
+    )
+    assert.equal(loop.results[0].late, true)
+    assert.equal(loop.results[0].logs[0], '[2, 7, 11] 0')
+    const load = await run(pair, 'js', 'console.log("here")\nthrow Error("no")', 'examples')
+    assert.deepEqual(load.logs, ['here'])
+    assert.equal(load.line, 2)
+    // Large and circular values can't hang the output.
+    const deep =
+      'let v = 1\nfor (let i = 0; i < 6; i++) v = Array(60).fill(v)\nconst me = {}\nme.me = me\nfunction findPair() {\n  console.log(v, me)\n  return [0, 1]\n}'
+    assert.equal((await run(pair, 'js', deep, 'examples')).passed, 2)
+  },
+  async 'values that stay between tests are explained'() {
+    for (const [lang, code] of [
+      ['js', 'const seen = new Map()\n' + pair.js.replace('  const seen = new Map()\n', '')],
+      ['py', pair.py.replace('goal):\n    seen = {}', 'goal, seen={}):')],
+    ]) {
+      const r = await run(pair, lang, code, 'all')
+      const miss = r.results.find((x) => !x.ok)
+      assert.ok(miss, lang)
+      assert.match(miss.why, /passes when it runs alone/)
+    }
+    const plain = await run(pair, 'js', 'const findPair = () => [0, 1]', 'all')
+    assert.doesNotMatch(plain.results[2].why || '', /alone/)
+  },
+  async 'deep recursion on the large input is not called endless'() {
+    const code =
+      'function findPair(list, goal) {\n  const go = (i, seen) => {\n    if (seen.has(goal - list[i])) return [seen.get(goal - list[i]), i]\n    seen.set(list[i], i)\n    return go(i + 1, seen)\n  }\n  return go(0, new Map())\n}'
+    const r = await run(pair, 'js', code, 'all')
+    assert.equal(r.passed, 3)
+    assert.match(r.results.at(-1).error, /too deeply for this large input/)
+    assert.equal(r.slow, false)
+  },
+  async 'known wrong solutions fail'() {
+    const byId = Object.fromEntries(problems.map((p) => [p.id, p]))
+    for (const [id, from, to, lang = 'js'] of mutants) {
+      const p = byId[id]
+      const code = p[lang].replace(from, () => to)
+      assert.notEqual(code, p[lang], id + ' has changed. Update its mutant.')
+      const r = await run(p, lang, code, 'all')
+      assert.ok(r.error || r.passed < r.total, id + ' accepts ' + to)
+      assert.ok(!r.error, id + ' ' + r.error)
+      const miss = r.results.find((x) => !x.ok)
+      assert.ok(miss.args && (miss.error || miss.want !== undefined), id)
+    }
+    assert.ok(new Set(mutants.map(([id]) => byId[id].pattern)).size === patterns.length, 'every pattern')
+  },
+  async 'workers are cleaned up, also after two runs at once'() {
+    J.release()
+    assert.equal(workers, 0)
+    const both = await Promise.all([
+      run(pair, 'js', pair.js, 'all'),
+      run(pair, 'js', 'const findPair = () => [0, 1]', 'all'),
+    ])
+    assert.deepEqual(
+      both.map((r) => r.passed),
+      [4, 2],
+    )
+    assert.equal(workers, 1, 'only the referee stays')
+    let calls = 0
+    for (const code of ['while (true) {}', 'function (', pair.js]) {
+      const stop = J.judge(pair, 'js', code, {}, () => calls++)
+      if (code === pair.js) await new Promise((r) => setTimeout(r, 20))
+      stop()
+      stop()
+    }
+    const again = await run(pair, 'js', pair.js, 'all')
+    assert.equal(again.passed, 4, 'a run after a stop works')
+    assert.equal(calls, 0)
+    assert.equal(workers, 1)
+    J.release()
+    assert.equal(workers, 0)
+  },
+  async 'the checking worker failing is not the learner’s mistake'() {
+    const p = { ...either, id: 'stuck', valid: '() => { for (;;) {} }' }
+    const r = await run(p, 'js', p.js, 'examples')
+    assert.match(r.error, /Checking your answer took too long/)
+  },
   'values are compared by the rule of the problem'() {
     const as = (compare) => (a, b) => J.same({ compare }, a, b)
     assert.ok(as()([1, [2]], [1, [2]]) && !as()('1', 1) && !as()([1, 2], [2, 1]) && as()(-0, 0))
+    assert.ok(!as('order')([NaN], [null]) && !as('close')(NaN, 0))
+    assert.ok(J.same({ out: 'tree' }, null, []) && !J.same({ out: 'tree' }, undefined, [1]))
     assert.ok(!as()(undefined, 0) && !as()(NaN, null) && !as()(new Set([1]), [1]))
     assert.ok(
       as('order')([[2], [1]], [[1], [2]]) && !as('order')([[1, 2]], [[2, 1]]) && !as('order')(null, []),
@@ -433,6 +832,10 @@ const python = {
       assert.equal(r.error, undefined, p.id + ' ' + r.error)
       assert.equal(r.passed, r.total, p.id + ' ' + JSON.stringify(r.results.find((x) => !x.ok)))
     }
+    // Text methods work the same in the bundled engine.
+    const words =
+      'def find_pair(list, goal):\n    s = "a b"\n    return [s.index("a"), s.count("b") if s.strip().split() == ["a", "b"] else 9]'
+    assert.equal((await run(pair, 'py', words, 'examples')).passed, 2)
     const wrong = await run(
       pair,
       'py',
