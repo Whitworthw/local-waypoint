@@ -290,6 +290,11 @@ function Setup({ today, ready }) {
             autoComplete="off"
             onChange={(e) => setCompany(e.target.value)}
           />
+          {result && (
+            <small className="planBelowHint">
+              Check the skills and rounds from the ad below, now or later.
+            </small>
+          )}
           {message}
           <div className="row wrapButtons">
             <button className="btn primary">
@@ -406,18 +411,13 @@ function Rounds({ ad, role, chosen, setChosen, result }) {
     if (r.on === r.usual) rest.push((r.on ? 'no-' : '') + 'round-' + r.kind)
     setChosen(rest)
   }
-  const reason = (r) =>
-    r.why === 'ad'
-      ? `From the ad: “${r.word}”`
-      : r.why === 'skill'
-        ? `A guess, because the ad asks for ${r.word}`
-        : r.why === 'you'
-          ? 'Added by you'
-          : r.why === 'role'
-            ? r.kind === 'assist'
-              ? 'More coding interviews allow one now'
-              : 'Common for this role'
-            : 'Not in your plan'
+  const reason = (r) => {
+    if (!r.on) return 'Not in your plan'
+    if (r.why === 'ad') return `From the ad: “${r.word}”`
+    if (r.why === 'skill') return `A guess, because the ad asks for ${r.word}`
+    if (r.why === 'you') return 'Added by you'
+    return r.kind === 'assist' ? 'Some coding rounds allow one now' : 'Common for this role'
+  }
   return (
     <section className="panel padded" aria-label="Rounds to practice">
       <h2>Rounds to practice</h2>
@@ -442,8 +442,8 @@ function Rounds({ ad, role, chosen, setChosen, result }) {
       </ul>
       {others.length > 0 && (
         <p className="muted">
-          The ad also names: {listText.format(others.map((r) => roundById[r.id].name.toLowerCase()))}. A
-          lesson for each is in the plan.
+          The ad also names: {listText.format(others.map((r) => roundById[r.id].name.toLowerCase()))}.{' '}
+          {others.length > 1 ? 'Their lessons are' : 'The lesson for it is'} in the core of the plan.
         </p>
       )}
     </section>
@@ -490,7 +490,8 @@ function Untaught({ list }) {
           <li key={g.id}>
             <strong>{gapData[g.id].name}</strong>
             <small>
-              {levelText[g.level]} · found “{g.words.slice(0, 3).join('”, “')}”
+              {g.id === 'clearance' ? 'Conditions' : levelText[g.level]} · found “
+              {g.words.slice(0, 3).join('”, “')}”
             </small>
             <p>{gapData[g.id].advice}</p>
           </li>

@@ -159,6 +159,14 @@
   color: var(--quiet);
   overflow-wrap: anywhere;
 }
+.planBelowHint {
+  display: block;
+}
+@media (min-width: 960px) {
+  .planBelowHint {
+    display: none;
+  }
+}
 .planRounds {
   list-style: none;
   margin: 8px 0 0;
@@ -427,10 +435,12 @@ button.tickButton:hover .tick {
 }
 .planLeft li a {
   display: inline-block;
+  vertical-align: top;
   padding: 3px 0;
 }
+.planAd > .panel,
 .planColumns > .stack > .panel {
-  margin-top: 0;
+  margin-block: 0;
 }
 .page .planLeft p.muted {
   margin-top: 14px;
@@ -475,6 +485,19 @@ button.tickButton:hover .tick {
   }
   .planDay {
     grid-template-columns: 88px minmax(0, 1fr);
+  }
+  .planWeek summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
+    padding-block: 9px;
+  }
+  .planWeek summary small {
+    grid-row: 2;
+  }
+  .planWeek summary::after {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
   }
   .planForm .btn,
   .planNext .btn.primary {

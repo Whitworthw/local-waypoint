@@ -196,12 +196,16 @@ const looseHeadings = [
   ['skip', /^(?:compensation|benefits|perks|pay|salary|total rewards|what(?:[’']s| is) in it for you)\b/i],
   [
     'must',
+    /^(?:ideal|we[’']d|skills|things) .{0,25}\b(?:background|candidate|profile|person|want|expect|hire)$/i,
+  ],
+  [
+    'must',
     /^(?:you|what|things|who).{0,40}\b(?:have|need|needs|bring|fit|hope|know|are|looking for|expect)$/i,
   ],
   ['must', /^you.{0,20} (?:fit|match|thrive|succeed)\b.{0,25}$/i],
   [
     'work',
-    /^(?:what|how|your|things|you[’']ll|a day).{0,40}\b(?:do|doing|own|work|work on|like|responsible for|build|deliver|lead|make|impact)$/i,
+    /^(?:here[’']s what|what|how|your|things|you[’']ll|you[’']d|a day).{0,40}\b(?:do|doing|own|work|work on|like|responsible for|build|deliver|lead|make|impact|involves?|handle|(?:look|looks) like in (?:this|the) role)$/i,
   ],
 ]
 function headingOf(line, bullet) {
@@ -210,8 +214,10 @@ function headingOf(line, bullet) {
     const re = headingStart.find(([k]) => k === kind)[1]
     if (re.test(line)) return kind
   }
-  if (bullet || line.length > 60 || /[.!]$/.test(line)) return ''
-  const words = line.replace(/\s*[:?…]+$/, '')
+  // “We’d want: 2 years in HR, …” has its heading in front.
+  const start = /^([^:.,]{3,45}):\s/.exec(line)?.[1]
+  if (!start && (bullet || line.length > 60 || /[.!]$/.test(line))) return ''
+  const words = start || line.replace(/\s*[:?…]+$/, '')
   return looseHeadings.find(([, re]) => re.test(words))?.[0] || ''
 }
 // One entry for each line or sentence, with the section it stands in.
@@ -253,7 +259,7 @@ function sentences(ad) {
   return out
 }
 const niceWords =
-  /\b(?:a plus|big plus|is a bonus|bonus|nice[- ]to[- ]have|ideally|preferred|preferably|desirable|desired|would be (?:great|nice|helpful)|helpful|not required|isn[’']t required|advantageous|an advantage|an asset|optional|good to have|we don[’']t expect)\b/i
+  /\b(?:a plus|big plus|is a bonus|bonus|nice[- ]to[- ]have|ideally|preferred|preferably|desirable|desired|would be (?:great|nice|helpful)|helpful|not required|isn[’']t required|advantageous|kudos|an? (?:\w+ )?advantage|an asset|optional|good to have|we don[’']t expect)\b/i
 const mustWords =
   /\b(?:must|required|requires?|essential|mandatory|at least|minimum|you have|you[’']ve|proven|strong|solid|deep|expert|expertise|proficien\w+|fluent|\d+\s*\+?\s*(?:years|yrs))\b/i
 // “React required, Vue a plus” and “React, ideally with Vue” each make only Vue optional.
@@ -261,6 +267,10 @@ function optional(line, f) {
   const m = niceWords.exec(line)
   if (!m) return false
   if (/^(?:ideally|preferably)$/i.test(m[0])) return f.from > m.index
+  // “Knowledge of FMLA, calm, Spanish is an advantage” is only about the last part.
+  const comma = line.lastIndexOf(', ', m.index)
+  if (comma > 0 && f.to <= comma && !/\b(?:and|or)\b/.test(line.slice(comma, m.index)) && /^a/i.test(m[0]))
+    return false
   const before = line
     .slice(0, m.index)
     .replace(/\b(?:not|isn[’']t) (?:required|essential)\b/gi, (x) => ' '.repeat(x.length))
@@ -356,7 +366,10 @@ const levels = [
     'senior',
     /\b(?:senior|sr\.?|experienced)\b(?! (?:leaders?|leadership|stakeholders?|management|managers|executives?|engineers|colleagues|team|people|staff|members|partners))/i,
   ],
-  ['mid', /\b(?:mid[- ]level|mid[- ]senior|intermediate|engineer ii|level ii)\b/i],
+  [
+    'mid',
+    /\b(?:mid[- ]level|mid[- ]senior|intermediate|engineer ii|analyst ii|designer ii|developer ii|level ii)\b/i,
+  ],
 ]
 export const levelNames = {
   intern: 'Internship',
@@ -375,6 +388,7 @@ function seniority(lines, role) {
     )) {
       if (/\b(?:old|ago|in business|anniversary|warranty|contract|vesting)\b/i.test(m[2])) continue
       if (
+        !(section === 'must' && /\+/.test(m[0])) &&
         !/\b(?:experience|working|building|managing|leading|in|with|of|as|writing|running|designing|developing)\b/i.test(
           m[2],
         )
@@ -422,7 +436,7 @@ function seniority(lines, role) {
 
 // ---- Interview rounds that the ad names
 const aboutRounds = (line) =>
-  /\b(?:interview (?:process|steps?|stages?|loop|rounds?)|you[’']ll (?:interview|meet) with|(?:one|two|three|four|\d) .{0,30}(?:rounds?|interviews)\b|rounds? (?:is|are|has|with)\b|(?:our|the) process (?:is|has|includes|takes)|recruiter (?:call|screen))/i.test(
+  /\b(?:interview (?:process|steps?|stages?|loop|rounds?)|you[’']ll (?:interview|meet) with|(?:one|two|three|four|\d) .{0,30}(?:rounds?|interviews)\b|rounds? (?:is|are|has|with)\b|we interview|(?:our|the) process (?:is|has|includes|takes)|recruiter (?:call|screen))/i.test(
     line,
   ) && !/\b(?:funding|seed|investors?|conduct(?:ing)?|run|running|train)\b/i.test(line)
 function roundsIn(lines) {
@@ -500,7 +514,7 @@ export function readAd(ad) {
   const named = role.sure
   const kind = !words
     ? 'empty'
-    : signals < 3 && !(named && (words < 40 || taught.length + missing.length >= 4))
+    : signals < 3 && !(named && (words < 40 || taught.length + missing.length >= 2))
       ? 'other'
       : words < 40 || taught.length + missing.length < 2
         ? 'short'

@@ -21,7 +21,10 @@ Requirements
 
 Nice to have
 - React Native
-- SQL`
+- SQL
+
+How we interview
+A live coding round, a take-home and a chat with the team.`
 // Put a plan in storage and open the page.
 async function open(p, plan = {}, more = {}) {
   await p.goto(base + '#plan')
@@ -63,11 +66,11 @@ const scenarios = {
     await p.getByLabel('Job ad').fill(ad)
     await p.getByRole('button', { name: 'Read the ad' }).click()
     await p.getByRole('heading', { name: 'Three quick choices' }).waitFor()
-    assert.equal(await p.getByLabel('Role').inputValue(), 'frontend')
+    assert.equal(await p.getByLabel('Role', { exact: true }).inputValue(), 'frontend')
     const list = p.getByRole('region', { name: 'What the ad asks for' })
     await list.getByText('Senior, 5+ years').waitFor()
     for (const gap of ['Java', 'Go', 'React Native or Flutter'])
-      await list.getByText(gap, { exact: true }).waitFor()
+      await p.locator('.planGaps').getByText(gap, { exact: true }).waitFor()
     await list
       .locator('li')
       .filter({ has: p.locator('strong', { hasText: 'TypeScript' }) })
@@ -80,6 +83,12 @@ const scenarios = {
     await list.getByRole('button', { name: 'Put back SQL' }).waitFor()
     await list.getByLabel('Add a skill').selectOption('git')
     await list.getByRole('button', { name: 'Remove Git and code review' }).waitFor()
+    // Every round says why it is there, and a wrong one goes away with one click.
+    const rounds = p.getByRole('region', { name: 'Rounds to practice' })
+    await rounds.getByText('From the ad: “live coding”').waitFor()
+    await rounds.getByText('take-home task').waitFor()
+    await rounds.getByRole('checkbox', { name: /^System design/ }).uncheck()
+    await rounds.getByText('Not in your plan').waitFor()
     await p.getByLabel('Interview date').fill(from(-3))
     await p.getByRole('button', { name: 'Make my plan' }).click()
     // The browser or the page explains a date in the past. Either way nothing is saved.
@@ -92,6 +101,8 @@ const scenarios = {
     const plan = await saved(p, 'plan')
     assert.ok(plan.skills.includes('git') && plan.skills.includes('react') && !plan.skills.includes('sql'))
     assert.deepEqual([plan.date, plan.minutes, plan.started], [from(24), 60, from(0)])
+    assert.ok(plan.skills.includes('no-round-design'))
+    assert.equal(await p.locator('.planReady').getByText('System design').count(), 0)
     await p.reload()
     await p.getByRole('heading', { name: '24 days left' }).waitFor()
     await p.getByRole('heading', { name: 'Not taught here' }).waitFor()
@@ -120,7 +131,7 @@ const scenarios = {
     await p.getByRole('button', { name: 'Continue without an ad' }).click()
     await p.getByRole('button', { name: 'Make my plan' }).click()
     await p.getByText('Pick a role').waitFor()
-    await p.getByLabel('Role').selectOption('hr')
+    await p.getByLabel('Role', { exact: true }).selectOption('hr')
     await p.getByRole('button', { name: 'Make my plan' }).click()
     await p.getByText('no date yet').waitFor()
     assert.equal(await p.locator('.planWeek').count(), 3)
@@ -215,7 +226,7 @@ const scenarios = {
         if (width > 390) continue
         const small = await p.evaluate(() =>
           [...document.querySelectorAll('main :is(button, select, input, a.btn, .planItem a)')]
-            .map((e) => [e, e.getBoundingClientRect()])
+            .map((e) => [e, (e.type === 'checkbox' ? e.closest('label') : e).getBoundingClientRect()])
             .filter(([, r]) => r.width && (r.height < 43.5 || r.width < 43.5))
             .map(([e, r]) => (e.textContent || e.id) + ' ' + r.width + 'x' + r.height),
         )

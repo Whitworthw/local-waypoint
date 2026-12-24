@@ -147,7 +147,7 @@ export const skills = [
     'databases',
     'Databases',
     'Back end',
-    'postgres|postgresql|mysql|sqlite|mariadb|sql server|relational database*|databases|database design|data model*|schema design|query optimi?ation|rdbms|database',
+    'postgres|postgresql|mysql|sqlite|mariadb|sql server|relational database*|databases|database design|data model*|schema design|query optimi?ation|query plan*|rdbms|database',
     'api-index api-transaction sql-join platform-storage',
     'backend analysis',
   ],
@@ -155,7 +155,7 @@ export const skills = [
     'system-design',
     'System design',
     'Back end',
-    'system design|systems design|distributed system*|scalable system*|scalable service*|scalable backend*|software architecture|system architecture|technical architecture|microservice*|micro service*|high availability|scalability|service oriented|event driven|high traffic|large scale system*|architecture decision*',
+    'system design|systems design|distributed system*|scalable system*|scalable service*|scalable backend*|software architecture|system architecture|technical architecture|microservice*|micro service*|monolith|high availability|scalability|service oriented|event driven|high traffic|large scale system*|architecture decision*',
     'system-interview design-scope design-size design-backend system-platform platform-design',
     'scale architecture design',
     { design: true },
@@ -362,7 +362,7 @@ export const skills = [
     'program-planning',
     'Planning and dependencies',
     'Planning',
-    'program management|programme management|project management|managing programs|managing complex*|cross functional program*|integrated plan*|launch readiness|go/no-go|smartsheet|=Asana|microsoft project|ms project|project plan*|cross team dependenc*|dependencies|milestone*|timelines|on time and|delivery plan*|manage projects|managing projects|multiple projects|work breakdown|gantt|critical path|project coordination|end to end delivery',
+    'program management|programme management|project management|managing programs|managing complex*|cross functional program*|integrated plan*|launch readiness|primavera|go/no-go|smartsheet|=Asana|microsoft project|ms project|project plan*|cross team dependenc*|dependencies|milestone*|timelines|on time and|delivery plan*|manage projects|managing projects|multiple projects|work breakdown|gantt|critical path|project coordination|end to end delivery',
     'plan-break plan-depend plan-risk plan-status plan-round',
     'program',
   ],
@@ -766,14 +766,14 @@ export const gaps = [
   [
     'employment-law',
     'Employment law',
-    'employment law*|labor law*|labour law*|employment legislation|=FMLA|=ADA|=FLSA|=EEOC|labor relations|labour relations|union*',
+    'employment law*|labor law*|labour law*|employment legislation|=FMLA|=ADA|=FLSA|=EEOC|wage and hour|labor relations|labour relations|union*',
     'Learn the rules for the place where the job is, from the official labor department. Never guess in an interview.',
     'employee-relations',
   ],
   [
     'payroll',
     'Payroll and benefits administration',
-    'payroll|benefits administration|administer benefits|compensation and benefits',
+    'payroll|benefits administration|benefits question*|leave request*|administer benefits|compensation and benefits',
     'Learn the monthly steps and one common mistake. Say plainly if you’ve only worked next to it.',
     'people-programs',
   ],
@@ -783,6 +783,13 @@ export const gaps = [
     '=SAP|~sap|=ERP|erp system*|netsuite|oracle erp|=WMS|warehouse management system*',
     'Say which business system you know best, and describe one process in it from start to end.',
     'process',
+  ],
+  [
+    'language',
+    'Another language',
+    'bilingual|multilingual|=Spanish|=French|=German|=Portuguese|=Mandarin|=Japanese|=Korean|=Arabic|=Italian|=Dutch',
+    'Say your level plainly, and be ready to answer one question in that language.',
+    'communication',
   ],
   [
     'safety',
@@ -822,11 +829,11 @@ export const decoys =
 
 // Headings that change how strongly the lines below them count.
 export const headings = {
-  nice: 'nice to have*|nice-to-have*|preferred|preferred qualification*|preferred skill*|preferred experience|bonus|bonus point*|bonus skill*|extra credit|good to have|desirable|desirable skill*|desired|pluses|a plus|it’s a plus|it would be great if|even better|even better if|we’d love it if|not required but|not required, but helpful|would be nice|ideally|stand out|what will set you apart|extra points',
+  nice: 'nice to have*|nice-to-have*|preferred|preferred qualification*|preferred skill*|preferred experience|bonus|bonus point*|bonus skill*|extra credit|good to have|desirable|desirable skill*|desired|pluses|a plus|it’s a plus|it would be great if|even better|even better if|we’d love it if|not required but|not required, but helpful|would be nice|ideally|stand out|what will set you apart|extra points|plusses|extra kudos',
   must: 'knowledge, skills and abilities|knowledge, skills, and abilities|knowledge of|ability to|requirement*|must have*|must-have*|qualification*|minimum qualification*|basic qualification*|required|required skill*|required qualification*|required experience|what you’ll bring|what you will bring|what you bring|what you need|what you’ll need|what we need|what we’re looking for|what we are looking for|we’re looking for|who you are|about you|you have|you are|you|your profile|your experience|your skills|your background|skills|skills and experience|skills & experience|key skills|technical skills|experience|essential|essentials|essential skills|you might be a fit if|you may be a fit if|you might be a fit if you|you may be a fit if you|you might be a fit if you have|you’ll be a good fit if|you’ll be a good fit if you|the ideal candidate|ideal candidate|must|what it takes|tech stack|our stack|stack',
   work: 'general description of duties|description of duties|essential functions|essential duties|responsibilities|key responsibilities|your responsibilities|what you’ll do|what you will do|what you’ll be doing|what you’ll work on|the role|role|about the role|about the job|about the position|the job|job description|your role|your work|day to day|day-to-day|a typical week|you’ll|you will|in this role|in this role you will|in this role, you will|in this role you’ll|duties|the work|your mission|your impact|how you’ll make an impact|overview|summary|position summary',
   process:
-    'interview process|our interview process|our hiring process|hiring process|selection process|recruitment process|application process|the process|our process|interview steps|interview stages|interview loop|interviews|how we interview|how we hire|how hiring works|what to expect',
+    'interview|interview plan|hiring stages|hiring steps|loop|our loop|interview process|our interview process|our hiring process|hiring process|selection process|recruitment process|application process|the process|our process|interview steps|interview stages|interview loop|interviews|how we interview|how we hire|how hiring works|what to expect',
   skip: 'benefits|our benefits|perks|perks and benefits|benefits and perks|benefits & perks|what we offer|we offer|what you get|what you’ll get|compensation|compensation and benefits|pay|salary|pay and benefits|equal opportunity|equal employment opportunity|diversity|diversity and inclusion|our commitment|accommodations|privacy notice|how to apply|notice to applicants|closing date|legal|why join us|why work here|why us',
   about:
     'about us|about the company|about the team|who we are|our company|our mission|company|the company|the team|our team|our story|our values',
@@ -923,6 +930,8 @@ export const roleRounds = {
 export const corrections = [
   ['debugging', /^(?:root cause|diagnos)/i, 'operations hr program product marketing ux', 'process'],
   ['metrics', /^(?:funnel|conversion|pipeline)/i, 'hr', 'recruiting-funnel'],
+  ['security', /^(?:hipaa|data security)$/i, 'data hr operations program product marketing ux', 'privacy'],
+  ['forecasting', /^(?:logistics|supply chain|inventory)$/i, 'frontend backend ux customer manager hr', ''],
   ['swift', /^ios$/i, 'ux product program operations hr data marketing', ''],
   ['kotlin', /^android$/i, 'ux product program operations hr data marketing', ''],
   ['testing', /^quality assurance$/i, 'operations hr program marketing', 'process'],
@@ -934,7 +943,7 @@ export const adRounds = [
   [
     'recruiter',
     'Recruiter call',
-    /\b(?:recruiter|recruiting|intro(?:ductory)?|phone|initial|first) (?:phone )?(?:call|screen|chat|interview|conversation)\b|\b(?:call|chat|interview|conversation) with (?:our|a|the) recruiter\b/i,
+    /\b(?:recruiter|recruiting|intro(?:ductory)?|phone|video|initial|first) (?:phone )?(?:call|screen|chat|interview|conversation)\b|\b(?:call|chat|interview|conversation) with (?:our|a|the) recruiter\b/i,
     '',
     'loop-recruiter',
   ],
@@ -948,7 +957,7 @@ export const adRounds = [
   [
     'coding',
     'Coding',
-    /\b(?:cod(?:ing|e) (?:round|interview|exercise|challenge|test|screen|session|assessment)s?|live[- ]coding|algorithms?|data structures|pair(?:ed)?[- ]programming|pairing (?:session|interview|exercise)|coderpad|hackerrank|codesignal|codility|leetcode|technical (?:phone )?screen|programming (?:test|exercise|challenge|interview)|python exercise)\b/i,
+    /\b(?:cod(?:ing|e) (?:round|interview|exercise|challenge|test|screen|session|assessment)s?|live[- ]coding|algorithms?|data structures|pair(?:ed)?[- ]programming|pairing (?:session|interview|exercise)|AI[- ]assisted coding|debugging|coderpad|hackerrank|codesignal|codility|leetcode|technical (?:phone )?screen|programming (?:test|exercise|challenge|interview)|python exercise)\b/i,
     'coding',
     '',
   ],
@@ -962,7 +971,7 @@ export const adRounds = [
   [
     'design',
     'System design',
-    /\b(?:systems? design|(?:pipeline|architecture|technical|data model) design|architecture (?:interview|round|session|discussion|review))\b/i,
+    /\b(?:systems? design|(?:pipeline|architecture|technical|data model) design|architecture (?:interview|round|session|discussion|review|chat)|design of an?\b[^,.;()]{0,30}\bsystem)\b/i,
     'design',
     '',
   ],
@@ -990,7 +999,7 @@ export const adRounds = [
   [
     'behavioral',
     'Behavioral',
-    /\b(?:behaviou?ral|values?(?: interview| round| conversation| fit)|culture|leadership (?:round|interview|principles)|hiring manager|meet the team|team (?:conversation|interview|fit|chat)|panel|cross[- ]functional partner|stakeholder interview|directors?)\b/i,
+    /\b(?:behaviou?ral|values|culture|leadership (?:round|interview|principles)|hiring manager|meet the (?:team|founders?|ceo)|founder (?:call|chat|interview)|team (?:conversation|interview|fit|chat)|panel|cross[- ]functional partner|stakeholder interview|directors?)\b/i,
     'behavioral',
     '',
   ],
