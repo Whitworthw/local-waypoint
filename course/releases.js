@@ -1,6 +1,17 @@
 // What changed, newest first, in a learner's words. The first entry must match package.json.
 export const releases = [
   {
+    version: '3.3.0',
+    notes: [
+      '30 new lessons: back-end system design from capacity to failure, and Python for interviews.',
+      '85 coding problems in 14 patterns, tested in JavaScript, TypeScript or Python on your own computer.',
+      'An interview room: timed rounds with follow-up questions and a scorecard.',
+      'Rounds with a scripted AI assistant, where you decide what to accept and what to check.',
+      'A plan built from your interview date and a job ad you paste in.',
+      'A story bank with spoken practice. Recordings stay on your computer.',
+    ],
+  },
+  {
     version: '3.2.0',
     notes: [
       '105 new lessons: TypeScript, testing, AI coding tools, APIs, SQL, harder coding patterns, 22 on Vercel, your first 90 days, HR, operations and planning.',

@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.3.0
+
+### Added
+
+- 30 lessons in two new modules: back-end system design and Python for interviews.
+- **Problems**: 85 original coding problems in 14 patterns, with tests in JavaScript, TypeScript and Python.
+- Python runs in the browser, offline, in a small interpreter written for this app. It covers the parts of Python used in interviews, not the whole language.
+- **Interview room**: timed rounds, follow-up questions and a scorecard.
+- **Rounds with an AI assistant**: six projects where a scripted assistant helps and is sometimes wrong.
+- **Interview plan**: a schedule built from your date and a pasted job ad.
+- **Story bank**: write, trim and rehearse your stories out loud. Recordings stay on your computer.
+- Ten more company situations in Runway.
+
+### Changed
+
+- Corrected facts and stricter checks in the lessons added in 3.2.0.
+
 ## 3.2.0
 
 ### Added
