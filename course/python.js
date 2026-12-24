@@ -3,7 +3,7 @@
 import { parse, parseExpression, PySyntaxError } from './python-parse.js'
 import * as core from './python-core.js'
 import { fstring } from './python-text.js'
-import { B, clearLine, flush, limits, max2, min2 } from './python-lib.js'
+import { B, clearLine, flush, isInstance, limits, max2, min2 } from './python-lib.js'
 import { Deque, allFunctions, exportsOf, finishNamed, load, pull } from './python-modules.js'
 import { Compiler } from './python-compile.js'
 
@@ -13,15 +13,16 @@ export { PySyntaxError }
 // ---------- What the compiled code calls ----------
 const isIn = (v, x) => core.contains(x, v)
 const tr = (v) => v === true || (v !== false && core.truthy(v))
-function makeDict(list) {
-  const d = new Dict()
-  for (let i = 0; i < list.length; i += 2) {
-    if (list[i] !== undefined) d.put(list[i], list[i + 1])
-    else if (list[i + 1] instanceof Dict) core.updateDict(d, list[i + 1])
-    else throw typeError(`'${nameOf(list[i + 1])}' object is not a mapping`)
-  }
+function makeDict(list, d = new Dict()) {
+  for (let i = 0; i < list.length; i += 2) d.put(list[i], list[i + 1])
   return d
 }
+function spreadDict(d, more) {
+  if (!(more instanceof Dict)) throw typeError(`'${nameOf(more)}' object is not a mapping`)
+  core.updateDict(d, more)
+  return d
+}
+const superKw = (f, self, args, kw) => (kw.size ? core.applyKw(f, self, args, kw) : f.apply(self, args))
 // The pairs of a dict without a tuple for each.
 function pairs(d) {
   if (!(d instanceof Dict) || d.$items !== Dict.prototype.$items) return core.it(core.m(d, 'items', 0).$items())
@@ -66,12 +67,81 @@ const done = (C) => {
 }
 const nameFor = (f) => `${f?.meta || f?.user ? '__main__.' : ''}${f?.meta?.qual ?? f?.qual ?? f?.cname ?? 'function'}`
 const plainOf = (v) => (typeof v === 'function' && v.self && !v.mro ? core.unbound(v) : v)
-const helpers = { ...core, Tuple, Dict, PySet, Gen, Super, isIn, tr, makeDict, pairs, enter, leave, wrongCount, again, back, defaults, done, plainOf, nameFor, fstring, max2, min2, load, pull }
+// ---------- match ----------
+// The items of a value that a [pattern] can match, or null. Text isn’t a sequence here.
+const itemsOf = (v) => (Array.isArray(v) ? v : v instanceof Tuple ? v.a : v instanceof Deque || v instanceof core.Range || v?.seq$ ? [...v] : null)
+function withoutKeys(d, keys) {
+  const out = new Dict()
+  for (const [k, v] of d.entries()) if (!keys.some((x) => core.same(x, k))) out.put(k, v)
+  return out
+}
+const selfMatch = ['bool', 'dict', 'float', 'frozenset', 'int', 'list', 'set', 'str', 'tuple']
+const nothing = {}
+// What Point(x, y=0) looks at: the attributes for its patterns, or null.
+function partsOf(v, C, count, names) {
+  if (typeof C !== 'function' || !C.mro) throw typeError('called match pattern must be a class')
+  if (!isInstance(v, C)) return null
+  const out = []
+  if (count) {
+    const known = attr(C, '__match_args__', null)
+    if (known === null && C.mro.some((b) => selfMatch.includes(b.cname) && T[b.cname] === b)) {
+      if (count > 1) throw typeError(`${C.cname}() accepts 1 positional sub-pattern (${count} given)`)
+      out.push(v)
+    } else {
+      if (known !== null && !(known instanceof Tuple)) throw typeError(`${C.cname}.__match_args__ must be a tuple (got ${nameOf(known)})`)
+      const all = known?.a ?? []
+      if (count > all.length)
+        throw typeError(`${C.cname}() accepts ${all.length} positional sub-pattern${all.length === 1 ? '' : 's'} (${count} given)`)
+      const twice = names.find((k) => all.slice(0, count).includes(k))
+      if (twice) throw typeError(`${C.cname}() got multiple sub-patterns for attribute '${twice}'`)
+      names = [...all.slice(0, count), ...names]
+    }
+  }
+  for (const k of names) {
+    const x = attr(v, k, nothing)
+    if (x === nothing) return null
+    out.push(x)
+  }
+  return out
+}
+
+// ---------- Types ----------
+const typeParam = (name) => (typeParams[name] ??= attr(load('typing'), 'TypeVar')(name))
+const typeParams = {}
+class Alias {
+  constructor(name) {
+    this.name = name
+    this.typing$ = true
+  }
+  repr$() {
+    return this.name
+  }
+  item$() {
+    return this
+  }
+}
+Object.defineProperty(Alias.prototype, 'cls', { value: Object.assign(() => {}, { cname: 'TypeAliasType', qual: 'TypeAliasType', mro: [T.object] }) })
+const typeAlias = (name) => new Alias(name)
+const generic = (C) => ((C.generic$ = true), C)
+const setHints = (x, make) => ((x.hints$ = make), x)
+const hintsOf = (x) => (x?.hints$ ? (x.hintsMade$ ??= x.hints$()) : attr(x, '__annotations__'))
+
+// a @ b, which only classes of your own have here.
+function matmul(a, b, inPlace) {
+  for (const [x, name, y] of [[a, inPlace && '$__imatmul__', b], [a, '$__matmul__', b], [b, '$__rmatmul__', a]])
+    if (name && x?.[name]) {
+      const r = x[name](y)
+      if (r !== core.NotImplemented) return r
+    }
+  throw typeError(`unsupported operand type(s) for @${inPlace ? '=' : ''}: '${nameOf(a)}' and '${nameOf(b)}'`)
+}
+const imatmul = (a, b) => matmul(a, b, true)
+const helpers = { ...core, Tuple, Dict, PySet, Gen, Super, isIn, tr, makeDict, spreadDict, superKw, pairs, enter, leave, wrongCount, again, back, defaults, done, plainOf, nameFor, fstring, max2, min2, load, pull, itemsOf, withoutKeys, partsOf, typeParam, typeAlias, generic, setHints, hintsOf, matmul, imatmul }
 const used =
   'add sub mul div floordiv mod pow and or xor shl shr mulmod iadd isub imul idiv ifloordiv imod ipow iand ior ixor ishl ishr ' +
   'neg unary lt gt le ge eq ne is isIn tr it iter idx len str getitem getslice setitem setslice delitem delattr attr setattr m callable callKw callMethodKw applyKw ' +
-  'keywords nameFor spread superCall Super fn bind badArgs defaults unboundName plainOf cls done Tuple Dict PySet Gen setOf makeDict pairs unpack unpackStar yieldFrom flt fstring ' +
-  'raise caught matches err again enter leave wrongCount back max2 min2 load pull'
+  'keywords nameFor spread superCall Super fn bind badArgs defaults unboundName plainOf cls done Tuple Dict PySet Gen setOf makeDict spreadDict superKw pairs unpack unpackStar yieldFrom flt fstring ' +
+  'raise caught matches err again enter leave wrongCount back max2 min2 load pull Slice updateDict itemsOf withoutKeys partsOf typeParam typeAlias generic setHints hintsOf matmul imatmul'
 
 // Which built-in methods accept a number of arguments: true, false, or undefined for other names.
 const arities = new Map()
@@ -133,12 +203,18 @@ function nodeClasses() {
   }
   return ready
 }
-function compile(source) {
+function translate(source) {
   const compiler = new Compiler({ builtins: ready ? { ...B, ...ready } : B, limits, exportsOf, arities: accepts })
   compiler.helpers = used.split(' ').join(',')
-  const tree = parse(source)
-  const { code, map } = compiler.program(tree)
+  compiler.hinted = source.includes('__annotations__')
+  const { code, map } = compiler.program(parse(source))
   compiler.declared = new Set(compiler.module.names)
+  return { compiler, code, map }
+}
+// The JavaScript for a program. Throws a PySyntaxError when the program isn’t right.
+export const check = (source) => translate(source).code
+function compile(source) {
+  const { compiler, code, map } = translate(source)
   core.setMap(map)
   let hook
   const f = (0, eval)(code + '\n//# sourceURL=waypoint.py')
