@@ -12,6 +12,15 @@ Use Node.js 22.13 or newer. Run `npm ci` to install the locked dependencies. A c
 | `npm run test:browser`                   | Open a disposable local server and a fresh Chromium profile. Run every lesson, test role switching, keyboard focus, XP, backups, drill navigation, work in two tabs, full storage, known wrong answers, and updating from 3.0.0 and back. |
 | `npm run test:browser -- --webkit`       | Repeat with WebKit.                                                                                                                                                                                                                       |
 
+Playwright's WebKit can't be installed everywhere. On Linux, WebKitGTK is a rough stand-in. It shares the page and JavaScript engines with Safari, but it isn't Safari on an iPhone: touch, the on-screen keyboard, sharing, the microphone and storage limits need a real device. This check is optional. Install `webkit2gtk-driver` and `xvfb` from your distribution, then give it a running copy or the path of the offline file. It never runs with `npm test`.
+
+```sh
+npm start
+xvfb-run -a -s "-screen 0 1600x1200x24" node tests/tools/check-webkitgtk.cjs http://127.0.0.1:4173/
+```
+
+`tests/tools/webkitgtk.cjs` holds the driver for scripts of your own. Set `MINIBROWSER` if it can't find the MiniBrowser program. As root it turns off the browser's sandbox, so only open your own pages with it.
+
 The browser tests start and stop their own local test server. Set `TEST_URL` to an existing, isolated development URL ending in a slash if needed. Never run automated lessons against a real learner’s browser profile. No live AI requests are required.
 
 ## Project map

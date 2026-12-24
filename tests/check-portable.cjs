@@ -8,6 +8,7 @@ const path = require('node:path')
 const { unzipSync } = require('fflate')
 const assert = require('node:assert/strict')
 const { lessons, lessonById } = require('../course/catalog.js')
+const { problems } = require('../course/bank/index.js')
 const { version } = require('../package.json')
 const { createLocal } = require('../server/local.cjs')
 const { execFileSync } = require('node:child_process')
@@ -48,13 +49,16 @@ async function test() {
     const p = await browser.newPage()
     p.setDefaultTimeout(7500)
     const errors = [],
+      blocked = [],
       network = []
     p.on('pageerror', (e) => errors.push(e.message))
+    p.on('console', (m) => /Content Security Policy/.test(m.text()) && blocked.push(m.text()))
     p.on('request', (r) => {
       if (/^https?:/.test(r.url())) network.push(r.url())
     })
     await p.goto(pathToFileURL(file).href)
-    await p.locator('.hero .primary').click()
+    await p.getByRole('button', { name: 'Choose a role' }).waitFor()
+    await p.goto(pathToFileURL(file).href + '#learn/js-quantity')
     await p.locator('.cm-content').fill(lessonById['js-quantity'].solution)
     await p.locator('.actionRow .primary').click()
     await p.locator('.success').waitFor()
@@ -75,6 +79,17 @@ async function test() {
     await p.locator('.cm-content').fill(lessonById['studio-status'].solution)
     await p.locator('.actionRow .primary').click()
     await p.locator('.success').waitFor()
+    // Python becomes JavaScript in one worker and runs in another. Both have to start from a file.
+    const problem = problems.find((x) => x.id === 'first-repeat')
+    await p.goto(pathToFileURL(file).href + '#problems/' + problem.id)
+    await p.getByRole('button', { name: 'Python' }).click()
+    await p.locator('.problemEditor .cm-content').fill(problem.py)
+    await p.locator('.problemActions').getByRole('button', { name: 'Submit' }).click()
+    await p
+      .locator('.problemResult h2')
+      .filter({ hasText: /All \d+ tests pass/ })
+      .waitFor()
+    assert.deepEqual(blocked, [])
     assert.deepEqual(network, [])
     server.listen(0, '127.0.0.1')
     await once(server, 'listening')
