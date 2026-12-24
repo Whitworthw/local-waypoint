@@ -23,6 +23,8 @@ import { extras, keep, markDay, passes, lessonById } from './progress'
 import { roles } from './careers-data.js'
 import { levels, problemById } from './bank/index.js'
 import {
+  basis,
+  dimensions,
   limits,
   loops,
   marks,
@@ -50,12 +52,40 @@ function flush() {
   keep('room', { session: engine.writeSession(session) })
 }
 addEventListener('pagehide', flush)
-function useSession() {
+// `live` says whether this tab shows the open round right now.
+function useSession(live) {
   const [session, set] = useState(() => {
     flush()
     return engine.readSession(extras.room.session)
   })
   const now = useRef(session)
+  // Another tab saved something. Show that, and leave an open round to the other tab,
+  // because two clocks in one round would overwrite each other.
+  const [elsewhere, setElsewhere] = useState(false)
+  const away = useRef(false)
+  const leaveIt = (on) => {
+    away.current = on
+    setElsewhere(on)
+  }
+  useEffect(() => {
+    const changed = (e) => {
+      if (e.key !== null && !e.key.endsWith('app:room')) return
+      clearTimeout(timer)
+      waiting = null
+      now.current = engine.readSession(extras.room.session)
+      set(now.current)
+      leaveIt(live && !!openRound(now.current))
+    }
+    addEventListener('storage', changed)
+    return () => removeEventListener('storage', changed)
+  }, [live])
+  useEffect(() => {
+    if (!live) leaveIt(false)
+  }, [live])
+  const takeOver = () => {
+    leaveIt(false)
+    act((x) => x)
+  }
   const update = (patch, soon) => {
     now.current = { ...now.current, damaged: false, ...patch }
     set(now.current)
@@ -66,10 +96,11 @@ function useSession() {
   }
   // `change` gets the round and returns the next one.
   const act = (change, soon) => {
+    if (away.current) return
     const { round } = now.current
     if (round) update({ round: change(engine.tick(round)) }, soon)
   }
-  return { session, update, act, now }
+  return { session, update, act, now, elsewhere, takeOver }
 }
 const go = (hash) => {
   if (location.hash === '#' + hash) dispatchEvent(new Event('hashchange'))
@@ -90,8 +121,8 @@ const clock = (ms) => {
 const openRound = (session) => (session.round && session.round.stage !== 'score' ? session.round : null)
 
 export function Room({ rest, theme, s }) {
-  const store = useSession()
   const [kind, extra] = rest
+  const store = useSession(kind === 'live')
   const props = { store, s, theme }
   if (kind === 'live' && store.session.round) return <Live {...props} />
   if (kind === 'coding') return <CodingSetup {...props} level={Number(extra)} />
@@ -225,6 +256,20 @@ function Overview({ store, s }) {
   )
 }
 const kindNames = { coding: 'Coding', design: 'System design', role: 'Behavioral and role' }
+function RunTitle({ r }) {
+  const title = engine.topicTitle(r)
+  const href =
+    r.kind === 'coding'
+      ? Object.hasOwn(problemById, r.topic) && '#problems/' + r.topic
+      : Object.hasOwn(engine.talkById, r.topic) && '#room/' + r.topic
+  return href ? (
+    <a className="roomAgain" href={href}>
+      {title}
+    </a>
+  ) : (
+    <strong>{title}</strong>
+  )
+}
 function Runs({ runs, short }) {
   const shown = [...runs].reverse().slice(0, short ? 4 : 100)
   const trends = Object.keys(kindNames)
@@ -233,7 +278,7 @@ function Runs({ runs, short }) {
   return (
     <section>
       <div className="row between roomRunsHead">
-        <h2 className="groupTitle">{short ? 'Your last rounds' : 'All finished rounds'}</h2>
+        {short && <h2 className="groupTitle">Your last rounds</h2>}
         {short && runs.length > 4 && (
           <a className="subtle row" href="#room/history">
             See all {runs.length}
@@ -264,10 +309,21 @@ function Runs({ runs, short }) {
         {shown.map((r) => (
           <li key={r.at}>
             <span className="grow">
-              <strong>{engine.topicTitle(r)}</strong>
+              <RunTitle r={r} />
               <small>
                 {dayText(r.at)} · {kindNames[r.kind] || 'Round'} · {r.minutes} min
               </small>
+              {!short && Object.keys(r.scores).some((id) => dimensions[id]) && (
+                <small className="roomScores">
+                  {Object.entries(r.scores)
+                    .filter(([id]) => dimensions[id])
+                    .map(([id, n]) => (
+                      <span key={id}>
+                        {dimensions[id][0]} <b>{n}</b>
+                      </span>
+                    ))}
+                </small>
+              )}
               {r.note && <small>{r.note}</small>}
             </span>
             <span className="roomAverage">
@@ -322,6 +378,13 @@ const PickPerson = ({ prefs, set }) => (
     set={(person) => set({ person })}
     options={people.map((p) => [p.id, p.name + ' · ' + p.style, p.about])}
   />
+)
+const More = (props) => (
+  <details className="roomExtra">
+    <summary>Interviewer: {personById[props.prefs.person].name}. Change this or hide the clock</summary>
+    <PickPerson {...props} />
+    <HideClock {...props} />
+  </details>
 )
 const HideClock = ({ prefs, set }) => (
   <label className="row between switchRow">
@@ -401,12 +464,18 @@ function CodingSetup({ store, level }) {
           value={minutes}
           set={setLength}
         />
-        <PickPerson prefs={prefs} set={set} />
-        <HideClock prefs={prefs} set={set} />
         <button className="btn primary roomGo" onClick={start}>
           Start the round <ArrowRight />
         </button>
+        <More prefs={prefs} set={set} />
       </section>
+      <p className="roomNoted">
+        Here you work without an assistant. Some companies now allow one, so ask your recruiter, and{' '}
+        <a className="accent" href="#assist">
+          practice a round with an AI assistant
+        </a>{' '}
+        as well.
+      </p>
     </main>
   )
 }
@@ -447,8 +516,18 @@ function TalkSetup({ store, lesson }) {
   const { prefs } = session
   const set = (patch) => update({ prefs: { ...store.now.current.prefs, ...patch } })
   const kind = engine.kindOf(lesson)
+  const all = lesson.prompts.length
+  const [questions, setQuestions] = useState(all)
   const start = () => {
-    update({ round: engine.startTalk({ lesson, person: prefs.person, hide: prefs.hide }) })
+    update({
+      round: engine.startTalk({
+        lesson,
+        questions,
+        take: engine.takeFor(extras.room.runs, lesson.id),
+        person: prefs.person,
+        hide: prefs.hide,
+      }),
+    })
     go('room/live')
   }
   return (
@@ -458,16 +537,30 @@ function TalkSetup({ store, lesson }) {
       </Back>
       <h1 tabIndex={-1}>{engine.roundTitle(lesson)}</h1>
       <p className="lead">
-        {lesson.prompts.length} questions, each with a follow-up. About {engine.talkMinutes(lesson)}{' '}
-        minutes. Answer out loud, and score yourself afterwards.
+        {all} questions, each with a follow-up. Answer out loud
+        {kind === 'design' ? ', with paper for a sketch,' : ''} and score yourself afterwards.
+        {engine.takeFor(extras.room.runs, lesson.id) > 0 && ' The follow-ups are new this time.'}
       </p>
       <OpenNotice session={session} />
       <section className="panel padded roomSetup">
-        <PickPerson prefs={prefs} set={set} />
-        <HideClock prefs={prefs} set={set} />
+        <Pick
+          legend="Length"
+          name="questions"
+          options={[
+            [all, 'All ' + all + ' questions', 'About ' + engine.talkMinutes(lesson) + ' minutes'],
+            [
+              engine.SHORT,
+              'First ' + engine.SHORT + ' questions',
+              'About ' + engine.talkMinutes(lesson, engine.SHORT) + ' minutes',
+            ],
+          ]}
+          value={questions}
+          set={setQuestions}
+        />
         <button className="btn primary roomGo" onClick={start}>
           Start the round <ArrowRight />
         </button>
+        <More prefs={prefs} set={set} />
       </section>
     </main>
   )
@@ -543,7 +636,11 @@ function Loop({ store, s }) {
               solved: extras.problems.solved,
             }),
           })
-        : engine.startTalk({ ...common, lesson: engine.talkById[step.topic] })
+        : engine.startTalk({
+            ...common,
+            lesson: engine.talkById[step.topic],
+            take: engine.takeFor(extras.room.runs, step.topic),
+          })
     update({ round })
     go('room/live')
   }
@@ -555,7 +652,7 @@ function Loop({ store, s }) {
       {result ? (
         <section className="panel padded roomResult flow">
           <p className="eyebrow">The whole loop</p>
-          <h2>{readings[result.id][0]}</h2>
+          <h2>{result.id === 'ready' ? 'A strong loop' : readings[result.id][0]}</h2>
           <p>
             {result.id === 'ready'
               ? 'No round fell behind, and most of them were strong.'
@@ -591,7 +688,7 @@ function Loop({ store, s }) {
                 {engine.loopStepTitle(x)}
                 <small>
                   {x.at
-                    ? dayText(x.at) + ' · ' + readings[engine.readingOf(x.scores, x.solved)][0]
+                    ? dayText(x.at) + ' · ' + engine.verdict(x)
                     : 'about ' + engine.loopStepMinutes(x) + ' min' + (i === at ? ' · next' : '')}
                 </small>
               </span>
@@ -660,7 +757,11 @@ const stepNames = {
 }
 function stepAt(r) {
   if (r.kind !== 'coding') return r.stage === 'talk' ? 0 : 1
-  return r.stage === 'code' ? (r.runs.length ? 3 : 2) : { clarify: 0, plan: 1, explain: 4 }[r.stage]
+  return r.stage === 'code'
+    ? r.runs.length || r.submits.length
+      ? 3
+      : 2
+    : { clarify: 0, plan: 1, explain: 4 }[r.stage]
 }
 const roomy = matchMedia('(min-width: 941px)')
 function useWide() {
@@ -677,6 +778,11 @@ function Live({ store, theme }) {
   const r = session.round
   const main = useRef()
   const wide = useWide()
+  const [talking, talk] = useState(false)
+  const speak = () => {
+    talk(true)
+    requestAnimationFrame(() => main.current?.querySelector('.roomSay input')?.focus())
+  }
   const place = r.stage + (r.kind === 'coding' ? '' : r.q + (r.digging ? 'b' : ''))
   const shown = useRef(place)
   // Move the clock, and let the interviewer react.
@@ -695,10 +801,12 @@ function Live({ store, theme }) {
   useEffect(() => {
     if (shown.current === place) return
     shown.current = place
+    talk(false)
     scrollTo(0, 0)
     main.current?.querySelector('[data-step]')?.focus({ preventScroll: true })
   }, [place])
   if (r.stage === 'score') return <Score store={store} />
+  if (store.elsewhere) return <Elsewhere title={roundName(r)} go={store.takeOver} />
   const live = !['mark', 'self'].includes(r.stage)
   const names = stepNames[r.kind === 'coding' ? 'coding' : 'talk']
   const now = stepAt(r)
@@ -761,17 +869,30 @@ function Live({ store, theme }) {
       ) : live ? (
         <div className="roomSplit">
           <aside className="roomSide">
-            <Talk r={r} act={act} wide={wide} />
+            <Talk r={r} act={act} wide={wide} open={talking} set={talk} />
             {wide && ['plan', 'code', 'explain'].includes(r.stage) && <Problem p={problem} folded open />}
           </aside>
           <div className="roomStage">
-            <Stage {...{ r, act, problem, theme, wide }} />
+            <Stage {...{ r, act, problem, theme, wide, speak }} />
             <Leave store={store} />
           </div>
         </div>
       ) : (
         <Stage {...{ r, act, problem, theme, store }} />
       )}
+    </main>
+  )
+}
+function Elsewhere({ title, go }) {
+  return (
+    <main className="wrap page">
+      <section className="panel padded roomPaused flow">
+        <h1 tabIndex={-1}>Open in another tab</h1>
+        <p role="status">“{title}” is running in another tab, so this one is waiting. Nothing is lost.</p>
+        <button className="btn primary" onClick={go}>
+          Continue here instead <ArrowRight />
+        </button>
+      </section>
     </main>
   )
 }
@@ -795,6 +916,7 @@ function Paused({ r, go }) {
 function Leave({ store }) {
   const [open, set] = useState(null)
   const { act, update } = store
+  const scorable = engine.enough(store.session.round)
   if (!open)
     return (
       <button className="subtle row roomLeave" autoFocus={open === false} onClick={() => set(true)}>
@@ -803,17 +925,23 @@ function Leave({ store }) {
     )
   return (
     <div className="roomLeaving" role="group" aria-label="End this round?">
-      <p>Score what you have so far, or throw this round away?</p>
+      <p>
+        {scorable
+          ? 'Score what you have so far, or throw this round away?'
+          : 'There isn’t enough to score yet. Keep going, or throw this round away?'}
+      </p>
       <div className="row wrapButtons">
         <button className="btn primary" autoFocus onClick={() => set(false)}>
           Keep going
         </button>
-        <button
-          className="btn"
-          onClick={() => act((x) => (x.kind === 'coding' ? engine.toSelf(x) : engine.finishTalk(x)))}
-        >
-          Score it now
-        </button>
+        {scorable && (
+          <button
+            className="btn"
+            onClick={() => act((x) => (x.kind === 'coding' ? engine.toSelf(x) : engine.finishTalk(x)))}
+          >
+            Score it now
+          </button>
+        )}
         <button
           className="btn"
           onClick={() => {
@@ -828,8 +956,7 @@ function Leave({ store }) {
     </div>
   )
 }
-function Talk({ r, act, wide }) {
-  const [open, set] = useState(false)
+function Talk({ r, act, wide, open, set }) {
   const [line, setLine] = useState('')
   const log = useRef()
   const person = personById[r.person]
@@ -895,7 +1022,9 @@ function Talk({ r, act, wide }) {
       <form className="row roomSay" onSubmit={send}>
         <input
           aria-label={'Say something to ' + person.name}
-          placeholder="Ask or say something"
+          placeholder={
+            r.kind !== 'coding' && engine.hasFacts(r.topic) ? 'Ask about the case' : 'Ask or say something'
+          }
           value={line}
           maxLength={400}
           onChange={(e) => setLine(e.target.value)}
@@ -1138,6 +1267,12 @@ function Explain({ r, act, problem: p }) {
   }, [r.opened])
   return (
     <>
+      {r.back && (
+        <section className="panel padded roomPlan roomBack">
+          <small>{personById[r.person].name} asks first. Answer out loud.</small>
+          <p>{r.back}</p>
+        </section>
+      )}
       <section className="panel padded roomPlan">
         <h2 tabIndex={-1} data-step>
           What does a strong solution cost?
@@ -1234,7 +1369,7 @@ function QuestionClock({ r, minutes }) {
     </small>
   )
 }
-function Answer({ r, act }) {
+function Answer({ r, act, speak }) {
   const lesson = engine.talkById[r.topic]
   const p = lesson.prompts[r.q]
   const a = r.answers[r.q]
@@ -1250,16 +1385,22 @@ function Answer({ r, act }) {
     <>
       <section className="panel padded roomPlan">
         <p className="roomScene">
-          <Text>{lesson.task}</Text>
+          <Text>{lesson.task.replace(/^Answer as if an interviewer asked: /, '')}</Text>
         </p>
         <small>
-          Question {r.q + 1} of {lesson.prompts.length}
+          Question {r.q + 1} of {r.answers.length}
           {r.digging && ' · follow-up'}
         </small>
         <h2 tabIndex={-1} data-step key={r.q + '' + r.digging} className="roomQuestion">
-          <Text>{r.digging ? engine.followUp(lesson, r.q) : p.ask}</Text>
+          <Text>{r.digging ? engine.followUp(lesson, r.q, r.take) : p.ask}</Text>
         </h2>
         {!r.hide && <QuestionClock r={r} minutes={p.minutes + (r.digging ? 1 : 0)} />}
+        {!r.digging && engine.hasFacts(r.topic) && (
+          <button className="subtle row roomAskThem" onClick={speak}>
+            <MessageSquare size={17} aria-hidden="true" /> Something unclear? Ask{' '}
+            {personById[r.person].name}
+          </button>
+        )}
         <label className="roomField">
           <strong>Notes</strong>
           <small>Answer out loud. Write down only your main points, you’ll need them for the score.</small>
@@ -1277,7 +1418,7 @@ function Answer({ r, act }) {
         >
           {!r.digging
             ? 'I’ve answered'
-            : r.q + 1 < lesson.prompts.length
+            : r.q + 1 < r.answers.length
               ? 'Next question'
               : 'Finish the interview'}{' '}
           <ArrowRight />
@@ -1292,12 +1433,13 @@ function Mark({ r, act }) {
   const a = r.answers[r.q]
   const set = (patch) =>
     act((x) => ({ ...x, answers: x.answers.map((v, i) => (i === x.q ? { ...v, ...patch(v) } : v)) }))
-  const count = r.reached || lesson.prompts.length
+  const count = r.reached || r.answers.length
   const last = r.q + 1 >= count
   return (
     <section className="panel padded roomPlan">
       <small>
         Scoring question {r.q + 1} of {count}. The clock has stopped.
+        {a.ms > 0 && ' You spent ' + clock(a.ms) + ' on this one.'}
       </small>
       <h2 tabIndex={-1} data-step>
         <Text>{p.ask}</Text>
@@ -1309,7 +1451,7 @@ function Mark({ r, act }) {
         </blockquote>
       )}
       <fieldset className="roomPoints">
-        <legend>What did you really say?</legend>
+        <legend>Tick only what you really said</legend>
         {p.points.map((point, n) => (
           <label key={point}>
             <input
@@ -1329,7 +1471,12 @@ function Mark({ r, act }) {
         ))}
       </fieldset>
       <Pick
-        legend={'Could you answer the follow-up? “' + engine.followUp(lesson, r.q) + '”'}
+        legend={
+          <>
+            Could you answer the follow-up?
+            <span className="roomDug">{engine.followUp(lesson, r.q, r.take)}</span>
+          </>
+        }
         name={'held' + r.q}
         options={marks.map((m, i) => [i, m])}
         value={a.held}
@@ -1432,6 +1579,7 @@ function Score({ store }) {
       <p className="eyebrow">Scorecard · {roundName(r)}</p>
       <h1 tabIndex={-1}>{card.title}</h1>
       <p className="lead">{card.text}</p>
+      {card.reading !== 'short' && <p className="roomNoted">{basis[p ? 'coding' : 'talk']}</p>}
       <section className="panel padded roomNext">
         <div className="grow">
           <span className="eyebrow">Your next step</span>
@@ -1448,8 +1596,8 @@ function Score({ store }) {
           </a>
         )}
       </section>
-      <div className="roomCards">
-        {card.parts.map((d) => (
+      <div className="roomCards" hidden={card.reading === 'short'}>
+        {(card.reading === 'short' ? [] : card.parts).map((d) => (
           <section className="panel padded" key={d.id}>
             <div className="row between">
               <h2>{d.name}</h2>
@@ -1474,6 +1622,7 @@ function Score({ store }) {
                   )}
                   <span>
                     <Text>{i.text}</Text>
+                    {i.from === 'you' && <em className="roomSource">Your mark</em>}
                   </span>
                 </li>
               ))}
@@ -1486,7 +1635,7 @@ function Score({ store }) {
           {n}
         </p>
       ))}
-      <p className="roomNoted">{limits}</p>
+      {card.reading !== 'short' && <p className="roomNoted">{limits}</p>}
       {card.reading === 'short' && (
         <p className="roomNoted">
           This round isn’t saved in your history{loop ? ', and the loop still waits for it' : ''}.

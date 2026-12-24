@@ -50,7 +50,7 @@ async function judge(p, option = 'Yes') {
   for (const group of await p.locator('.roomPlan .roomPick').all())
     await group.getByRole('radio', { name: option, exact: true }).check()
   await button(p, 'See my scorecard').click()
-  await p.locator('.roomCards').waitFor()
+  await p.locator('.roomScore').waitFor()
 }
 
 const scenarios = {
@@ -182,7 +182,7 @@ const scenarios = {
     const [run] = (await saved(p)).runs
     assert.equal(run.kind, 'design')
     assert.deepEqual([run.scores.scope, run.scores.design], [1, 4])
-    assert.equal(await p.locator('h1').innerText(), 'Close')
+    assert.equal(await p.locator('h1').innerText(), 'Almost there')
   },
   async 'a round survives a reload and a long absence'(p) {
     const problem = await begin(p)
@@ -266,22 +266,19 @@ const scenarios = {
     await p.getByLabel('Role').selectOption('hr')
     await button(p, 'Start this loop').click()
     await button(p, 'Start round 1').click()
-    // Leaving after one question isn't enough for a reading, so the round stays open in the loop.
+    // One question isn't enough for a score, so the round can only go on or go away.
     await p.getByLabel('Notes').fill('Something')
     await button(p, 'End this round early').click()
-    await button(p, 'Score it now').click()
-    const marks = p.locator('.roomPlan .roomPick')
-    await marks.getByRole('radio', { name: 'Yes', exact: true }).check()
-    await button(p, 'Last step').click()
-    await judge(p, 'Partly')
-    assert.equal(await p.locator('h1').innerText(), 'Too short to tell')
-    await button(p, 'Back to your loop').click()
+    await p.getByText(/isn’t enough to score yet/).waitFor()
+    assert.equal(await button(p, 'Score it now').count(), 0)
+    await button(p, 'Throw it away').click()
     await button(p, 'Start round 1').click()
     for (const name of ['Next question', 'Next question', 'Finish the interview']) {
       await p.getByLabel('Notes').fill('Something')
       await button(p, 'I’ve answered').click()
       await button(p, name).click()
     }
+    const marks = p.locator('.roomPlan .roomPick')
     for (const name of ['Next', 'Next', 'Last step']) {
       await marks.getByRole('radio', { name: 'Yes', exact: true }).check()
       await button(p, name).click()
@@ -324,6 +321,48 @@ const scenarios = {
     await p.getByRole('heading', { name: 'Interview room' }).waitFor()
     assert.equal((await saved(p)).session.round, null)
   },
+  async 'a second tab takes over, and back'(p) {
+    const problem = await begin(p)
+    await plan(p, problem)
+    await write(p, '// from the first tab')
+    await p.waitForTimeout(700)
+    const q = await p.context().newPage()
+    q.setDefaultTimeout(9000)
+    await q.goto(base + '#room')
+    await q.getByText('Your open round').waitFor()
+    // Looking at the first screen elsewhere doesn't interrupt anything.
+    assert.equal(await p.getByRole('heading', { name: 'Open in another tab' }).count(), 0)
+    await q.locator('.roomFirst').click()
+    await q.locator('.roomStage .cm-content').waitFor()
+    await p.getByRole('heading', { name: 'Open in another tab' }).waitFor()
+    await write(q, '// from the second tab')
+    await q.waitForTimeout(700)
+    await button(p, 'Continue here instead').click()
+    assert.match(await p.locator('.roomStage .cm-content').innerText(), /from the second tab/)
+    await q.getByRole('heading', { name: 'Open in another tab' }).waitFor()
+    // The other tab throws the round away.
+    await button(q, 'Continue here instead').click()
+    await button(q, 'End this round early').click()
+    await button(q, 'Throw it away').click()
+    await p.getByRole('heading', { name: 'Interview room' }).waitFor()
+    assert.equal((await saved(p)).session.round, null)
+    await q.close()
+  },
+  async 'a short round with a question to the interviewer'(p) {
+    await p.goto(base + '#room/scale-links')
+    await p.getByRole('radio', { name: /First 2 questions/ }).check()
+    await button(p, 'Start the round').click()
+    await p.getByText('Question 1 of 2').waitFor()
+    await button(p, /Something unclear/).click()
+    await p.keyboard.type('How many links a day?')
+    await p.keyboard.press('Enter')
+    assert.match(await latest(p).innerText(), /million new links/)
+    await button(p, 'I’ve answered').click()
+    await button(p, 'Next question').click()
+    await button(p, 'I’ve answered').click()
+    await button(p, 'Finish the interview').click()
+    await p.getByText('Scoring question 1 of 2').waitFor()
+  },
   async 'every step fits every screen'(p) {
     const sizes = [
       [320, 568],
@@ -360,6 +399,9 @@ const scenarios = {
     await button(p, 'Start coding').click()
     await button(p, 'Start coding').click()
     await fits('code')
+    await button(p, 'Submit').click()
+    await p.locator('.problemResult').waitFor()
+    await fits('result')
     await button(p, 'Stop coding, talk about it').click()
     await fits('explain')
     await explain(p, problem)

@@ -31,7 +31,7 @@ const tests = {
       }
     const all = JSON.stringify(data)
     assert.ok(!/[—!]/.test(all.replace(/“[^”]*”/g, '')), 'dash or exclamation mark')
-    for (const [id, list] of Object.entries(data.followUps)) {
+    for (const [id, list] of [...Object.entries(data.followUps), ...Object.entries(data.moreFollowUps)]) {
       assert.equal(lessonById[id]?.mode, 'round', id)
       assert.equal(list.length, lessonById[id].prompts.length, id)
     }
@@ -212,7 +212,7 @@ const tests = {
       let r = e.startTalk({ lesson, person: 'fast', now: 1e12 })
       for (let i = 0; i < lesson.prompts.length; i++) {
         assert.equal(r.q, i)
-        r = e.nextQuestion(e.dig(wait(r, minute)))
+        r = e.nextQuestion(e.dig(wait(r, 2 * minute)))
       }
       assert.equal(r.stage, 'mark')
       const all = {
@@ -349,6 +349,102 @@ const tests = {
       e.recommend({ session: none, runs: [strong, { ...run, topic: 'story-round', at: 9 }] }).level,
       2,
     )
+  },
+  'the interviewer knows the case'() {
+    for (const [id, list] of Object.entries(data.facts)) {
+      assert.equal(lessonById[id]?.mode, 'round', id)
+      for (const [known, answer] of list) {
+        new RegExp(known)
+        assert.ok(answer.length > 10, id)
+      }
+    }
+    const asks = [
+      ['scale-links', 'Roughly how many links do people create?', /million new links/],
+      ['scale-links', 'can the target change later', /can change/],
+      ['scale-tickets', 'How long is a seat held?', /Eight minutes/],
+      ['scale-feed', 'Is a small delay okay for the feed?', /minute late/],
+      ['scale-ledger', 'Do we need more than one currency?', /One currency/],
+      ['hr-round', 'Has Sam been told about this?', /Sam should know/],
+      ['case-round', 'What changed on Monday?', /new server/],
+      ['llm-round', 'What was the worst mistake so far?', /promised a refund/],
+      ['sql-round', 'Who got the email?', /at random/],
+      ['design-round', 'Do we care about slow networks?', /slow connection/],
+    ]
+    for (const [id, line, answer] of asks) {
+      const r = e.say(e.startTalk({ lesson: e.talkById[id], person: 'warm' }), line)
+      assert.match(said(r).at(-1), answer, line)
+      assert.equal(r.asked.length, 1)
+      assert.equal(r.answers[0].asks, 1)
+      assert.match(texts(e.scorecard(e.finishTalk(r))), /You asked 1 useful question/)
+      assert.match(said(e.dig(r)).at(-1), /asked before you answered/)
+    }
+    // Thinking aloud in the chat isn't a question.
+    const talk = e.startTalk({ lesson: e.talkById['scale-links'], person: 'warm' })
+    assert.deepEqual(e.say(talk, 'I would put a cache in front to make it fast.').asked, [])
+    assert.match(
+      said(e.say(e.startTalk({ lesson: e.talkById['story-round'], person: 'warm' }), 'Any job?')).at(-1),
+      /your own experience/,
+    )
+  },
+  'follow-ups react and change'() {
+    const lesson = e.talkById['design-round']
+    const talk = (more) => e.startTalk({ lesson, person: 'warm', now: 1e12, ...more })
+    const last = (r) => said(e.dig(r)).at(-1)
+    assert.match(last(talk()), /^Thanks. That was quick/)
+    assert.equal(last(wait(talk(), 3 * minute)), e.followUp(lesson, 0))
+    assert.match(last(wait(talk(), 8 * minute)), /A shorter one now/)
+    assert.notEqual(e.followUp(lesson, 0), e.followUp(lesson, 0, 1))
+    assert.equal(e.takeFor([{ topic: 'design-round' }], 'design-round'), 1)
+    assert.ok(last(talk({ take: 1 })).endsWith(e.followUp(lesson, 0, 1)))
+    // The question after the code follows from what happened.
+    const code = (...results) => results.reduce(e.submitted, e.toCode(e.toCode(e.toPlan(start()))))
+    const miss = { ok: false, passed: 3, total: 9 }
+    assert.match(code(pass).back, /passed the first time/)
+    assert.match(code({ ...miss, input: [[]] }, pass).back, /failed on an empty list/)
+    assert.match(code({ ...miss, slow: true }, pass).back, /too slow/)
+    assert.match(code({ ...miss, error: true }, pass).back, /error first/)
+    assert.match(e.toExplain(code(miss, { ...miss, passed: 6 })).back, /passed 6 of 9/)
+    assert.match(e.toExplain(start()).back, /no code yet/)
+    assert.equal(e.submitted(e.help(code()), pass).back.startsWith('You took a hint'), true)
+  },
+  'a short round is a whole round'() {
+    const lesson = e.talkById['scale-links']
+    let r = e.startTalk({ lesson, person: 'fast', questions: 2, now: Date.now() })
+    assert.equal(r.length, 12)
+    assert.equal(e.readSession({ round: r }).round.answers.length, 2)
+    for (let i = 0; i < 2; i++) r = e.nextQuestion(e.dig(wait(r, 4 * minute)))
+    assert.equal(r.stage, 'mark')
+    r = { ...r, answers: r.answers.map((a) => ({ ...a, held: 2, hits: [0, 1, 2, 3] })) }
+    r = data.selfChecks.design.reduce((x, [id]) => e.setSelf(x, id, 2), r)
+    const card = e.scorecard(r)
+    assert.equal(card.title, 'A strong round')
+    assert.equal(e.nextStep(r, card).label, 'Do the whole round')
+  },
+  'the scorecard says who saw what'() {
+    const lesson = e.talkById['scale-links']
+    let r = e.finishTalk({ ...e.startTalk({ lesson, person: 'warm' }), q: 4 })
+    r = { ...r, answers: r.answers.map((a) => ({ ...a, held: 2, hits: [0, 1, 2, 3] })) }
+    r = data.selfChecks.design.reduce((x, [id]) => e.setSelf(x, id, 2), r)
+    const card = e.scorecard(r)
+    const late = e.scorecard({ ...r, spent: 60 * minute })
+    assert.equal(late.reading, 'close')
+    assert.match(late.text, /60 minutes for 35/)
+    // Perfect marks after no time at all aren't a strong round.
+    assert.equal(card.reading, 'close')
+    assert.match(card.text, /less than a minute of 35/)
+    assert.match(texts(card), /Did you say them all out loud/)
+    for (const i of card.parts.flatMap((d) => d.items))
+      assert.equal(i.from, /^“|covered|follow-ups|Missing in/.test(i.text) ? 'you' : 'app', i.text)
+  },
+  'time warnings fit the moment'() {
+    const near = (r) => said(wait({ ...r, spent: r.length * minute * 0.74, idle: 0 }, minute)).at(-1)
+    const code = e.toCode(e.toCode(e.toPlan(start())))
+    assert.match(near(code), /simple version/)
+    assert.match(near(e.submitted(code, { ok: false, passed: 1, total: 3 })), /smallest input that fails/)
+    assert.match(near(e.submitted(code, pass)), /last questions/)
+    const talk = e.startTalk({ lesson: e.talkById['story-round'], person: 'warm', now: 1e12 })
+    assert.match(near(talk), /5 questions to go/)
+    assert.match(near({ ...talk, q: 4 }), /finish this one calmly/)
   },
   'history shows a trend and survives the store'() {
     const r = e.submitted(e.toCode(e.toCode(e.toPlan(start()))), pass)
