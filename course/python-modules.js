@@ -50,6 +50,7 @@ const {
   idx,
   it,
   iter,
+  listOf,
   key,
   len,
   less,
@@ -109,6 +110,7 @@ export class Deque {
   }
   grow() {
     const size = this.a.length
+    if (size > 16000000) C.full()
     const a = new Array(size * 2)
     for (let i = 0; i < this.n; i++) a[i] = this.a[(this.i + i) & (size - 1)]
     this.a = a
@@ -164,7 +166,7 @@ export class Deque {
     for (const v of items) this.push(v)
   }
   where(i, message = 'deque index out of range') {
-    i = idx(i, (t) => `sequence index must be integer, not '${t}'`)
+    i = idx(i, (t) => `sequence index must be integer, not '${t}'`, true)
     if (i < 0) i += this.n
     if (i < 0 || i >= this.n) throw err('IndexError', message)
     return (this.i + i) & (this.a.length - 1)
@@ -229,7 +231,7 @@ export class Deque {
   }
   iop$(op, b) {
     if (op !== '+') return undefined
-    for (const v of [...it(b)]) this.push(v)
+    for (const v of listOf(b)) this.push(v)
     return this
   }
   repr$() {
@@ -491,9 +493,11 @@ class Counter extends Dict {
   repr$() {
     if (!this.m.size) return this.cls.cname + '()'
     let list
+    const { depth } = state
     try {
       list = this.top()
     } catch {
+      state.depth = depth
       list = [...this.entries()].map((e) => new Tuple(e))
     }
     return `${this.cls.cname}({${list.map((t) => repr(t.a[0]) + ': ' + repr(t.a[1])).join(', ')}})`
@@ -573,7 +577,7 @@ T.Counter.$fromkeys = () => {
 const fieldNames = (names) =>
   typeof names === 'string'
     ? names.replaceAll(',', ' ').split(/\s+/).filter(Boolean)
-    : Array.from(it(names), str)
+    : Array.from(listOf(names), str)
 const reserved = new Set(
   'False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(
     ' ',
@@ -600,7 +604,7 @@ function namedtuple(name, fields, ...more) {
     if (seen.has(f)) throw valueError(`Encountered duplicate field name: ${repr(f)}`)
     seen.add(f)
   }
-  const defaults = o.defaults === null ? [] : [...it(o.defaults)]
+  const defaults = o.defaults === null ? [] : listOf(o.defaults)
   if (defaults.length > fields.length) throw typeError('Got more default values than field names')
   return named(name, fields, defaults)
 }
@@ -676,7 +680,7 @@ function named(name, fields, defaults) {
     X.proto,
     '$_make',
     C.classMethod((c, items) => {
-      const all = [...it(items)]
+      const all = listOf(items)
       if (all.length !== fields.length)
         throw typeError(`Expected ${fields.length} arguments, got ${all.length}`)
       return c(...all)
@@ -734,10 +738,12 @@ const abc = {
   Generator: typed((v) => v instanceof C.Gen),
   Callable: typed((v) => typeof v === 'function' || Boolean(v?.$__call__)),
   Hashable: typed((v) => {
+    const { depth } = state
     try {
       B.hash(v)
       return true
     } catch {
+      state.depth = depth
       return false
     }
   }),
@@ -785,28 +791,30 @@ for (const n in abc) {
   base('Collection', ['__contains__', '__iter__', '__len__'])
   base('Sequence', ['__getitem__', '__len__'], {
     __contains__: contains,
-    index: own((o, v) => [...it(o)].$index(v)),
-    count: own((o, v) => [...it(o)].$count(v)),
+    index: own((o, v) => listOf(o).$index(v)),
+    count: own((o, v) => listOf(o).$count(v)),
   })
   const mapping = {
     __contains__: own((o, k) => {
+      const { depth } = state
       try {
         getitem(o, k)
         return true
       } catch (e) {
-        if (e instanceof Exc && C.matches(e, T.KeyError)) return false
-        throw e
+        if (!(e instanceof Exc) || !C.matches(e, T.KeyError)) throw e
+        state.depth = depth
+        return false
       }
     }),
     get: own((o, k, or = null) => (truthy(contains.call(o, k)) ? getitem(o, k) : or)),
-    keys: own((o) => dictOf([...it(o)].map((k) => [k, null])).$keys()),
-    items: own((o) => dictOf([...it(o)].map((k) => [k, getitem(o, k)])).$items()),
-    values: own((o) => dictOf([...it(o)].map((k) => [k, getitem(o, k)])).$values()),
+    keys: own((o) => dictOf(listOf(o).map((k) => [k, null])).$keys()),
+    items: own((o) => dictOf(listOf(o).map((k) => [k, getitem(o, k)])).$items()),
+    values: own((o) => dictOf(listOf(o).map((k) => [k, getitem(o, k)])).$values()),
     __eq__: own((o, b) =>
       attr(b, 'items', null)
         ? C.eq(
-            dictOf([...it(o)].map((k) => [k, getitem(o, k)])),
-            b instanceof Dict ? b : dictOf([...it(b)].map((k) => [k, getitem(b, k)])),
+            dictOf(listOf(o).map((k) => [k, getitem(o, k)])),
+            b instanceof Dict ? b : dictOf(listOf(b).map((k) => [k, getitem(b, k)])),
           )
         : C.NotImplemented,
     ),
@@ -1315,7 +1323,7 @@ module(
     'tanh 1': float1(Math.tanh),
     'hypot 0 *': hypot,
     'dist 2'(a, b) {
-      const [x, y] = [[...it(a)], [...it(b)]]
+      const [x, y] = [listOf(a), listOf(b)]
       if (x.length !== y.length) throw valueError('both points must have the same number of dimensions')
       return hypot(...x.map((v, i) => C.sub(v, y[i])))
     },
@@ -1327,7 +1335,7 @@ module(
     },
     'modf 1'(v) {
       const x = real(v)
-      return new Tuple([flt(Number.isFinite(x) ? x % 1 : 0), flt(Math.trunc(x))])
+      return new Tuple([flt(Number.isFinite(x) ? x % 1 : x < 0 ? -0 : x === x ? 0 : x), flt(Math.trunc(x))])
     },
     'copysign 2'(a, b) {
       const [x, y] = [Math.abs(real(a)), real(b)]
@@ -1518,24 +1526,24 @@ module(
     'product 0 * kw'(...a) {
       const kw = lastKw(a)
       const n = count(options('product', kw, { repeat: 1 }).repeat, 'repeat argument cannot be negative')
-      const pools = a.map((x) => [...it(x)])
+      const pools = a.map((x) => listOf(x))
       const all = []
       for (let i = 0; i < n; i++) all.push(...pools)
       return lazy(() => product(all))
     },
     'permutations 1 2 iterable r'(a, r = null) {
-      a = [...it(a)]
+      a = listOf(a)
       if (r !== null && typeof r !== 'number') throw typeError('Expected int as r')
       r = r === null ? a.length : count(r, 'r must be non-negative')
       return lazy(() => permutations(a, r))
     },
     'combinations 2 2 iterable r'(a, r) {
-      a = [...it(a)]
+      a = listOf(a)
       r = count(r, 'r cannot be negative')
       return lazy(() => combinations(a, r, false))
     },
     'combinations_with_replacement 2 2 iterable r'(a, r) {
-      a = [...it(a)]
+      a = listOf(a)
       r = count(r, 'r must be non-negative')
       return lazy(() => combinations(a, r, true))
     },
@@ -1954,6 +1962,132 @@ modules.functools.$reduce.count = (n) =>
   n < 2
     ? `reduce() takes at least 2 positional arguments (${n} given)`
     : `reduce() takes at most 3 arguments (${n} given)`
+// ---------- contextlib ----------
+class Managed extends Obj {}
+const managed = plainClass('_GeneratorContextManager', Managed)
+const RuntimeErrorOf = (m) => err('RuntimeError', m)
+methods(Managed.prototype, '_GeneratorContextManager', {
+  '__enter__ 0'() {
+    const r = this.gen.next()
+    if (r.done) throw RuntimeErrorOf("generator didn't yield")
+    return r.value ?? null
+  },
+  '__exit__ 3'(type, value) {
+    const { gen } = this
+    if (type === null) {
+      if (gen.next().done) return false
+      gen.$close()
+      throw RuntimeErrorOf("generator didn't stop")
+    }
+    let r
+    const { depth } = state
+    try {
+      r = gen.run('throw', value)
+    } catch (e) {
+      // The error came back as it was, or wrapped because it was a StopIteration.
+      if (e !== value && !(e instanceof Exc && e.$__cause__ === value && C.matches(value, T.StopIteration)))
+        throw e
+      state.depth = depth
+      return false
+    }
+    if (r.done) return true
+    gen.$close()
+    throw RuntimeErrorOf("generator didn't stop after throw()")
+  },
+  // As a decorator, every call gets a fresh generator.
+  '__call__ 1'(f) {
+    return wrapper((...a) => {
+      const c = this.again()
+      c.$__enter__()
+      return within(c, () => f(...a))
+    }, wrapped(f))
+  },
+})
+function plainClass(name, js, make) {
+  const f = defineType(name, make ?? (() => null), js)
+  f.from$ = 'contextlib'
+  return f
+}
+void managed
+// Runs f as the body of `with c`.
+function within(c, f) {
+  const { depth } = state
+  let v
+  try {
+    v = f()
+  } catch (x) {
+    const e = C.caught(x)
+    state.depth = depth
+    if (truthy(c.$__exit__(e.cls, e, null))) return null
+    throw e
+  }
+  c.$__exit__(null, null, null)
+  return v
+}
+class Quiet extends Obj {}
+class Plainly extends Obj {}
+class Closing extends Obj {}
+const simple = (name, js, enter, exit) =>
+  methods(js.prototype, name, { '__enter__ 0': enter, '__exit__ 3': exit })
+simple(
+  'suppress',
+  Quiet,
+  () => null,
+  function (type) {
+    return type !== null && this.types.some((t) => C.matches({ cls: type }, t))
+  },
+)
+simple(
+  'nullcontext',
+  Plainly,
+  function () {
+    return this.$enter_result
+  },
+  () => null,
+)
+simple(
+  'closing',
+  Closing,
+  function () {
+    return this.$thing
+  },
+  function () {
+    callable(attr(this.$thing, 'close'))()
+    return null
+  },
+)
+module(
+  'contextlib',
+  {
+    'contextmanager 1'(f) {
+      const g = wrapper((...a) => {
+        const make = () => {
+          const c = new Managed()
+          const kw = a[a.length - 1] instanceof KW ? a[a.length - 1].m : null
+          c.gen = kw ? callKw(f, a.slice(0, -1), kw) : callable(f)(...a)
+          c.again = make
+          return c
+        }
+        return make()
+      }, wrapped(f))
+      g.kw = true
+      return g
+    },
+  },
+  {
+    suppress: plainClass('suppress', Quiet, (...types) => Object.assign(new Quiet(), { types })),
+    nullcontext: plainClass(
+      'nullcontext',
+      Plainly,
+      Object.assign((v = null) => Object.assign(new Plainly(), { $enter_result: v }), {
+        names: ['enter_result'],
+      }),
+    ),
+    closing: plainClass('closing', Closing, (v) => Object.assign(new Closing(), { $thing: v })),
+  },
+  'AbstractContextManager AbstractAsyncContextManager AsyncContextDecorator AsyncExitStack ContextDecorator ExitStack aclosing asynccontextmanager chdir redirect_stderr redirect_stdout',
+)
+
 // ---------- operator ----------
 const op = (sign) => (a, b) => operate(sign, a, b)
 const inplace = (sign) => (a, b) => C.aug(sign, a, b)
@@ -2008,8 +2142,8 @@ module(
     'setitem 3': (a, b, c) => (setitem(a, b, c), null),
     'delitem 2': (a, b) => (delitem(a, b), null),
     'concat 2': op('+'),
-    'countOf 2': (a, b) => [...it(a)].filter((x) => same(x, b)).length,
-    'indexOf 2': (a, b) => [...it(a)].$index(b),
+    'countOf 2': (a, b) => listOf(a).filter((x) => same(x, b)).length,
+    'indexOf 2': (a, b) => listOf(a).$index(b),
     'index 1': (a) => whole(a),
     'itemgetter 0 *': getter(getitem, 'itemgetter'),
     'attrgetter 0 *': getter((o, name) => name.split('.').reduce((x, n) => attr(x, n), o), 'attrgetter'),
@@ -2046,7 +2180,6 @@ module(
   },
   'Formatter Template',
 )
-let recursion = 1000
 const stream = new Module('stdout', {
   write: Object.assign((s) => (B.print(s, new KW(new Map([['end', '']]))), len(s)), { bi: true }),
   flush: Object.assign(() => null, { bi: true }),
@@ -2056,11 +2189,17 @@ module(
   'sys',
   {
     'setrecursionlimit 1'(n) {
-      recursion = idx(n)
-      if (recursion < 1) throw valueError('recursion limit must be greater or equal than 1')
+      n = idx(n)
+      if (n < 1) throw valueError('recursion limit must be greater or equal than 1')
+      if (state.depth >= n)
+        throw err(
+          'RecursionError',
+          `cannot set the recursion limit to ${n} at the recursion depth ${state.depth}: the limit is too low`,
+        )
+      state.limit = n
       return null
     },
-    'getrecursionlimit 0': () => recursion,
+    'getrecursionlimit 0': () => state.limit,
     'getsizeof 1 2': () => {
       throw unsupported('sys.getsizeof isn’t supported here')
     },
@@ -2193,7 +2332,7 @@ modules.typing.$NamedTuple = Object.assign(
   (name, fields) =>
     named(
       name,
-      Array.from(it(fields), (f) => f.a[0]),
+      Array.from(listOf(fields), (f) => f.a[0]),
       [],
     ),
   { bi: true, cname: 'NamedTuple' },
@@ -2490,7 +2629,7 @@ const randomTable = (get) => {
     'sample 1 2 kw'(a, k, kw) {
       if (k instanceof KW) [kw, k] = [k, undefined]
       const o = options('sample', kw instanceof KW ? kw.m : null, { counts: null, k: k ?? null })
-      if (o.counts !== null) a = [...it(a)].flatMap((v, i) => new Array(getitem(o.counts, i)).fill(v))
+      if (o.counts !== null) a = listOf(a).flatMap((v, i) => new Array(getitem(o.counts, i)).fill(v))
       k = o.k
       if (k === null) throw typeError("Random.sample() missing 1 required positional argument: 'k'")
       if (a instanceof C.PySet || a instanceof Dict)
@@ -2502,7 +2641,7 @@ const randomTable = (get) => {
       if (k > 5) size += 4 ** Math.ceil(Math.log(k * 3) / Math.log(4))
       const out = []
       if (n <= size) {
-        const pool = [...it(a)]
+        const pool = listOf(a)
         for (let i = 0; i < k; i++) {
           const j = get().below(n - i)
           out.push(pool[j])
@@ -2528,7 +2667,7 @@ const randomTable = (get) => {
         return Array.from({ length: k }, () => getitem(a, Math.floor(get().random() * n)))
       }
       const sums =
-        o.cum_weights === null ? [...modules.itertools.$accumulate(o.weights)] : [...it(o.cum_weights)]
+        o.cum_weights === null ? [...modules.itertools.$accumulate(o.weights)] : listOf(o.cum_weights)
       if (sums.length !== n) throw valueError('The number of weights does not match the population')
       const total = toFloat(sums[n - 1])
       if (total <= 0) throw valueError('Total of weights must be greater than zero')
@@ -3554,6 +3693,10 @@ export function pull(name, what) {
   if (v !== undefined) return v
   if (m.known$.includes(what)) throw err('ImportError', `${name}.${what} isn’t supported here`)
   throw err('ImportError', `cannot import name '${what}' from '${name}' (unknown location)`)
+}
+// After `from x import *`, a name that x has in Python but not here gets a clear message.
+export function star(name) {
+  for (const k of load(name).known$) if (k) (state.starred ??= new Map()).set(k, name)
 }
 export const exportsOf = (name) =>
   Object.keys(modules[name] || {})

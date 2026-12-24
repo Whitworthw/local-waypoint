@@ -18,6 +18,7 @@ const {
   idx,
   it,
   key,
+  listOf,
   nameOf,
   repr,
   toFloat,
@@ -75,7 +76,7 @@ function dumps(value, kw) {
       : typeof o.indent === 'string'
         ? o.indent
         : ' '.repeat(Math.max(0, idx(o.indent)))
-  const [comma, colon] = o.separators === null ? [step === null ? ', ' : ',', ': '] : [...it(o.separators)]
+  const [comma, colon] = o.separators === null ? [step === null ? ', ' : ',', ': '] : listOf(o.separators)
   const open = new Set()
   const number = (v) => {
     if (whole(v)) return repr(typeof v === 'boolean' ? +v : v)
@@ -293,7 +294,7 @@ const plus = ([a, b], [c, d]) =>
 const total = (list) => list.map(fraction).reduce(plus, [0n, 1n])
 const asInt = (x) => (x <= 9007199254740991n && x >= -9007199254740991n ? Number(x) : x)
 const back = ([a, b], list) => (list.every(whole) && a % b === 0n ? asInt(a / b) : flt(C.bigDivide(a, b)))
-const data = (v) => [...it(v)]
+const data = listOf
 const need = (list, n, message) => {
   if (list.length < n) throw err(StatisticsError, message)
   return list

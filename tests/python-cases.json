@@ -1857,5 +1857,185 @@
   "cases": [
     ["pstdev([6.53, 17.47]), stdev([1, 2, 3, 4]), variance([2.75, 1.75, 1.25, 0.25, 0.5, 1.25, 3.5]), mean([1, 2, 4]), median([1, 3, 2, 10])","(5.469999999999999, 1.2909944487358056, 1.3720238095238095, 2.3333333333333335, 2.5)"]
   ]
+},
+{
+  "name": "lines of errors in expressions",
+  "cases": [
+    ["a = [\n    1,\n    *5]","TypeError: Value after * must be an iterable, not int (line 1)"],
+    ["def f(*a): pass\nf(1,\n    *5\n)","TypeError: Value after * must be an iterable, not int (line 2)"],
+    ["a = {\n    1,\n    *5}","TypeError: 'int' object is not iterable (line 1)"],
+    ["a = (\n    1,\n    *5)","TypeError: Value after * must be an iterable, not int (line 1)"],
+    ["a = {\n    1: 1,\n    **5}","TypeError: 'int' object is not a mapping (line 1)"],
+    ["def f(*a): pass\nf(1,\n    **5\n)","TypeError: Value after ** must be a mapping, not int (line 2)"],
+    ["def f(**a): pass\nf(b=1,\n    **{'b': 2}\n)","TypeError: __main__.f() got multiple values for keyword argument 'b' (line 2)"],
+    ["def g():\n    yield 1\n    1 / 0\na = [\n    1,\n    *g()]","ZeroDivisionError: division by zero (line 3)"],
+    ["print(1,\n   *map(int, ['a']),\n   2)","ValueError: invalid literal for int() with base 10: 'a' (line 1)"],
+    ["print(1,\n   end=5,\n   )","TypeError: end must be None or a string, not int (line 1)"],
+    ["class A:\n    pass\nclass B(A,\n   x=1):\n    pass","TypeError: B.__init_subclass__() takes no keyword arguments (line 3)"],
+    ["x = (1\n     if 1 / 0\n     else 2)","ZeroDivisionError: division by zero (line 2)"],
+    ["x = {\n  'a': 1,\n  'b': [][1],\n}","IndexError: list index out of range (line 3)"],
+    ["from contextlib import suppress\nwith suppress(\n    KeyError):\n    x = 1\n    1 / 0","ZeroDivisionError: division by zero (line 5)"],
+    ["class M:\n    def __enter__(self): return self\n    def __exit__(self, *a): 1 / 0\nwith M():\n    x = 1\n\n    y = 2","ZeroDivisionError: division by zero (line 3)"],
+    ["def f():\n    raise KeyError\ntry:\n    f()\nfinally:\n    a = 1\n    b = 2","KeyError (line 2)"],
+    ["def f(): return g()\ndef g(): return h()\ndef h():\n\n    return [i / 0 for i in [1]]\ndef m():\n    try:\n        return f()\n    except ValueError:\n        return 1\nm()","ZeroDivisionError: division by zero (line 5)"],
+    ["lines = [\n    lambda x: x / 0,\n]\nprint(sorted([1, 2],\n    key=lines[0]))","ZeroDivisionError: division by zero (line 2)"]
+  ]
+},
+{
+  "name": "mixed tabs and spaces",
+  "cases": [
+    ["if True:\n        x = 1\n\ty = 2","TabError: inconsistent use of tabs and spaces in indentation (line 3)"],
+    ["if True:\n\tx = 1\n        y = 2","TabError: inconsistent use of tabs and spaces in indentation (line 3)"],
+    ["def f():\n\tif True:\n\t    x = 1\n            y = 2","TabError: inconsistent use of tabs and spaces in indentation (line 4)"],
+    ["if True:\n    x = 1\n\ty = 2","TabError: inconsistent use of tabs and spaces in indentation (line 3)"],
+    ["if 1:\n  if 1:\n\tx = 1\n  y = 1","TabError: inconsistent use of tabs and spaces in indentation (line 3)"],
+    ["if 1:\n\tx = 1\nif 1:\n    x = 2\nprint(x)","2"]
+  ]
+},
+{
+  "name": "subclass of tuple",
+  "cases": [
+    ["class P(tuple):\n    def __new__(cls, x, y):\n        return super().__new__(cls, (x, y))\n    @property\n    def x(self): return self[0]\n    def __add__(self, o): return P(self[0] + o[0], self[1] + o[1])\np = P(1, 2)\nprint(p, p.x, len(p), p + P(1, 1), p == (1, 2), hash(p) == hash((1, 2)), {p: 1}[(1, 2)], isinstance(p, tuple), type(p).__name__)\na, b = p\nprint(a, b, list(p), p[0], p[-1], p[:1], sorted([P(2, 1), P(1, 2)]), p * 2, 2 in p, p.index(2), p.count(1))\nprint(type(p[:1]).__name__, type(p + p).__name__, type(p * 2).__name__, repr(p), str(p), f'{p}')\nfor i in p: print(i)\nprint(p < (1, 3), p > P(0, 0), max(P(1, 1), P(1, 2)), bool(P(0, 0)), tuple(p), type(tuple(p)).__name__, p.__len__())","(1, 2) 1 2 (2, 3) True True 1 True P\n1 2 [1, 2] 1 2 (1,) [(1, 2), (2, 1)] (1, 2, 1, 2) True 1 1\ntuple P tuple (1, 2) (1, 2) (1, 2)\n1\n2\nTrue True (1, 2) True (1, 2) tuple 2"],
+    ["class T(tuple): pass\nt = T([1, 2, 3]); print(t, T(), T('ab'), t == T((1, 2, 3)), len(t), t[1])\nt.name = 'x'; print(t.name, t.__dict__)","(1, 2, 3) () ('a', 'b') True 3 2\nx {'name': 'x'}"],
+    ["class T(tuple):\n    def __init__(self, v): self.n = len(v)\n    def __repr__(self): return 'T' + super().__repr__()\n    def __eq__(self, o): return isinstance(o, T) and super().__eq__(o)\n    def __hash__(self): return super().__hash__()\n    def __getitem__(self, i): return super().__getitem__(i) * 10\n    def __len__(self): return super().__len__() + 1\n    def __contains__(self, x): return x == 'z' or super().__contains__(x)\n    def __iter__(self): return iter([9, 9])\n    def __lt__(self, o): return True\nt = T((1, 2)); print(t, t.n, t[0], len(t), 'z' in t, 2 in t, list(t), t == T((1, 2)), t == (1, 2), t < (0,), {t})","T(1, 2) 2 10 3 True True [9, 9] True False True {T(1, 2)}"],
+    ["class T(tuple):\n    pass\nT([1], [2])","TypeError: tuple expected at most 1 argument, got 2 (line 3)"]
+  ]
+},
+{
+  "name": "class keywords",
+  "cases": [
+    ["class B:\n    def __init_subclass__(cls, /, tag=None, **kw):\n        super().__init_subclass__(**kw)\n        cls.tag = tag\nclass C(B, tag='x'): pass\nclass D(B): pass\nprint(C.tag, D.tag)\nclass E(B, other=1): pass","x None\nTypeError: E.__init_subclass__() takes no keyword arguments (line 3)"],
+    ["class A: pass\nclass B(A, x=1): pass","TypeError: B.__init_subclass__() takes no keyword arguments (line 2)"],
+    ["class A(x=1): pass","SyntaxError: invalid syntax (line 2)"],
+    ["class B:\n    subs = {}\n    def __init_subclass__(cls, name, **kw):\n        B.subs[name] = cls.__name__\nopts = {'name': 'q'}\nclass C(B, name='c'): pass\nclass D(B, **opts): pass\nprint(B.subs)\nclass E(B): pass","{'c': 'C', 'q': 'D'}\nTypeError: B.__init_subclass__() missing 1 required positional argument: 'name' (line 9)"],
+    ["from abc import ABC, ABCMeta\nclass R(ABC):\n    def __init_subclass__(cls, key=0): print(cls.__name__, key)\nclass S(R, key=3): pass\nclass U(R, metaclass=ABCMeta, key=4): pass","S 3\nU 4"]
+  ]
+},
+{
+  "name": "contextlib",
+  "cases": [
+    ["from contextlib import contextmanager, suppress\n@contextmanager\ndef tag(n):\n    print('<' + n + '>')\n    try: yield n.upper()\n    finally: print('</' + n + '>')\nwith tag('a') as x: print(x)\nwith suppress(ZeroDivisionError, KeyError):\n    1 / 0\nwith suppress(KeyError): {}['a']\nprint('end')\ntry:\n    with tag('b'): 1 / 0\nexcept ZeroDivisionError as e: print('got', e)\n@contextmanager\ndef quiet():\n    try: yield\n    except ValueError as e: print('ate', e)\nwith quiet(): int('x')\nwith tag('p'), tag('q'): pass\n@tag('deco')\ndef f(): print('in f'); return 3\nprint(f(), f())\nprint(type(tag('z')).__name__, tag.__name__)\nwith suppress(KeyError): 1 / 0","<a>\nA\n</a>\nend\n<b>\n</b>\ngot division by zero\nate invalid literal for int() with base 10: 'x'\n<p>\n<q>\n</q>\n</p>\n<deco>\nin f\n</deco>\n<deco>\nin f\n</deco>\n3 3\n_GeneratorContextManager tag\nZeroDivisionError: division by zero (line 25)"],
+    ["from contextlib import contextmanager\n@contextmanager\ndef two():\n    yield 1\n    yield 2\nwith two(): pass","RuntimeError: generator didn't stop (line 6)"],
+    ["from contextlib import contextmanager\n@contextmanager\ndef two():\n    try: yield 1\n    except ValueError: yield 2\nwith two(): raise ValueError('x')","RuntimeError: generator didn't stop after throw() (line 6)"],
+    ["from contextlib import contextmanager\n@contextmanager\ndef none():\n    if False: yield 1\nwith none(): pass","RuntimeError: generator didn't yield (line 5)"],
+    ["from contextlib import contextmanager\n@contextmanager\ndef other():\n    try: yield 1\n    except ValueError: raise KeyError('k')\nwith other(): raise ValueError('x')","KeyError: 'k' (line 5)"],
+    ["from contextlib import contextmanager\n@contextmanager\ndef c(): yield 1\nwith c(): raise StopIteration('x')","StopIteration: x (line 4)"],
+    ["import contextlib\nwith contextlib.suppress(Exception): raise ValueError\n@contextlib.contextmanager\ndef f(a, b=2): yield a + b\nwith f(1, b=5) as z: print(z)","6"]
+  ]
+},
+{
+  "name": "recursion",
+  "cases": [
+    ["import sys\ndef f(n): return f(n + 1)\ntry: f(1)\nexcept RecursionError as e: print(repr(e))\nf(0)","RecursionError('maximum recursion depth exceeded')\nRecursionError: maximum recursion depth exceeded (line 2)"],
+    ["import sys\nprint(sys.getrecursionlimit())\nsys.setrecursionlimit(3000)\ndef f(n): return 0 if n == 0 else 1 + f(n - 1)\nprint(f(2900))","1000\n2900"],
+    ["def f(n): return 0 if n == 0 else 1 + f(n - 1)\nprint(f(980))\nprint(f(1100))","980\nRecursionError: maximum recursion depth exceeded (line 1)"],
+    ["import sys\nsys.setrecursionlimit(0)","ValueError: recursion limit must be greater or equal than 1 (line 2)"],
+    ["import sys\nsys.setrecursionlimit('a')","TypeError: 'str' object cannot be interpreted as an integer (line 2)"],
+    ["import sys\ndef f(n): return 0 if n == 0 else 1 + f(n - 1)\ndef works(n):\n    try: return f(n) == n\n    except RecursionError as e: return str(e)\nprint(works(970), works(1010))\nsys.setrecursionlimit(1500)\nprint(works(1470), works(1510), sys.getrecursionlimit())\nsys.setrecursionlimit(500)\nprint(works(470), works(510))","True maximum recursion depth exceeded\nTrue maximum recursion depth exceeded 1500\nTrue maximum recursion depth exceeded"],
+    ["def f(n):\n    return max(f(n + 1) for i in range(2))\ntry: f(0)\nexcept RecursionError as e: print(type(e).__name__, e)\ndef g(n):\n    yield from g(n + 1)\ntry: list(g(0))\nexcept RecursionError as e: print(e)","RecursionError maximum recursion depth exceeded\nmaximum recursion depth exceeded"]
+  ]
+},
+{
+  "name": "context of an error",
+  "cases": [
+    ["def g():\n    try:\n        yield 1\n    except GeneratorExit:\n        print('exit')\n    finally:\n        print('fin')\na = g(); next(a); print(a.close()); print(a.close())\nb = g(); b.close(); print(list(b))","exit\nfin\nNone\nNone\n[]"],
+    ["def inner():\n    try:\n        yield 1\n        yield 2\n    except GeneratorExit as e:\n        print('inner', repr(e))\n        raise\n    finally:\n        print('inner fin')\ndef outer():\n    try:\n        yield from inner()\n    except GeneratorExit:\n        print('outer')\n        raise\na = outer(); next(a); a.close(); print(list(a))","inner GeneratorExit()\ninner fin\nouter\n[]"],
+    ["try:\n    try: 1 / 0\n    except ZeroDivisionError: raise ValueError('v')\nexcept ValueError as e:\n    print(repr(e.__context__), e.__cause__, e.__suppress_context__)\ntry:\n    try: 1 / 0\n    except ZeroDivisionError as z: raise ValueError('v') from z\nexcept ValueError as e:\n    print(repr(e.__context__), repr(e.__cause__), e.__suppress_context__)\ntry:\n    try: 1 / 0\n    except ZeroDivisionError as z: raise ValueError('v') from None\nexcept ValueError as e:\n    print(repr(e.__context__), repr(e.__cause__), e.__suppress_context__)\ntry:\n    try: 1 / 0\n    except ZeroDivisionError as z: [][1]\nexcept IndexError as e:\n    print(repr(e.__context__))\ntry: {}['a']\nexcept KeyError as e: print(e.__context__)","ZeroDivisionError('division by zero') None False\nZeroDivisionError('division by zero') ZeroDivisionError('division by zero') True\nZeroDivisionError('division by zero') None True\nZeroDivisionError('division by zero')\nNone"],
+    ["def f():\n    raise\ntry: 1 / 0\nexcept ZeroDivisionError: pass\nf()","RuntimeError: No active exception to reraise (line 2)"],
+    ["def f(): raise\ntry:\n    try: 1 / 0\n    except ZeroDivisionError:\n        try: [][0]\n        except IndexError: pass\n        f()\nexcept Exception as e: print(repr(e), e.__context__)","ZeroDivisionError('division by zero') None"],
+    ["def g():\n    try: 1 / 0\n    except ZeroDivisionError:\n        yield 1\n        try: raise KeyError('k')\n        except KeyError as e: print(repr(e.__context__))\n        yield 2\na = g(); next(a)\ntry: raise ValueError('a')\nexcept ValueError as e: print(e.__context__); next(a)","None\nZeroDivisionError('division by zero')"],
+    ["try:\n    try: 1 / 0\n    finally: raise ValueError('f')\nexcept ValueError as e: print(repr(e.__context__))\ndef f():\n    for i in range(3):\n        try: int('x')\n        except ValueError: continue\n    try: raise KeyError(1)\n    except KeyError as e: return e.__context__\nprint(f())\ndef h():\n    try: return int('x')\n    except ValueError: return 5\nprint(h())\ntry: raise KeyError(1)\nexcept KeyError as e: print(e.__context__)","ZeroDivisionError('division by zero')\nNone\n5\nNone"],
+    ["class M:\n    def __enter__(self): return self\n    def __exit__(self, *a): raise KeyError('exit')\ntry:\n    with M(): 1 / 0\nexcept KeyError as e: print(repr(e.__context__))","ZeroDivisionError('division by zero')"],
+    ["e = ValueError('a')\ntry:\n    try: raise e\n    except ValueError: raise e\nexcept ValueError as x: print(x.__context__)","None"],
+    ["def g():\n    x = yield 1\n    print('got', x)\n    return 9\na = g(); next(a)\ntry: a.send(5)\nexcept StopIteration as e: print(e.value)\nb = g(); next(b)\ntry: b.throw(ValueError)\nexcept ValueError as e: print(repr(e), e.__context__)","got 5\n9\nValueError() None"],
+    ["raise ValueError('x') from 5","SyntaxError: invalid syntax (line 2)"],
+    ["def f():\n    try: raise KeyError('a')\n    except KeyError: return dir()\nprint(f())\nx = [i for i in range(3) if i]\ntry:\n    {}['k']\nexcept KeyError as err:\n    try: 1 / 0\n    except ZeroDivisionError as e2:\n        print(repr(e2.__context__), repr(e2.__context__.__context__))\n    print(repr(err))\nprint([1, 2, 3, *(4, 5)], {*[1, 2], 3})","[]\nKeyError('k') None\nKeyError('k')\n[1, 2, 3, 4, 5] {1, 2, 3}"]
+  ]
+},
+{
+  "name": "closing and throwing into generators",
+  "cases": [
+    ["def g():\n    try:\n        yield 1\n    except GeneratorExit:\n        yield 2\na = g(); next(a)\na.close()","RuntimeError: generator ignored GeneratorExit (line 7)"],
+    ["def g():\n    try:\n        yield 1\n    except GeneratorExit:\n        return 7\na = g(); next(a); print(a.close())\ndef h():\n    try:\n        yield 1\n    except GeneratorExit:\n        raise ValueError('x')\na = h(); next(a)\na.close()","7\nValueError: x (line 11)"],
+    ["def g():\n    yield 1\n    raise StopIteration\ndef h():\n    yield from g()\n\na = h()\nnext(a)\n\nnext(a)","RuntimeError: generator raised StopIteration (line 5)"],
+    ["def g():\n    yield 1\n\n    raise StopIteration(4)\nprint(1)\nx = list(g())","1\nRuntimeError: generator raised StopIteration (line 6)"],
+    ["def g():\n    yield 1\na = g(); next(a)\n\na.throw(StopIteration('z'))","RuntimeError: generator raised StopIteration (line 5)"],
+    ["def f(n):\n    try:\n        if n == 0: raise ValueError('deep')\n        return f(n - 1)\n    finally:\n        n = 5\nfor i in range(3000):\n    try: f(3)\n    except ValueError: pass\ndef g(n):\n    try: return n\n    finally: abs(n)\nfor i in range(3000): g(1)\nclass C:\n    def __getattr__(self, n): raise AttributeError(n)\n    def __iter__(self): return self\n    def __next__(self): raise StopIteration\nc = C()\nfor i in range(3000):\n    getattr(c, 'x', 1); hasattr(c, 'y'); list(c); next(c, None)\ndef h(n): return 0 if n == 0 else 1 + h(n - 1)\nprint(h(970))\ndef walk(n):\n    if n:\n        yield from walk(n - 1)\n        yield n\nfor i in range(1200):\n    for x in walk(5): break\nprint(sum(walk(900)), h(970))","970\n405450 970"]
+  ]
+},
+{
+  "name": "keyword arguments twice",
+  "cases": [
+    ["def f(**k): print(k)\nf(**{'a': 1}, a=2)","TypeError: __main__.f() got multiple values for keyword argument 'a' (line 2)"],
+    ["def f(a=0, b=0): print(a, b)\nf(a=1, **{'a': 2})","TypeError: __main__.f() got multiple values for keyword argument 'a' (line 2)"],
+    ["def f(a=0, b=0): print(a, b)\nf(**{'a': 1}, **{'a': 2})","TypeError: __main__.f() got multiple values for keyword argument 'a' (line 2)"],
+    ["def f(a=0, b=0): print(a, b)\nf(**{'a': 1}, **{'b': 2}); f(b=3, **{'a': 1})\nclass A:\n    def m(self, a): pass\nA().m(**{'a': 1}, a=2)","1 2\n1 3\nTypeError: __main__.A.m() got multiple values for keyword argument 'a' (line 5)"],
+    ["print(dict(**{'a': 1}, a=2))","TypeError: dict() got multiple values for keyword argument 'a'"]
+  ]
+},
+{
+  "name": "names in sight",
+  "cases": [
+    ["class A:\n    z = 1\n    print(dir())\ndef f():\n    q = 1\n    def g():\n        return q, dir()\n    return g()\nprint(f())","['__firstlineno__', '__module__', '__qualname__', 'z']\n(1, ['q'])"],
+    ["import math\nprint([n for n in dir() if n[0] != '_'], dir(math)[:3] and 'pi' in dir(math))\nclass A:\n    def __init__(self): self.b = 1\n    def a(self): pass\nprint([n for n in dir(A()) if n[0] != '_'])","['math'] True\n['a', 'b']"],
+    ["def f(b, a):\n    c = 1\n    return dir()\nx = 5\nprint(f(1, 2), [n for n in dir() if n[0] != '_'])\nclass A:\n    z = 1\n    def m(self): return dir()\n    print([n for n in dir() if n[0] != '_'])\nprint(A().m())\ndef outer():\n    q = 1\n    def inner():\n        return q, dir()\n    return inner()\nprint(outer())","['a', 'b', 'c'] ['f', 'x']\n['m', 'z']\n['self']\n(1, ['q'])"]
+  ]
+},
+{
+  "name": "very large positions",
+  "cases": [
+    ["a = [1]\na[10**20]","IndexError: cannot fit 'int' into an index-sized integer (line 2)"],
+    ["a = [1]\na[10**20] = 1","IndexError: cannot fit 'int' into an index-sized integer (line 2)"],
+    ["a = [1]\ndel a[10**20]","IndexError: cannot fit 'int' into an index-sized integer (line 2)"],
+    ["a = (1,)\na[-10**20]","IndexError: cannot fit 'int' into an index-sized integer (line 2)"],
+    ["a = [1]\na.pop(10**20)","OverflowError: Python int too large to convert to C ssize_t (line 2)"],
+    ["a = [1]\na.insert(10**20, 1)","OverflowError: Python int too large to convert to C ssize_t (line 2)"],
+    ["'abc'[10**20]","IndexError: cannot fit 'int' into an index-sized integer"],
+    ["range(5)[10**20]","IndexError: range object index out of range"],
+    ["from collections import deque\ndeque([1])[10**20]","IndexError: cannot fit 'int' into an index-sized integer (line 2)"],
+    ["print({3, 1, 2}, {8, 0, 16}, {1, 2, 9, 17, 33}, {32, 16, 8, 0}, {5, 3, 1, 9, 12, 25, 33, 64})\nprint({-1, 5, 3}, {8, 0}, {(1, 2), (3, 4), (0, 8)}, {1.5, 8, 0, 16}, {None, 8, 0}, {True, 8, 0, 16})\na = 8\nprint({a, 0, 16}, {8, 0, a + 8}, [x for x in {8, 0, 16, 24}], list({64, 8, 0, 16}), {24, 16, 8, 0})\nfor x in {40, 8, 0, 16}: print(x)\nprint(sorted({8, 0, 16}), {8, 0, 16, 8}, {8, 8, 0}, {8, 0, 2 * 8}, {40, 8, -8, -16}, {40, 32, 24, 16, 8, 0})\ns = {8, 0, 16}; s.add(24); print(s); s |= {32, 40, 48}; print(s); print({8, 0, 16} | {24, 5, 1}); print({40, 8, 0, 16} - {8})\nprint({8, 0, 1 if a else 2}, {'x' * 0, 8, 0} - {''}, {10**20, 8, 0}, {1 + 0, 16 + 0, 8})","{1, 2, 3} {8, 0, 16} {1, 2, 33, 17, 9} {32, 16, 8, 0} {64, 1, 33, 3, 5, 9, 12, 25}\n{3, 5, -1} {8, 0} {(0, 8), (1, 2), (3, 4)} {8, 1.5, 0, 16} {None, 8, 0} {8, True, 0, 16}\n{8, 0, 16} {8, 0, 16} [8, 0, 16, 24] [64, 8, 0, 16] {8, 0, 16, 24}\n40\n8\n0\n16\n[0, 8, 16] {8, 0, 16} {8, 0} {8, 0, 16} {40, 8, -8, -16} {32, 0, 16, 40, 8, 24}\n{8, 0, 16, 24}\n{0, 16, 32, 48, 8, 24, 40}\n{0, 16, 1, 5, 8, 24}\n{40, 0, 16}\n{8, 0, 1} {8, 0} {8, 0, 100000000000000000000} {16, 1, 8}"]
+  ]
+},
+{
+  "name": "order of set constants",
+  "cases": [
+    ["for x in {40, 8, 0, 16}: print(x)\ndef f(): return {16, 8, 0}\nprint(f(), {0, 8, 16})\nprint({64, 32, 0, 1}, {'a', 'b', 'a'} == {'b', 'a'}, 8 in {16, 8, 0})","40\n8\n0\n16\n{16, 8, 0} {16, 8, 0}\n{64, 0, 32, 1} True True"]
+  ]
+},
+{
+  "name": "lines of loops",
+  "cases": [
+    ["def g():\n    yield 1\n    next(iter([]))\nfor x in g():\n    print(x)\nprint('no')","1\nRuntimeError: generator raised StopIteration (line 4)"],
+    ["d = {1: 1}\nfor k in d:\n    x = 1\n    d[k + 1] = 1\n    y = 2","RuntimeError: dictionary changed size during iteration (line 2)"],
+    ["s = {1}\nfor k in s:\n    if k:\n        s.add(k + 1)\n        continue\n    y = 2","RuntimeError: Set changed size during iteration (line 2)"],
+    ["d = {1: 1, 2: 2}\nfor k, v in d.items():\n    if v:\n        del d[k]\n    y = 2","RuntimeError: dictionary changed size during iteration (line 2)"],
+    ["from collections import deque\nd = deque([1, 2])\nfor k in d:\n\n    d.append(1)","RuntimeError: deque mutated during iteration (line 3)"],
+    ["d = {1: 1, 2: 2}\nx = [d.pop(k)\n     for k in\n     d]","RuntimeError: dictionary changed size during iteration (line 4)"],
+    ["def f(d):\n    for k in d:\n        for j in [1]:\n            d[k + 5] = 1\n\nf({1: 1})","RuntimeError: dictionary changed size during iteration (line 2)"],
+    ["d = {1: 1}\nfor k in (\n    d\n):\n    d[k + 1] = 2","RuntimeError: dictionary changed size during iteration (line 3)"],
+    ["d = {1: 1}\nfor k, v in (\n    d.items()\n):\n    d[k + 1] = 2","RuntimeError: dictionary changed size during iteration (line 3)"],
+    ["d = {1: 1}\nfor i, k in enumerate(\n    d\n):\n    d[k + 1] = 2","RuntimeError: dictionary changed size during iteration (line 2)"],
+    ["def f(d):\n    return {k: d.pop(k)\n            for x in [1]\n            for k in\n            d\n            if k}\nf({1: 1, 2: 2})","RuntimeError: dictionary changed size during iteration (line 5)"],
+    ["def gen():\n    yield 1\n    yield 1 / 0\ndef f():\n    total = 0\n    for x in gen():\n        total += x\n    return total\n\nf()","ZeroDivisionError: division by zero (line 3)"],
+    ["def gen():\n    yield 1\n    yield 1 / 0\ndef f():\n    yield from gen()\n    print('x')\ndef g():\n    try:\n        for x in f():\n            print(x)\n    finally:\n        print('fin')\n        x = 5\n\ng()","1\nfin\nZeroDivisionError: division by zero (line 3)"],
+    ["class Node:\n    def __init__(self, v, next=None): self.v = v; self.next = next\nhead = None\nfor i in range(1200): head = Node(i, head)\ndef size(n): return 0 if n is None else 1 + size(n.next)\n\nprint(size(head))","RecursionError: maximum recursion depth exceeded (line 5)"]
+  ]
+},
+{
+  "name": "errors in many lines",
+  "cases": [
+    ["try: 1 / 0\nexcept ZeroDivisionError: pass\nraise","RuntimeError: No active exception to reraise (line 3)"]
+  ]
+},
+{
+  "name": "names from import *",
+  "cases": [
+    ["from math import *\nprint(sqrt(16), pi > 3)","4.0 True"]
+  ],
+  "refused": [
+    "from typing import *\nprint(assert_never)",
+    "from sys import *\ndef f():\n    return exc_info()\nf()",
+    "from contextlib import *\nredirect_stdout"
+  ]
 }
 ]

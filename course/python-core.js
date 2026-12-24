@@ -8,7 +8,20 @@
 import { pow as power } from './python-math.js'
 
 // `astral` turns on when a string has characters that take two places in JavaScript.
-export const state = { astral: false, line: 0, track: false, current: null, out: () => {}, ids: 0 }
+// `current` is the exception that an `except` block is handling, `depth` counts the Python calls that are
+// running, `limit` is the recursion limit, and `starred` has the names that `import *` couldn’t bring.
+export const state = {
+  astral: false,
+  line: 0,
+  track: false,
+  current: null,
+  depth: 0,
+  limit: 1000,
+  starred: null,
+  made: 0,
+  out: () => {},
+  ids: 0,
+}
 const isInt = Number.isInteger
 const isSafe = Number.isSafeInteger
 const MAX = BigInt(Number.MAX_SAFE_INTEGER)
@@ -19,6 +32,32 @@ const wide = /[\ud800-\udfff]/
 export const text = (s) => {
   if (!state.astral && wide.test(s)) state.astral = true
   return s
+}
+
+// Chrome closes the whole page when memory is full, so lists and text stop growing long before that.
+const MOST = 16777216
+const MOST_TEXT = 100000000
+export const full = () => {
+  throw err('MemoryError')
+}
+// The browser keeps every piece of a text that grows bit by bit, until somebody reads a character of it.
+// Reading one after each million characters lets go of the pieces.
+function concat(a, b) {
+  const s = a + b
+  const n = s.length
+  if (n > 1048575 && (n ^ (a.length > b.length ? a.length : b.length)) > 1048575) {
+    if (n > MOST_TEXT) full()
+    state.peek = s.charCodeAt(0)
+  }
+  return s
+}
+// The items of anything in an array. `[...x]` would never end for an endless generator.
+export function listOf(x) {
+  const items = it(x)
+  if (Array.isArray(items)) return [...items]
+  const out = []
+  for (const v of items) if (out.push(v) > MOST) full()
+  return out
 }
 
 // ---------- Classes of values ----------
@@ -43,7 +82,7 @@ export class Tuple {
     this.k = undefined
   }
   [Symbol.iterator]() {
-    return this.a[Symbol.iterator]()
+    return this.$__iter__ ? ownIterator.call(this) : this.a[Symbol.iterator]()
   }
 }
 export const tuple = (...a) => new Tuple(a)
@@ -121,6 +160,7 @@ export function defineType(name, call, js, base = T.object) {
 }
 export const blank = (C) => (C.js === Obj ? new C.K() : make(C))
 function make(C) {
+  if (C.js === Tuple) return Reflect.construct(Tuple, [[]], C.K)
   if (C.js === Array) return Object.setPrototypeOf([], C.proto)
   return Reflect.construct(C.js, [], C.K)
 }
@@ -190,18 +230,36 @@ export function err(type, ...args) {
   const e = new C.K()
   e.$args = new Tuple(args)
   e.at = place()
+  if (state.current !== null) during(e)
   return e
+}
+// An error while another one is handled remembers that one as its __context__.
+function during(e) {
+  const old = state.current
+  if (old === null || old === e) return
+  for (let x = old; x; x = x.context$)
+    if (x.context$ === e) {
+      x.context$ = null
+      break
+    }
+  hidden(e, 'context$', old)
 }
 export const typeError = (m) => err('TypeError', m)
 const valueError = (m) => err('ValueError', m)
 export const unsupported = (m) => err('NotImplementedError', m)
 // Turn whatever JavaScript caught into a Python exception. Faults of the engine itself pass through.
 export function caught(e) {
-  if (e instanceof Exc) return (state.current = e)
+  if (e instanceof Exc) return e
   if (e instanceof Error && !(e instanceof Place)) {
     const m = String(e.message)
     if (/call stack|too much recursion/i.test(m))
-      return keep(err('RecursionError', 'maximum recursion depth exceeded'), e)
+      return keep(
+        err(
+          'RecursionError',
+          `maximum recursion depth exceeded${state.limit > 1000 ? '. Python can go deeper with this limit, but not here' : ''}`,
+        ),
+        e,
+      )
     if (
       /invalid (array|string|typed array) length|too big|out of memory|allocation/i.test(m) &&
       !(e instanceof TypeError)
@@ -214,16 +272,21 @@ export function caught(e) {
 }
 function keep(x, e) {
   if (!state.track) x.at = { stack: e.stack, map: lineMap }
-  return (state.current = x)
+  return x
 }
+export const tooDeep = () => err('RecursionError', 'maximum recursion depth exceeded')
 export function raise(e, cause) {
   if (typeof e === 'function' && e.mro?.includes(T.BaseException)) e = e()
   if (!(e instanceof Exc)) return typeError('exceptions must derive from BaseException')
   if (cause !== undefined) {
-    if (typeof cause === 'function') cause = cause()
+    if (typeof cause === 'function' && cause.mro?.includes(T.BaseException)) cause = cause()
+    if (cause !== null && !(cause instanceof Exc))
+      return typeError('exception causes must derive from BaseException')
     e.$__cause__ = cause
+    hidden(e, 'quiet$', true)
   }
   e.at ??= place()
+  during(e)
   return e
 }
 export function matches(e, type) {
@@ -290,6 +353,21 @@ Object.defineProperty(T.SystemExit.proto, '$code', {
   },
 })
 hidden(Exc.prototype, '$__cause__', null)
+hidden(Exc.prototype, 'context$', null)
+hidden(Exc.prototype, 'quiet$', false)
+for (const [name, key] of [
+  ['$__context__', 'context$'],
+  ['$__suppress_context__', 'quiet$'],
+])
+  Object.defineProperty(Exc.prototype, name, {
+    configurable: true,
+    get() {
+      return this[key]
+    },
+    set(v) {
+      hidden(this, key, v)
+    },
+  })
 
 // ---------- Making objects of a class ----------
 export function construct(C, args, kw) {
@@ -316,11 +394,23 @@ export function construct(C, args, kw) {
     }
   }
   const init = o.$__init__
+  if (init === undefined) {
+    // A class based on tuple.
+    if (fresh) return o
+    if (kw?.size) throw typeError(`${C.cname}() takes no keyword arguments`)
+    o.a = tupleItems(args)
+    return o
+  }
   if (init === objectInit && fresh) return o
+  if (C.js === Tuple && !fresh) o.a = tupleItems(args)
   const got = kw?.size ? applyKw(init, o, args, kw) : init.apply(o, args)
   if (got !== null && got !== undefined)
     throw typeError(`__init__() should return None, not '${nameOf(got)}'`)
   return o
+}
+function tupleItems(args) {
+  if (args.length > 1) throw typeError(`tuple expected at most 1 argument, got ${args.length}`)
+  return args.length ? listOf(args[0]) : []
 }
 function objectInit() {
   if (arguments.length) throw typeError(this.cls.cname + '() takes no arguments')
@@ -351,7 +441,7 @@ let mixEnum = (bases) => bases
 export const onMix = (f) => (mixEnum = f)
 const fixed = ['int', 'str', 'float', 'bool', 'NoneType', 'range', 'function', 'slice', 'type']
 const listOnly = ['__getitem__', '__setitem__', '__delitem__', '__len__', '__iter__', '__contains__']
-export function cls(C, K, name, qual, bases, kw = {}) {
+export function cls(C, K, name, qual, bases, kw = new Map()) {
   const generic = bases.some((b) => b?.skip$)
   const abstract = bases.some((b) => b?.abc$)
   const protocol = bases.some((b) => b?.protocol$)
@@ -365,9 +455,11 @@ export function cls(C, K, name, qual, bases, kw = {}) {
       throw unsupported(`a class based on ${b.cname} isn’t supported here`)
     if (b.enum$ && b.members$?.size) throw typeError(`<enum '${name}'> cannot extend <enum '${b.cname}'>`)
   }
-  if (kw.metaclass) {
-    if (kw.metaclass !== T.ABCMeta) throw unsupported('metaclasses aren’t supported here')
-    C.abc$ = true
+  const meta = kw.get('metaclass')
+  if (meta) {
+    if (meta !== T.ABCMeta && meta !== T.type) throw unsupported('metaclasses aren’t supported here')
+    if (meta === T.ABCMeta) C.abc$ = true
+    kw.delete('metaclass')
   }
   if (!bases.length) bases = [T.object]
   if (generic) C.generic$ = true
@@ -416,11 +508,13 @@ export function cls(C, K, name, qual, bases, kw = {}) {
       },
     })
   C.notes = []
+  if (kw.size) hidden(C, 'given$', kw)
   return C
 }
 // Class bodies are done: move their names to the prototype.
 export function done(C) {
   let slots = C.ns.__slots__
+  const given = C.given$
   if (slots !== undefined) {
     slots = typeof slots === 'string' ? [slots] : [...slots]
     delete C.ns.__slots__
@@ -460,9 +554,11 @@ export function done(C) {
   if (C.js !== Obj || C.proto.$__new__ || C.abstract?.length || own(C, 'protocol$')) C = generic(C)
   for (const k of C.names) callHook(C, k)
   const hook = findIn(C.mro.slice(1), '$__init_subclass__')
-  if (hook) unbound(hook)(C)
+  if (hook) unbound(hook)(C, ...(given ? [new KW(given)] : []))
+  else if (given) throw noKeywords(C)
   return C
 }
+const noKeywords = (C) => typeError(`${C.cname}.__init_subclass__() takes no keyword arguments`)
 function callHook(C, k) {
   const v = C.ns[k]
   if (v instanceof Obj && v.$__set_name__) v.$__set_name__(C, k)
@@ -598,7 +694,7 @@ export function superGet(from, self, name) {
     return (cls, ...a) => {
       if (typeof cls !== 'function') throw typeError('object.__new__(X): X is not a type object')
       const o = blank(cls)
-      if (o instanceof Tuple) o.a = a.length ? [...it(a[0])] : []
+      if (o instanceof Tuple) o.a = tupleItems(a)
       return o
     }
   const d = dunder(self, name)
@@ -774,6 +870,7 @@ export function applyKw(f, self, args, kw) {
   throw typeError(`${f.own ? f.own + '.' : ''}${f.cname || 'function'}() takes no keyword arguments`)
 }
 export function callKw(f, args, kw) {
+  if (kw.twice$ !== undefined) checkTwice(f, kw)
   if (typeof f !== 'function') {
     if (f?.$__call__) return applyKw(f.$__call__, f, args, kw)
     return callable(f)
@@ -784,21 +881,32 @@ export function callKw(f, args, kw) {
   return applyKw(f, undefined, args, kw)
 }
 // Turn [name, value, name, value] into a map. A null name spreads a dict.
-export function keywords(name, ...pairs) {
+// A name that comes twice is noted for the call, which knows the name of the function.
+export function keywords(...pairs) {
   const m = new Map()
   for (let i = 0; i < pairs.length; i += 2) {
     const [k, v] = [pairs[i], pairs[i + 1]]
-    if (k !== null) m.set(k, v)
-    else {
+    if (k !== null) {
+      if (m.has(k)) m.twice$ ??= k
+      m.set(k, v)
+    } else {
       if (!(v instanceof Dict)) throw typeError(`Value after ** must be a mapping, not ${nameOf(v)}`)
       for (const [x, y] of v.entries()) {
         if (typeof x !== 'string') throw typeError('keywords must be strings')
-        if (m.has(x)) throw typeError(`${name}() got multiple values for keyword argument '${x}'`)
+        if (m.has(x)) m.twice$ ??= x
         m.set(x, y)
       }
     }
   }
   return m
+}
+export const nameFor = (f) =>
+  `${f?.meta || f?.user ? '__main__.' : f?.own && f.own !== f.cname ? f.own + '.' : ''}${f?.meta?.qual ?? f?.qual ?? f?.cname ?? 'function'}`
+export function checkTwice(f, kw) {
+  if (kw.twice$ !== undefined)
+    throw typeError(
+      `${nameFor(f?.bound !== undefined ? f.fn : f)}() got multiple values for keyword argument '${kw.twice$}'`,
+    )
 }
 export function spread(v) {
   if (Array.isArray(v)) return v
@@ -817,6 +925,8 @@ export function callable(f, name, kind) {
   throw typeError(`'${nameOf(f)}' object is not callable`)
 }
 export function lost(name, kind) {
+  if (kind === 'G' && state.starred?.has(name))
+    return unsupported(`${state.starred.get(name)}.${name} isn’t supported here`)
   if (kind === 'L')
     return err(
       'UnboundLocalError',
@@ -866,7 +976,7 @@ function noAttr(x, name) {
   const t = nameOf(x)
   if (
     absent[t]?.split(' ').includes(name) ||
-    (x instanceof Exc && ['__context__', '__traceback__', 'with_traceback', 'add_note'].includes(name))
+    (x instanceof Exc && ['__traceback__', 'with_traceback', 'add_note'].includes(name))
   )
     return unsupported(`${t}.${name} isn’t supported here`)
   return err('AttributeError', `'${t}' object has no attribute '${name}'`)
@@ -914,10 +1024,12 @@ export function attr(x, name, fallback) {
     if (typeof v !== 'function' || (typeof x === 'object' && own(x, p))) return v
     if (v.prop) {
       if (!x.$__getattr__ && fallback === undefined) return v.prop.get(x)
+      const { depth } = state
       try {
         return v.prop.get(x)
       } catch (e) {
         if (!(e instanceof Exc) || !matches(e, T.AttributeError)) throw e
+        state.depth = depth
         if (x.$__getattr__) return x.$__getattr__(name)
         return fallback
       }
@@ -925,7 +1037,8 @@ export function attr(x, name, fallback) {
     return v.self ? bound(x, v) : v
   }
   if (name === '__class__') return typeOf(x)
-  if (name === '__dict__' && x instanceof Obj && !x.slots$) return attributes(x)
+  if (name === '__dict__' && (x instanceof Obj || (x instanceof Tuple && x.cls.user)) && !x.slots$)
+    return attributes(x)
   if (name === '__doc__') return docs(typeOf(x))
   if (name === '__module__' && x instanceof Obj) return '__main__'
   if (name === '__name__' && x instanceof Module) return x.mod$
@@ -933,11 +1046,13 @@ export function attr(x, name, fallback) {
   if (d) return bound(x, d)
   if (x.$__getattr__) {
     if (fallback === undefined) return x.$__getattr__(name)
+    const { depth } = state
     try {
       return x.$__getattr__(name)
     } catch (e) {
-      if (e instanceof Exc && matches(e, T.AttributeError)) return fallback
-      throw e
+      if (!(e instanceof Exc) || !matches(e, T.AttributeError)) throw e
+      state.depth = depth
+      return fallback
     }
   }
   if (fallback !== undefined) return fallback
@@ -1151,6 +1266,7 @@ export function arity(f, count, loose) {
   throw typeError(`${f.cname} expected at most ${s(f.max)}, got ${count}`)
 }
 export function callMethodKw(x, name, args, kw) {
+  if (kw.twice$ !== undefined) checkTwice(attr(x, name), kw)
   if (x !== null && typeof x === 'object' && typeof x['$' + name] === 'function' && !own(x, '$' + name)) {
     const f = x['$' + name]
     if (f.self) return kw.size ? applyKw(f, x, args, kw) : (f.bi && arity(f, args.length), f.apply(x, args))
@@ -1172,7 +1288,7 @@ export function truthy(v) {
       if (v === null) return false
       if (v === NotImplemented) throw typeError('NotImplemented should not be used in a boolean context')
       if (Array.isArray(v)) return v.length > 0
-      if (v instanceof Tuple) return v.a.length > 0
+      if (v instanceof Tuple && !v.$__len__ && !v.$__bool__) return v.a.length > 0
       if (v instanceof Float) return v.v !== 0
       if (v.$__bool__) {
         const b = v.$__bool__()
@@ -1435,7 +1551,7 @@ export function add(a, b) {
     if (isInt(a) && isInt(b)) return isSafe(r) ? r : BigInt(a) + BigInt(b)
     return isInt(r) ? new Float(r) : r
   }
-  if (typeof a === 'string' && typeof b === 'string') return a + b
+  if (typeof a === 'string' && typeof b === 'string') return concat(a, b)
   return binary('+', a, b)
 }
 export function sub(a, b) {
@@ -1688,7 +1804,7 @@ export function binary(op, a, b) {
   const r = userBinary(op, a, b)
   if (r !== NotImplemented) return r
   if (op === '+') {
-    if (Array.isArray(a) && Array.isArray(b)) return [...a, ...b]
+    if (Array.isArray(a) && Array.isArray(b)) return a.length + b.length > 2 * MOST ? full() : [...a, ...b]
     if (a instanceof Tuple && b instanceof Tuple) return new Tuple([...a.a, ...b.a])
     const t = typeof a === 'string' ? 'str' : Array.isArray(a) ? 'list' : a instanceof Tuple ? 'tuple' : ''
     if (t) throw typeError(`can only concatenate ${t} (not "${nameOf(b)}") to ${t}`)
@@ -1778,8 +1894,12 @@ function repeat(a, n) {
   if (typeof n !== 'number' || !isInt(n))
     throw typeError(`can't multiply sequence by non-int of type '${nameOf(n)}'`)
   if (n < 0) n = 0
-  if (typeof a === 'string') return a.repeat(n)
+  // A loop that never ends and keeps large lists fills the memory too, so everything made here is added up.
+  state.made += typeof a === 'string' ? (n * a.length) / 4 : n * len(a)
+  if (state.made > 800000000) full()
+  if (typeof a === 'string') return n * a.length > 5 * MOST_TEXT ? full() : a.repeat(n)
   const x = a instanceof Tuple ? a.a : a
+  if (n * x.length > 2 * MOST) full()
   let out
   if (x.length === 1) out = new Array(n).fill(x[0])
   else {
@@ -1860,7 +1980,7 @@ export function aug(op, a, b) {
 }
 export const iadd = (a, b) => {
   if (typeof a === 'number' && typeof b === 'number') return add(a, b)
-  if (typeof a === 'string' && typeof b === 'string') return a + b
+  if (typeof a === 'string' && typeof b === 'string') return concat(a, b)
   return aug('+', a, b)
 }
 const inplace = (op, f) => (a, b) =>
@@ -1881,15 +2001,18 @@ export function extend(a, b) {
   if (Array.isArray(b)) {
     const n = b.length
     for (let i = 0; i < n; i++) a.push(b[i])
-  } else for (const x of it(b)) a.push(x)
+  } else for (const x of it(b)) if (a.push(x) > MOST) full()
 }
 
 // ---------- Positions and slices ----------
-export function idx(v, message) {
+export function idx(v, message, index = false) {
   if (typeof v === 'number' && isInt(v)) return v
   if (typeof v === 'boolean') return +v
-  if (typeof v === 'bigint') throw err('OverflowError', 'Python int too large to convert to C ssize_t')
-  if (v?.$__index__) return idx(v.$__index__())
+  if (typeof v === 'bigint')
+    throw index
+      ? err('IndexError', "cannot fit 'int' into an index-sized integer")
+      : err('OverflowError', 'Python int too large to convert to C ssize_t')
+  if (v?.$__index__) return idx(v.$__index__(), undefined, index)
   throw typeError(
     message ? message(nameOf(v)) : `'${nameOf(v)}' object cannot be interpreted as an integer`,
   )
@@ -1964,7 +2087,7 @@ export function setslice(x, from, to, step, v) {
     return
   }
   let items
-  if (v !== null && typeof v === 'object' && (Array.isArray(v) || v[Symbol.iterator])) items = [...it(v)]
+  if (v !== null && typeof v === 'object' && (Array.isArray(v) || v[Symbol.iterator])) items = listOf(v)
   else if (typeof v === 'string') items = [...v]
   else throw typeError(`must assign iterable to extended slice`)
   if (s === 1) {
@@ -2034,11 +2157,13 @@ const generics = new Set(
 )
 function slowItem(x, a, i, what) {
   if (i instanceof Slice) return getslice(x, i.$start, i.$stop, i.$step)
-  if (typeof i === 'bigint') throw err('IndexError', "cannot fit 'int' into an index-sized integer")
-  const at = idx(i, (t) =>
-    what === 'string'
-      ? `string indices must be integers, not '${t}'`
-      : `${what} indices must be integers or slices, not ${t}`,
+  const at = idx(
+    i,
+    (t) =>
+      what === 'string'
+        ? `string indices must be integers, not '${t}'`
+        : `${what} indices must be integers or slices, not ${t}`,
+    true,
   )
   const n = a.length
   // For a list or tuple, a number already has the length added.
@@ -2059,7 +2184,7 @@ export function setitem(x, i, v) {
     if (i instanceof Slice) return setslice(x, i.$start, i.$stop, i.$step, v)
     return setitem(
       x,
-      idx(i, (t) => `list indices must be integers or slices, not ${t}`),
+      idx(i, (t) => `list indices must be integers or slices, not ${t}`, true),
       v,
     )
   }
@@ -2072,7 +2197,7 @@ export function setitem(x, i, v) {
 export function delitem(x, i) {
   if (Array.isArray(x)) {
     if (i instanceof Slice) return setslice(x, i.$start, i.$stop, i.$step)
-    i = idx(i, (t) => `list indices must be integers or slices, not ${t}`)
+    i = idx(i, (t) => `list indices must be integers or slices, not ${t}`, true)
     if (i < 0) i += x.length
     if (i < 0 || i >= x.length) throw err('IndexError', 'list assignment index out of range')
     if (i === x.length - 1) x.pop()
@@ -2090,7 +2215,7 @@ export function delitem(x, i) {
 export function len(x) {
   if (Array.isArray(x)) return x.length
   if (typeof x === 'string') return state.astral ? chars(x).length : x.length
-  if (x instanceof Tuple) return x.a.length
+  if (x instanceof Tuple && !x.$__len__) return x.a.length
   if (x instanceof Dict) return x.m.size
   if (x?.$__len__) {
     const n = idx(x.$__len__())
@@ -2179,7 +2304,7 @@ export function it(x) {
   if (x?.members$) return x.listed$ ?? new Set(x.members$.values())
   throw notIterable(x)
 }
-hidden(Obj.prototype, Symbol.iterator, function () {
+function ownIterator() {
   if (this.$__iter__) {
     const i = this.$__iter__()
     if (i instanceof Iter || i instanceof Gen) return i
@@ -2191,24 +2316,29 @@ hidden(Obj.prototype, Symbol.iterator, function () {
     let n = 0
     return {
       next: () => {
+        const { depth } = state
         try {
           return { done: false, value: this.$__getitem__(n++) }
         } catch (e) {
-          if (e instanceof Exc && matches(e, T.IndexError)) return DONE
-          throw e
+          if (!(e instanceof Exc) || !matches(e, T.IndexError)) throw e
+          state.depth = depth
+          return DONE
         }
       },
     }
   }
   throw notIterable(this)
-})
+}
+hidden(Obj.prototype, Symbol.iterator, ownIterator)
 const userIter = (i) => ({
   next() {
+    const { depth } = state
     try {
       return { done: false, value: i.$__next__() }
     } catch (e) {
-      if (e instanceof Exc && matches(e, T.StopIteration)) return DONE
-      throw e
+      if (!(e instanceof Exc) || !matches(e, T.StopIteration)) throw e
+      state.depth = depth
+      return DONE
     }
   },
 })
@@ -2224,9 +2354,9 @@ export function iter(x, end) {
   if (x instanceof Iter || x instanceof Gen) return x
   if (Array.isArray(x)) return iterOver(x, 'list_iterator')
   if (typeof x === 'string') return iterOver(x, 'str_iterator')
-  if (x instanceof Tuple) return iterOver(x.a, 'tuple_iterator')
+  if (x instanceof Tuple && !x.$__iter__) return iterOver(x.a, 'tuple_iterator')
   if (x instanceof Dict || x instanceof View) return x[Symbol.iterator]()
-  if (x instanceof Obj && x.$__iter__) {
+  if ((x instanceof Obj || x instanceof Tuple) && x.$__iter__) {
     const i = x.$__iter__()
     if (!(i instanceof Iter || i instanceof Gen || i?.$__next__))
       throw typeError(`${nameOf(x)}.__iter__() must return an iterator, not ${nameOf(i)}`)
@@ -2243,11 +2373,13 @@ export function next(x, end) {
   }
   if (x?.$__next__) {
     if (end === undefined) return x.$__next__()
+    const { depth } = state
     try {
       return x.$__next__()
     } catch (e) {
-      if (e instanceof Exc && matches(e, T.StopIteration)) return end
-      throw e
+      if (!(e instanceof Exc) || !matches(e, T.StopIteration)) throw e
+      state.depth = depth
+      return end
     }
   }
   throw typeError(`'${nameOf(x)}' object is not an iterator`)
@@ -2262,18 +2394,47 @@ export class Gen {
     return this
   }
   next(v) {
+    // The same as run('next', v), but with one call less, so that generators can go deeper.
+    const { depth, current, line } = state
+    if (depth >= state.limit) throw tooDeep()
+    state.depth = depth + 1
     this.begun = true
     try {
-      return this.g.next(v)
+      const r = this.g.next(v)
+      state.line = line
+      return r
     } catch (e) {
-      throw this.fix(e)
+      throw this.fix(e, line)
+    } finally {
+      state.depth = depth
+      state.current = current
     }
   }
-  fix(e) {
+  // The code of a generator runs one call deeper than its caller, and handles its own errors.
+  run(how, v) {
+    const { depth, current, line } = state
+    if (depth >= state.limit) throw tooDeep()
+    state.depth = depth + 1
+    try {
+      const r = this.g[how](v)
+      state.line = line
+      return r
+    } catch (e) {
+      throw this.fix(e, line)
+    } finally {
+      state.depth = depth
+      state.current = current
+    }
+  }
+  // `line` is where the caller is.
+  fix(e, line) {
     if (e instanceof Exc) {
       if (!matches(e, T.StopIteration)) return e
+      state.line = line
       const x = err('RuntimeError', 'generator raised StopIteration')
       x.$__cause__ = e
+      hidden(x, 'context$', e)
+      hidden(x, 'quiet$', true)
       return x
     }
     return caught(e)
@@ -2285,19 +2446,24 @@ export class Gen {
     throw r.value === undefined || r.value === null ? err('StopIteration') : err('StopIteration', r.value)
   }
   $throw(e) {
-    let r
-    e = raise(e)
-    try {
-      r = this.g.throw(e)
-    } catch (x) {
-      throw x === e ? x : this.fix(x)
-    }
+    const r = this.run('throw', raise(e))
     if (!r.done) return r.value
-    throw err('StopIteration')
+    throw r.value === undefined || r.value === null ? err('StopIteration') : err('StopIteration', r.value)
   }
   $close() {
-    this.g.return(null)
-    return null
+    if (!this.begun) {
+      this.g.return(null)
+      return null
+    }
+    let r
+    try {
+      r = this.run('throw', err('GeneratorExit'))
+    } catch (e) {
+      if (!(e instanceof Exc) || !(matches(e, T.GeneratorExit) || matches(e, T.StopIteration))) throw e
+      return null
+    }
+    if (!r.done) throw err('RuntimeError', 'generator ignored GeneratorExit')
+    return r.value ?? null
   }
 }
 plain('generator', Gen)
@@ -2308,7 +2474,7 @@ export const yieldFrom = (x) => {
   return Array.isArray(i) || typeof i === 'string' ? i : { [Symbol.iterator]: () => i[Symbol.iterator]() }
 }
 export function unpack(v, n) {
-  const a = Array.isArray(v) ? v : v instanceof Tuple ? v.a : null
+  const a = Array.isArray(v) ? v : v instanceof Tuple && !v.$__iter__ ? v.a : null
   if (a) {
     if (a.length === n) return a
     if (a.length < n) throw valueError(`not enough values to unpack (expected ${n}, got ${a.length})`)
@@ -2333,7 +2499,7 @@ const unpackable = (v) => {
   }
 }
 export function unpackStar(v, before, after) {
-  const a = [...unpackable(v)]
+  const a = listOf(unpackable(v))
   if (a.length < before + after)
     throw valueError(`not enough values to unpack (expected at least ${before + after}, got ${a.length})`)
   return [...a.slice(0, before), a.slice(before, a.length - after), ...a.slice(a.length - after)]
@@ -2354,6 +2520,7 @@ export class Range {
   }
   item$(i) {
     if (i instanceof Slice) return this.slice$(i.$start, i.$stop, i.$step)
+    if (typeof i === 'bigint') throw err('IndexError', 'range object index out of range')
     i = idx(i, (t) => `range indices must be integers or slices, not ${t}`)
     if (i < 0) i += this.n
     if (i < 0 || i >= this.n) throw err('IndexError', 'range object index out of range')
@@ -2520,9 +2687,9 @@ export function updateDict(d, src, kw) {
       for (const x of it(src)) {
         let p
         try {
-          p = [...it(x)]
+          p = listOf(x)
         } catch (e) {
-          if (e instanceof Exc) throw typeError('object is not iterable')
+          if (e instanceof Exc && /not iterable/.test(str(e))) throw typeError('object is not iterable')
           throw e
         }
         if (p.length !== 2)
@@ -3088,6 +3255,13 @@ function excText(x) {
 
 // Double-underscore methods called by name, like x.__len__() or super().__getitem__(k).
 const objectDunder = {
+  __init_subclass__: Object.assign(
+    function (kw) {
+      if (kw instanceof KW && kw.m.size) throw noKeywords(this)
+      return null
+    },
+    { kw: true },
+  ),
   __repr__() {
     return `<__main__.${this.cls?.qual ?? nameOf(this)} object at ${address(this)}>`
   },
@@ -3114,9 +3288,6 @@ const objectDunder = {
   __getattribute__(k) {
     return attr(this, k)
   },
-  __init_subclass__() {
-    return null
-  },
   __format__(spec) {
     return hooks.format(this, spec)
   },
@@ -3142,7 +3313,8 @@ const valueDunder = {
     return bare(this) instanceof Exc ? excText(bare(this)) : valueDunder.__repr__.call(bare(this))
   },
   __hash__() {
-    return hooks.hash(bare(this))
+    const v = bare(this)
+    return hooks.hash(v instanceof Tuple ? new Tuple(v.a) : v)
   },
   __eq__: op1((a, b) => {
     const like = (x) =>
@@ -3165,13 +3337,16 @@ const valueDunder = {
 }
 const sized = {
   __len__() {
-    return bare(this) instanceof Dict ? bare(this).m.size : len(bare(this))
+    const v = bare(this)
+    return v instanceof Dict ? v.m.size : v instanceof Tuple ? v.a.length : len(v)
   },
   __iter__() {
-    return bare(this) instanceof Dict ? bare(this)[Symbol.iterator]() : iter(bare(this))
+    const v = bare(this)
+    return v instanceof Dict ? v[Symbol.iterator]() : iter(v instanceof Tuple ? new Tuple(v.a) : v)
   },
   __contains__(v) {
-    return bare(this) instanceof Dict ? bare(this).m.has(key(v)) : contains(bare(this), v)
+    const x = bare(this)
+    return x instanceof Dict ? x.m.has(key(v)) : contains(x instanceof Tuple ? new Tuple(x.a) : x, v)
   },
 }
 const items = {

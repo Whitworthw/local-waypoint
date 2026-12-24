@@ -7,7 +7,7 @@ import { parse, parseExpression, PySyntaxError } from './python-parse.js'
 import * as core from './python-core.js'
 import { fstring } from './python-text.js'
 import { B, clearLine, flush, isInstance, limits, max2, min2 } from './python-lib.js'
-import { Deque, allFunctions, exportsOf, finishNamed, load, pull } from './python-modules.js'
+import { Deque, allFunctions, exportsOf, finishNamed, load, pull, star } from './python-modules.js'
 import { Compiler } from './python-compile.js'
 
 const {
@@ -36,35 +36,39 @@ export { PySyntaxError }
 // What a loop goes through. The items of a tuple are in a plain array.
 const over = (x) =>
   Array.isArray(x) || typeof x === 'string' ? x : x instanceof Tuple && !x.$__iter__ ? x.a : core.it(x)
-// Chrome stops the whole page when `[...x]` never ends. A loop gets a MemoryError instead.
-function gather(x) {
-  if (Array.isArray(x)) return x
-  const list = []
-  for (const v of x) list.push(v)
-  return list
+const spread = (x) => {
+  const items = core.spread(x)
+  return Array.isArray(items) ? items : core.listOf(items)
 }
-const spread = (x) => gather(core.spread(x))
-const unpackStar = (x, ...counts) =>
-  core.unpackStar(x instanceof Gen || x instanceof Iter ? gather(x) : x, ...counts)
 // `yield from`: an error thrown into the outer generator goes to the inner one first.
 function yieldFrom(x) {
   const from = core.it(x)
   if (Array.isArray(from) || typeof from === 'string') return from
   const i = from[Symbol.iterator]()
-  return {
-    [Symbol.iterator]: () => ({
-      next: (v) => i.next(v),
-      return: (value) => (i instanceof Gen ? i.g.return(value) : { done: true, value }),
-      throw(e) {
-        if (!(i instanceof Gen)) throw e
-        try {
-          return i.g.throw(e)
-        } catch (x) {
-          throw x === e ? x : i.fix(x)
-        }
-      },
-    }),
+  if (!(i instanceof Gen)) return { [Symbol.iterator]: () => ({ next: (v) => i.next(v), throw: toss }) }
+  i.begun = true
+  if (!state.track) return Object.create(i, passing)
+  const { line } = state
+  const next = (v) => {
+    const old = state.line
+    state.line = line
+    const r = i.next(v)
+    state.line = old
+    return r
   }
+  return Object.create(i, { ...passing, next: { value: next } })
+}
+const toss = (e) => {
+  throw e
+}
+const passing = {
+  throw: {
+    value(e) {
+      if (!core.matches(e, T.GeneratorExit)) return this.run('throw', e)
+      this.$close()
+      throw e
+    },
+  },
 }
 // Browsers have more ways to say that memory is full than python-core.js knows.
 function caught(e) {
@@ -92,7 +96,10 @@ function spreadDict(d, more) {
   core.updateDict(d, more)
   return d
 }
-const superKw = (f, self, args, kw) => (kw.size ? core.applyKw(f, self, args, kw) : f.apply(self, args))
+const superKw = (f, self, args, kw) => (
+  core.checkTwice(f, kw),
+  kw.size ? core.applyKw(f, self, args, kw) : f.apply(self, args)
+)
 // The pairs of a dict without a tuple for each.
 function pairs(d) {
   if (!(d instanceof Dict) || d.$items !== Dict.prototype.$items)
@@ -119,7 +126,21 @@ function enter(c) {
       )
   return c.$__enter__()
 }
-const leave = (c, e) => core.truthy(e ? c.$__exit__(e.cls, e, null) : c.$__exit__(null, null, null))
+function leave(c, e) {
+  if (!e) return core.truthy(c.$__exit__(null, null, null))
+  const old = state.current
+  state.current = e
+  try {
+    return core.truthy(c.$__exit__(e.cls, e, null))
+  } finally {
+    state.current = old
+  }
+}
+// dir() without arguments. The compiler gives the names that the code can see, with their values.
+const names = (all, more) =>
+  [...new Set([...Object.keys(all).filter((k) => all[k] !== undefined), ...more])].sort((a, b) =>
+    a < b ? -1 : 1,
+  )
 function wrongCount(f, name, n, args) {
   if (f.min !== undefined) core.arity(f, n)
   else core.arity({ cname: name, min: 0, max: limits[name] }, n)
@@ -138,8 +159,6 @@ const done = (C) => {
   if (C.factory$ !== 'named') return core.done(C)
   return finishNamed(C)
 }
-const nameFor = (f) =>
-  `${f?.meta || f?.user ? '__main__.' : ''}${f?.meta?.qual ?? f?.qual ?? f?.cname ?? 'function'}`
 const plainOf = (v) => (typeof v === 'function' && v.self && !v.mro ? core.unbound(v) : v)
 // ---------- match ----------
 // The items of a value that a [pattern] can match, or null. Text isn’t a sequence here.
@@ -231,7 +250,8 @@ const imatmul = (a, b) => matmul(a, b, true)
 const helpers = {
   ...core,
   spread,
-  unpackStar,
+  names,
+  star,
   yieldFrom,
   caught,
   Tuple,
@@ -256,7 +276,6 @@ const helpers = {
   defaults,
   done,
   plainOf,
-  nameFor,
   fstring,
   max2,
   min2,
@@ -276,7 +295,7 @@ const helpers = {
 const used =
   'add sub mul div floordiv mod pow and or xor shl shr mulmod iadd isub imul idiv ifloordiv imod ipow iand ior ixor ishl ishr ' +
   'neg unary lt gt le ge eq ne is isIn tr it over iter idx len str getitem getslice setitem setslice delitem delattr attr setattr m callable callKw callMethodKw applyKw ' +
-  'keywords nameFor spread superCall Super fn bind badArgs defaults unboundName plainOf cls done Tuple Dict PySet Gen setOf makeDict addDict bound spreadDict superKw pairs unpack unpackStar yieldFrom flt fstring ' +
+  'keywords full tooDeep names star listOf spread superCall Super fn bind badArgs defaults unboundName plainOf cls done Tuple Dict PySet Gen setOf makeDict addDict bound spreadDict superKw pairs unpack unpackStar yieldFrom flt fstring ' +
   'raise caught matches err again enter leave wrongCount back max2 min2 load pull Slice updateDict itemsOf withoutKeys partsOf typeParam typeAlias generic setHints hintsOf matmul imatmul'
 
 // Which built-in methods accept a number of arguments: true, false, or undefined for other names.
@@ -423,6 +442,9 @@ export function make(source, exprs = []) {
       text: `${code.slice(0, end)}\nfunction E(x){switch(x){${known.join('')}${found.join('')}}}})`,
     }
   }
+  // The worker that runs it has to know whether there are emoji in the program.
+  const { astral } = state
+  state.astral = false
   try {
     const own = close(translate(nodes, null), []).text
     const program = translate(source, { TreeNode: undefined, ListNode: undefined })
@@ -431,15 +453,18 @@ export function make(source, exprs = []) {
     const first = head.split('\n').length - 1
     // Line numbers count from the top of the script.
     const map = [...Array(first).fill(0), ...program.map.map((n) => n || 0)]
-    return `${head}${text},\nmap:${JSON.stringify(map)},track:${state.track},declared:${JSON.stringify([...program.compiler.declared])},exprs:${JSON.stringify(exprs)},errors:${JSON.stringify(errors)}}`
+    return `${head}${text},\nmap:${JSON.stringify(map)},track:${state.track},astral:${state.astral},declared:${JSON.stringify([...program.compiler.declared])},exprs:${JSON.stringify(exprs)},errors:${JSON.stringify(errors)}}`
   } catch (e) {
     return `{error:${JSON.stringify(e instanceof PySyntaxError ? wrong(e) : { message: describe(e), type: '' })}}`
+  } finally {
+    state.astral ||= astral
   }
 }
 const syntaxError = ({ message, line, type }) => new PySyntaxError(message, line, type)
 function open(made) {
   if (made.error) throw syntaxError(made.error)
   state.track = made.track
+  state.astral ||= made.astral
   made.map.anyFile = true
   nodeClasses(made)
   const { hook, map } = launch(made, made.run)
@@ -461,17 +486,23 @@ function open(made) {
 export function start(source, { print = () => {}, made } = {}) {
   if ('stackTraceLimit' in Error) Error.stackTraceLimit = 40
   clearLine()
-  state.current = null
+  state.current = state.starred = null
+  state.depth = state.made = 0
+  state.limit = 1000
   state.out = print
   if (!made) nodeClasses()
   // Whatever runs, finish the last line of output and report Python errors.
   const guard = (f) => {
     state.out = print
+    const { depth } = state
+    // The program itself is the first level.
+    state.depth = depth || 1
     try {
       return f()
     } catch (e) {
       throw e instanceof PySyntaxError ? e : caught(e)
     } finally {
+      state.depth = depth
       flush()
     }
   }
