@@ -46,6 +46,26 @@ function gather(x) {
 const spread = (x) => gather(core.spread(x))
 const unpackStar = (x, ...counts) =>
   core.unpackStar(x instanceof Gen || x instanceof Iter ? gather(x) : x, ...counts)
+// `yield from`: an error thrown into the outer generator goes to the inner one first.
+function yieldFrom(x) {
+  const from = core.it(x)
+  if (Array.isArray(from) || typeof from === 'string') return from
+  const i = from[Symbol.iterator]()
+  return {
+    [Symbol.iterator]: () => ({
+      next: (v) => i.next(v),
+      return: (value) => (i instanceof Gen ? i.g.return(value) : { done: true, value }),
+      throw(e) {
+        if (!(i instanceof Gen)) throw e
+        try {
+          return i.g.throw(e)
+        } catch (x) {
+          throw x === e ? x : i.fix(x)
+        }
+      },
+    }),
+  }
+}
 // Browsers have more ways to say that memory is full than python-core.js knows.
 function caught(e) {
   if (e instanceof RangeError && /maximum (bigint )?size/i.test(e.message)) {
@@ -212,6 +232,7 @@ const helpers = {
   ...core,
   spread,
   unpackStar,
+  yieldFrom,
   caught,
   Tuple,
   Dict,
@@ -297,9 +318,13 @@ const accepts = (name, n) => {
 // generated code keeps the line itself.
 function readsLines() {
   try {
-    ;(0, eval)('\n(()=>{null.x})()\n//# sourceURL=waypoint.py')
+    // Safari drops a function from the stack at `return f()`, so endless recursion there would never end.
+    ;(0, eval)(
+      '(()=>{"use strict";const f=()=>{null.x};\nconst g=()=>f();\ng()})()\n//# sourceURL=waypoint.py',
+    )
   } catch (e) {
-    return core.lineOf({ stack: e.stack, map: [0, 0, 2] }) === 2
+    const { stack } = e
+    return core.lineOf({ stack, map: [0, 1] }) === 1 && core.lineOf({ stack, map: [0, 0, 2] }) === 2
   }
   return false
 }

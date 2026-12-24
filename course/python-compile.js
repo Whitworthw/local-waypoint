@@ -1147,7 +1147,10 @@ export class Compiler {
   }
   named(n, code) {
     for (const d of [...n.decorators].reverse())
-      code = this.at(d.line, () => `callable(${this.expr(d)})(${code})`)
+      code = this.at(
+        d.line,
+        () => `callable(${this.expr(d)})(${state.track ? `back(${code},${d.line})` : code})`,
+      )
     code = `${this.store(n.name)}=${code};`
     this.learn(n.name)
     return code
