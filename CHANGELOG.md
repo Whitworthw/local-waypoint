@@ -5,12 +5,13 @@
 ### Added
 
 - 37 lessons in two new modules: back-end system design and Python for interviews.
-- **Problems**: 90 original coding problems in 14 patterns, with tests in JavaScript, TypeScript and Python.
-- Python runs in the browser, offline, in a small interpreter written for this app. It covers the parts of Python used in interviews, not the whole language.
+- 41 micro-test questions for these two modules.
+- **Practice → Coding problems**: 90 original problems in 14 patterns. Solve them in JavaScript, TypeScript or Python.
+- Python runs in the browser, offline, in a small interpreter written for this app. It covers the parts of Python used in interviews, not the whole language. [What it supports](docs/python.md).
 - **Interview room**: timed rounds, follow-up questions and a scorecard.
 - **Rounds with an AI assistant**: six projects where a scripted assistant helps and is sometimes wrong.
 - **Interview plan**: a schedule built from your date and a pasted job ad.
-- **Story bank**: write, trim and rehearse your stories out loud. Recordings stay on your computer.
+- **Story bank**: write, trim and rehearse your stories out loud. Recordings stay on your computer and are gone when you leave the page.
 - Ten more company situations in Runway.
 
 ### Changed

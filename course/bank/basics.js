@@ -1699,7 +1699,7 @@ def shortest_walk(shelves, needed):
     hints: [
       'When you’ve read `3 + 4`, can you add already? What do you have to wait for?',
       'Put parts aside that will only be added at the end. Multiplication and division change just the last part.',
-      'Read a number, then look at the sign in front of it. For plus or minus, put the number on the stack, negative after a minus. For times or divided by, take the top off, combine the two and put the result back. At the end, add up the stack.',
+      'Read a number, then look at the sign in front of it. For plus or minus, put the number on the stack, negative after a minus. For times or divided by, take the top off, combine the two and put the result back. The part on top can be negative, so drop the remainder toward zero. In Python, `//` rounds down instead. At the end, add up the stack.',
     ],
     js: `function quoteTotal(formula) {
   const parts = []

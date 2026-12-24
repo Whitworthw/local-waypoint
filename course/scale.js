@@ -379,7 +379,7 @@ const result = ['cart-1', 'cart-2', 'cart-3'].map(find)`,
         steps: [
           'Asynchronous copies: the main database says “saved” before any copy has it. That’s fast, and a failover can lose the last few moments.',
           'Synchronous copies: it waits until a copy has the write too. Every write takes at least one trip there and back. If the copy it waits for is down, writes stop.',
-          'Some stores ask several copies each time. With 3 copies, write to 2 and read from 2. The two groups always share one copy, so a read can find the latest confirmed write. It doesn’t stop two people from overwriting each other.',
+          'Some stores ask several copies each time. With 3 copies, write to 2 and read from 2. The two groups share at least one copy, so a read can find the latest confirmed write. It doesn’t stop two people from overwriting each other.',
           'Before a copy takes over, make sure the old main database can’t accept writes anymore. Two main databases at once are very hard to merge.',
         ],
         example: `3 copies
@@ -411,7 +411,7 @@ W R  always overlap?
         takeaway: 'Say how much data you may lose and how long you may be down. Then choose how to copy.',
         challenge: 'Now the whole region goes dark. What do you promise, and what do you build?',
         model:
-          'I’d ask for two numbers: how many seconds of orders we may lose, and how long we may be down. Waiting for a far region adds a long trip to every order, often tens of milliseconds. So I’d copy there asynchronously and say openly that we could lose a few seconds of orders. A person confirms that switch, because a false alarm is expensive, and we practice it. Copies aren’t backups, though. A wrong DELETE reaches all of them. So I also keep backups that can go back to any minute, and I test a restore regularly.',
+          'I’d ask for two numbers: how many seconds of orders we may lose (often called RPO), and how long we may be down (RTO). Waiting for a far region adds a long trip to every order, often tens of milliseconds. So I’d copy there asynchronously and say openly that we could lose a few seconds of orders. A person confirms that switch, because a false alarm is expensive, and we practice it. Copies aren’t backups, though. A wrong DELETE reaches all of them. So I also keep backups that can go back to any minute, and I test a restore regularly.',
         docs: 'https://www.postgresql.org/docs/current/warm-standby.html',
       }),
       decision({
@@ -858,7 +858,7 @@ newsletter     some time today`,
               'Senior: protected the login code form from fraud that runs up the text message bill',
             ],
             model:
-              'For each queue I’d watch the age of the oldest message. If login codes wait longer than five seconds, someone gets a call. Delivery rate per provider and country shows quiet failures. Campaigns are sent at a fixed rate below the provider’s limit and not exactly on the hour, when everyone else sends too. Each team has a daily limit, and nobody gets more than a few marketing messages a week. A big stop button pauses a campaign that went wrong. Text messages usually cost far more than push, so for parcel updates we try push first and use text only if there’s no device. My tradeoff is at-least-once delivery. A rare duplicate is better than a parcel update that never comes.',
+              'For each queue I’d watch the age of the oldest message. If login codes wait longer than five seconds, someone gets a call. Delivery rate per provider and country shows quiet failures. Campaigns are sent at a fixed rate below the provider’s limit and not exactly on the hour, when everyone else sends too. Each team has a daily limit, and nobody gets more than a few marketing messages a week. Fraudsters can request login codes to numbers that earn them money. So I limit codes per number, network and country, and watch how many are ever used. A big stop button pauses a campaign that went wrong. Text messages usually cost far more than push, so for parcel updates we try push first and use text only if there’s no device. My tradeoff is at-least-once delivery. A rare duplicate is better than a parcel update that never comes.',
           },
         ],
         hint: 'Stuck? Ask who is waiting for this message, and what happens if it comes twice, late or never.',
@@ -1106,7 +1106,7 @@ last week    one provider was down for an hour,
               'Senior: saw that moving everyone at once can overload the backup, and dropped the least important work first',
             ],
             model:
-              'First I separate the two errors. A 429 means that we send too much, or that our spending limit is reached. More calls won’t help. I follow Retry-After and pause background work, so that people at a screen go first. A 500 or a timeout may be their problem. I retry once after a short random wait, but only if no word is on the screen yet. Half a draft from one model and half from another would be a mess. When many calls fail, a breaker opens and new calls go to a second provider. That model has passed the same tests with its own version of the prompt, and it gets 1% of real traffic every day, so we know that it works. Its token limit is smaller, though. If all 12 features move at once, it fails too. So each feature has a priority: drafts move, summaries wait. If the backup is down as well, the agent sees “Drafts aren’t available right now” and their saved replies. Support continues, only slower.',
+              'First I separate the two errors. A 429 means that we send too much, or that our spending limit is reached. More calls won’t help. If the answer has a Retry-After, I wait that long. If we’ve hit the spending limit, waiting may not help at all, so someone gets an alert. Meanwhile I pause background work, so that people at a screen go first. A 500 or a timeout may be their problem. I retry once after a short random wait, but only if no word is on the screen yet. Half a draft from one model and half from another would be a mess. When many calls fail, a breaker opens and new calls go to a second provider. That model has passed the same tests with its own version of the prompt, and it gets 1% of real traffic every day, so we know that it works. Its token limit is smaller, though. If every feature moves at once, it fails too. So each feature has a priority: drafts move, summaries wait. If the backup is down as well, the agent sees “Drafts aren’t available right now” and their saved replies. Support continues, only slower.',
             follow: 'The backup model’s drafts are fine but twice as long. Do you leave it on?',
           },
           {
@@ -1136,7 +1136,7 @@ last week    one provider was down for an hour,
               'Named one tradeoff and what would make you change it',
             ],
             model:
-              'My biggest risk is my own service. If it’s down, all 12 features are. So it runs in three zones with little state of its own, and changes reach 1% of traffic first. If the store for budgets is down, I let urgent calls through with a rough limit in each server. Every team has a monthly budget. At 80% they get a warning. At 100%, background work stops and drafts continue, but someone on that team gets a call. A daily limit per feature catches a loop that calls the model all night. The dashboard shows time to the first word, errors, tokens and cost for each feature, plus the share of drafts that agents use. When that share drops and all servers look fine, the answers got worse. My tradeoff is one more hop and one more team to depend on, for one place to control cost and outages. With two features and one provider, I’d use a small shared library instead.',
+              'My biggest risk is my own service. If it’s down, every feature behind it is down too. So it runs in three zones with little state of its own, and changes reach 1% of traffic first. If the store for budgets is down, I let urgent calls through with a rough limit in each server. Every team has a monthly budget. At 80% they get a warning. At 100%, background work stops and drafts continue, but someone on that team gets a call. A daily limit per feature catches a loop that calls the model all night. The dashboard shows time to the first word, errors, tokens and cost for each feature, plus the share of drafts that agents use. When that share drops and all servers look fine, the answers got worse. My tradeoff is one more hop and one more team to depend on, for one place to control cost and outages. With two features and one provider, I’d use a small shared library instead.',
             follow: 'A customer asks you to delete everything about them. Where do you have to look?',
           },
         ],
