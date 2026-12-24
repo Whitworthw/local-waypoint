@@ -2499,3 +2499,11 @@ h2.outlineTitle {
   display: inline-block;
   padding-block: 3px;
 }
+
+dialog .icon {
+  min-width: 44px;
+  min-height: 44px;
+}
+.cm-scroller {
+  font-variant-ligatures: none;
+}

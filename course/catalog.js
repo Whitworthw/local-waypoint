@@ -349,11 +349,11 @@ export const paths = [
       'peopleops',
       'people',
       'leadership',
-      'analysis',
       'program',
       'assistants',
       'behavioral',
       'loop',
+      'analysis',
     ],
   ],
   [

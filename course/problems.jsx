@@ -486,6 +486,11 @@ function Case({ r, p, lang, code, goTo }) {
                   }
                 >
                   <code>{showCall(p, call, lang)}</code>
+                  {r.error && i === r.call && (want ?? null) !== null && (
+                    <span>
+                      <b>expected {show(want, lang)}</b>
+                    </span>
+                  )}
                   {!quiet && r.got && (
                     <span>
                       {show(got, lang)}

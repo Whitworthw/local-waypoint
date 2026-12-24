@@ -344,6 +344,11 @@ function Explain({ l }) {
         >
           {extras.comfort.steps ? 'Always show all steps' : 'Show one step at a time'}
         </button>
+        {l.page && (
+          <a className="row subtle inline" href={'#' + l.page[0]}>
+            {l.page[1]}
+          </a>
+        )}
         {l.docs && (
           <a className="row subtle inline" target="_blank" rel="noreferrer" href={l.docs}>
             Read the docs <ExternalLink size={14} />

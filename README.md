@@ -27,7 +27,7 @@ That’s it. The course works offline. You can skip Node.js, Git, accounts and A
 | A role in mind                       | **Careers** shows what eleven roles need, how large companies test them and what to practice first.                               |
 | An idea to try                       | **Practice → Playground** runs your own HTML, CSS, JavaScript, React or TypeScript.                                               |
 
-The full course has 45 modules, 406 lessons, 282 micro-test questions, 85 coding problems and 430 extra JavaScript drills. Pick a role to change the order and scope. A lesson you pass counts everywhere it appears. HR, operations, planning and marketing paths keep coding practice out of the way.
+The full course has 45 modules, 413 lessons, 301 micro-test questions, 90 coding problems and 430 extra JavaScript drills. Pick a role to change the order and scope. A lesson you pass counts everywhere it appears. HR, operations, planning and marketing paths keep coding practice out of the way.
 
 | Role path              | What you’ll practice                                                               | Interview practice                                                                          |
 | ---------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |

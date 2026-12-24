@@ -10,6 +10,7 @@ export default [
     lessons: [
       {
         id: 'story-bank',
+        page: ['stories', 'Open your story bank'],
         mode: 'board',
         board: 'Story bank',
         title: 'Build a story bank',

@@ -67,19 +67,25 @@ function compile(word) {
     .join('')
   const start = first ? '^' : '(?<![\\p{L}\\p{N}_])'
   const pattern = `${start}${body}${open ? '[\\p{L}]*' : ''}(?![\\p{L}\\p{N}_]|[+#](?![\\p{L}\\p{N}]))`
+  let re, any
   return {
     context,
     exact,
     size: w.length,
     // The longest plain piece. A text without it can’t have the word, and that check is much faster.
     key: (w.toLowerCase().match(/[a-z0-9]+/g) || ['']).reduce((a, b) => (b.length > a.length ? b : a)),
-    re: new RegExp(pattern, exact ? 'gu' : 'giu'),
-    any: new RegExp(pattern, 'giu'),
+    // Made on first use, because hundreds of them would slow the start of the app.
+    get re() {
+      return (re ??= new RegExp(pattern, exact ? 'gu' : 'giu'))
+    },
+    get any() {
+      return (any ??= new RegExp(pattern, 'giu'))
+    },
   }
 }
 const lookup = new Map()
 const enter = (word, target) => {
-  if (!lookup.has(word)) lookup.set(word, { ...compile(word), targets: [] })
+  if (!lookup.has(word)) lookup.set(word, Object.assign(compile(word), { targets: [] }))
   if (target) lookup.get(word).targets.push(target)
 }
 for (const w of decoys) enter(w)

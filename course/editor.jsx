@@ -77,7 +77,8 @@ const pythonLanguage = StreamLanguage.define({
     const { doc } = context.state
     let line = doc.lineAt(context.pos)
     // The line above decides: a colon opens a block, and return or break ends one.
-    let above = line.number > 1 && after !== undefined && line.from === context.pos ? doc.line(line.number - 1) : line
+    let above =
+      line.number > 1 && after !== undefined && line.from === context.pos ? doc.line(line.number - 1) : line
     while (!above.text.trim() && above.number > 1) above = doc.line(above.number - 1)
     const width = /^ */.exec(above.text)[0].length
     if (/:\s*(#.*)?$/.test(above.text)) return width + 4
@@ -166,9 +167,9 @@ export function Code({ content, mode }) {
             ? tsxLanguage
             : mode === 'py'
               ? pythonLanguage
-            : mode === 'sql'
-              ? sqlLanguage
-              : javascriptLanguage
+              : mode === 'sql'
+                ? sqlLanguage
+                : javascriptLanguage
     const parts = []
     let pos = 0
     highlightTree(language.parser.parse(content), oneDarkHighlightStyle, (a, b, cl) => {
