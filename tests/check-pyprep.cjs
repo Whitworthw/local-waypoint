@@ -5,7 +5,9 @@
 // real Python again and prints what differs from the results stored here.
 const assert = require('node:assert/strict')
 const { spawnSync } = require('node:child_process')
+const vm = require('node:vm')
 const { Worker } = require('node:worker_threads')
+const { buildSync } = require('esbuild')
 const { lessonById, lessons } = require('../course/catalog.js')
 const { bank } = require('../course/questions.js')
 const python = require('../course/python.js')
@@ -917,6 +919,29 @@ for (const job of jobs) {
   const passed = got.split(' | ').every((r) => r === 'ok')
   assert.equal(passed, job.name === 'solution', job.id + ' accepts: ' + job.name)
   if (job.name !== 'solution') wrong++
+}
+
+// The same lessons in the script the page gives its worker, with the engine bundled as in scripts/build.cjs.
+globalThis.PY_ENGINE = buildSync({
+  entryPoints: [require.resolve('../course/python.js')],
+  bundle: true,
+  minify: true,
+  write: false,
+  target: 'es2022',
+  format: 'iife',
+  globalName: 'WaypointPython',
+}).outputFiles[0].text
+const { pythonBody } = require('../course/runner.js')
+for (const l of unit) {
+  let data
+  const self = { postMessage: (d) => (data = d) }
+  vm.runInNewContext(pythonBody(l.solution, l.tests), { self }, { timeout: 5000 })
+  assert.equal(data.error, undefined, l.id + ' in the page')
+  assert.ok(data.output && data.checks.length === l.tests.length, l.id + ' in the page')
+  assert.ok(
+    data.checks.every((c) => c.ok),
+    l.id + ' in the page',
+  )
 }
 
 const questions = bank.pyprep
