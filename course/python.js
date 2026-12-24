@@ -36,6 +36,24 @@ export { PySyntaxError }
 // What a loop goes through. The items of a tuple are in a plain array.
 const over = (x) =>
   Array.isArray(x) || typeof x === 'string' ? x : x instanceof Tuple && !x.$__iter__ ? x.a : core.it(x)
+// Chrome stops the whole page when `[...x]` never ends. A loop gets a MemoryError instead.
+function gather(x) {
+  if (Array.isArray(x)) return x
+  const list = []
+  for (const v of x) list.push(v)
+  return list
+}
+const spread = (x) => gather(core.spread(x))
+const unpackStar = (x, ...counts) =>
+  core.unpackStar(x instanceof Gen || x instanceof Iter ? gather(x) : x, ...counts)
+// Browsers have more ways to say that memory is full than python-core.js knows.
+function caught(e) {
+  if (e instanceof RangeError && /maximum (bigint )?size/i.test(e.message)) {
+    const { stack } = e
+    e = Object.assign(new RangeError('out of memory'), { stack })
+  }
+  return core.caught(e)
+}
 const isIn = (v, x) => core.contains(x, v)
 const tr = (v) => v === true || (v !== false && core.truthy(v))
 // The ends of a range that a loop counts through. No loop gets as far as 2 ** 53, so a larger end can be rounded.
@@ -192,6 +210,9 @@ function matmul(a, b, inPlace) {
 const imatmul = (a, b) => matmul(a, b, true)
 const helpers = {
   ...core,
+  spread,
+  unpackStar,
+  caught,
   Tuple,
   Dict,
   PySet,
@@ -335,7 +356,7 @@ function compile(source) {
   try {
     run()
   } catch (e) {
-    throw core.caught(e)
+    throw caught(e)
   }
   return { compiler, hook, map }
 }
@@ -353,7 +374,7 @@ export function start(source, { print = () => {} } = {}) {
     try {
       return f()
     } catch (e) {
-      throw e instanceof PySyntaxError ? e : core.caught(e)
+      throw e instanceof PySyntaxError ? e : caught(e)
     } finally {
       flush()
     }
@@ -480,7 +501,7 @@ export function toJs(v, kind, depth = 0) {
 // One line for the learner, like “IndexError: list index out of range (line 4)”.
 export function describe(e) {
   try {
-    if (!(e instanceof PySyntaxError)) e = core.caught(e)
+    if (!(e instanceof PySyntaxError)) e = caught(e)
   } catch {
     return String(e?.message || e)
   }
