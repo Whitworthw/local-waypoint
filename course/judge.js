@@ -621,7 +621,8 @@ export function judge(p, lang, code, { cases = 'all', only } = {}, finish) {
             ? friendly(r.error)
             : c.big
               ? `Stopped after ${secondsOf(given)} seconds on a large input.`
-              : `Stopped after ${secondsOf(limit)} seconds. Is there a loop that never ends?`,
+              : // Safari reuses the frame of `return f()`, so a function that calls itself forever runs on there.
+                `Stopped after ${secondsOf(limit)} seconds. Is there a loop that never ends${py ? '' : ', or a function that keeps calling itself'}?`,
         })
         return false
       }

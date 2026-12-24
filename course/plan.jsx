@@ -270,7 +270,7 @@ function Setup({ today, ready }) {
             onChange={(e) => setDate(e.target.value)}
             aria-describedby="planDateHelp"
           />
-          <small id="planDateHelp">No date yet? Leave it empty for a rolling four-week plan.</small>
+          <small id="planDateHelp">No date yet? Skip this field and get a rolling four-week plan.</small>
           <span id="planMinutes" className="planLabel">
             Time each day
           </span>

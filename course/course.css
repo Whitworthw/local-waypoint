@@ -1042,6 +1042,9 @@ textarea {
   border-radius: 10px;
   display: block;
   width: 100%;
+}
+/* Safari would show the handle on one-line fields too. */
+textarea {
   resize: vertical;
 }
 input[hidden] {
