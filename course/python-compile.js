@@ -5,7 +5,21 @@
 import { PySyntaxError } from './python-parse.js'
 import { flt, state, text } from './python-core.js'
 
-const binary = { '+': 'add', '-': 'sub', '*': 'mul', '/': 'div', '//': 'floordiv', '%': 'mod', '**': 'pow', '&': 'and', '|': 'or', '^': 'xor', '<<': 'shl', '>>': 'shr', '@': 'matmul' }
+const binary = {
+  '+': 'add',
+  '-': 'sub',
+  '*': 'mul',
+  '/': 'div',
+  '//': 'floordiv',
+  '%': 'mod',
+  '**': 'pow',
+  '&': 'and',
+  '|': 'or',
+  '^': 'xor',
+  '<<': 'shl',
+  '>>': 'shr',
+  '@': 'matmul',
+}
 const compares = { '<': 'lt', '>': 'gt', '<=': 'le', '>=': 'ge', '==': 'eq', '!=': 'ne' }
 const q = JSON.stringify
 const unique = (a) => [...new Set(a)]
@@ -58,8 +72,10 @@ function collect(scope, body) {
       case 'Assign':
         if (n.simple) {
           const { name } = n.targets[0]
-          if (scope.globals.has(name)) throw new PySyntaxError(`annotated name '${name}' can't be global`, n.line)
-          if (scope.nonlocals.has(name)) throw new PySyntaxError(`annotated name '${name}' can't be nonlocal`, n.line)
+          if (scope.globals.has(name))
+            throw new PySyntaxError(`annotated name '${name}' can't be global`, n.line)
+          if (scope.nonlocals.has(name))
+            throw new PySyntaxError(`annotated name '${name}' can't be nonlocal`, n.line)
           scope.noted.add(name)
         }
         visit(n.value)
@@ -110,14 +126,26 @@ function collect(scope, body) {
       case 'Scope': {
         const set = n.kind === 'global' ? scope.globals : scope.nonlocals
         for (const name of n.names) {
-          if (scope.params.has(name)) throw new PySyntaxError(`name '${name}' is parameter and ${n.kind}`, n.line)
-          const late = scope.noted.has(name) ? 'annotated' : scope.names.has(name) ? 'assigned' : scope.read.has(name) ? 'used' : ''
-          if (scope.kind === 'module' && n.kind === 'nonlocal') throw new PySyntaxError('nonlocal declaration not allowed at module level', n.line)
-          if (late === 'annotated') throw new PySyntaxError(`annotated name '${name}' can't be ${n.kind}`, n.line)
-          if (late === 'assigned') throw new PySyntaxError(`name '${name}' is assigned to before ${n.kind} declaration`, n.line)
-          if (late === 'used') throw new PySyntaxError(`name '${name}' is used prior to ${n.kind} declaration`, n.line)
+          if (scope.params.has(name))
+            throw new PySyntaxError(`name '${name}' is parameter and ${n.kind}`, n.line)
+          const late = scope.noted.has(name)
+            ? 'annotated'
+            : scope.names.has(name)
+              ? 'assigned'
+              : scope.read.has(name)
+                ? 'used'
+                : ''
+          if (scope.kind === 'module' && n.kind === 'nonlocal')
+            throw new PySyntaxError('nonlocal declaration not allowed at module level', n.line)
+          if (late === 'annotated')
+            throw new PySyntaxError(`annotated name '${name}' can't be ${n.kind}`, n.line)
+          if (late === 'assigned')
+            throw new PySyntaxError(`name '${name}' is assigned to before ${n.kind} declaration`, n.line)
+          if (late === 'used')
+            throw new PySyntaxError(`name '${name}' is used prior to ${n.kind} declaration`, n.line)
           set.add(name)
-          if (scope.globals.has(name) && scope.nonlocals.has(name)) throw new PySyntaxError(`name '${name}' is nonlocal and global`, scope.first$[name])
+          if (scope.globals.has(name) && scope.nonlocals.has(name))
+            throw new PySyntaxError(`name '${name}' is nonlocal and global`, scope.first$[name])
           ;(scope.first$ ??= {})[name] ??= n.line
         }
         return
@@ -140,7 +168,8 @@ function captures(p, see) {
   if (p.p === 'as') see(p.name, p.line)
   if (p.rest) see(p.rest, p.line)
 }
-const always = (p) => (p.p === 'as' ? always(p.pattern) : p.p === 'or' ? p.all.some(always) : p.p === 'name')
+const always = (p) =>
+  p.p === 'as' ? always(p.pattern) : p.p === 'or' ? p.all.some(always) : p.p === 'name'
 
 export class Compiler {
   constructor({ builtins, limits, exportsOf, arities }) {
@@ -171,7 +200,8 @@ export class Compiler {
     return name
   }
   temp() {
-    const s = this.scope
+    let s = this.scope
+    while (s.kind === 'types') s = s.parent
     s.used++
     if (s.used > s.most) s.most = s.used
     return 't' + s.used
@@ -183,7 +213,8 @@ export class Compiler {
   // ---------- Whole programs ----------
   program(body) {
     // `from x import *` has to be known before anything else.
-    for (const n of body) if (n.type === 'From' && n.names === '*') n.names = this.exportsOf(n.module).map((x) => [x, x])
+    for (const n of body)
+      if (n.type === 'From' && n.names === '*') n.names = this.exportsOf(n.module).map((x) => [x, x])
     collect(this.module, body)
     this.findGlobals(body)
     const code = this.block(body)
@@ -218,11 +249,28 @@ export class Compiler {
     this.module.used = this.module.most = 0
     this.module.known = new Set()
     const extra = []
-    collect({ names: { add: (n) => extra.push(n) }, params: new Set(), read: new Set(), noted: new Set(), globals: new Set(), nonlocals: new Set(), deleted: new Set() }, node)
+    collect(
+      {
+        names: { add: (n) => extra.push(n) },
+        params: new Set(),
+        read: new Set(),
+        noted: new Set(),
+        globals: new Set(),
+        nonlocals: new Set(),
+        deleted: new Set(),
+      },
+      node,
+    )
     this.line = node.line
     const code = this.expr(node)
-    const vars = [...this.temps(this.module), ...extra.filter((n) => !this.declared.has(n)).map((n) => '$' + n)]
-    return `(()=>{${vars.length ? `var ${vars.join(',')};` : ''}${this.constants()}return ${code}\n})()`.replace(/\x01\d+\x02/g, '\n')
+    const vars = [
+      ...this.temps(this.module),
+      ...extra.filter((n) => !this.declared.has(n)).map((n) => '$' + n),
+    ]
+    return `(()=>{${vars.length ? `var ${vars.join(',')};` : ''}${this.constants()}return ${code}\n})()`.replace(
+      /\x01\d+\x02/g,
+      '\n',
+    )
   }
   temps(scope) {
     return Array.from({ length: scope.most }, (_, i) => 't' + (i + 1))
@@ -267,7 +315,8 @@ export class Compiler {
   }
   mangle(name) {
     if (!name.startsWith('__') || name.endsWith('__')) return name
-    for (let s = this.scope; s; s = s.parent) if (s.kind === 'class') return '_' + s.name.replace(/^_+/, '') + name
+    for (let s = this.scope; s; s = s.parent)
+      if (s.kind === 'class') return '_' + s.name.replace(/^_+/, '') + name
     return name
   }
   // The code to read a variable. `sure` means that it’s a plain JavaScript name with a value.
@@ -278,7 +327,10 @@ export class Compiler {
       this.scope = scope.parent
       const outer = this.read(name).code
       this.scope = kept
-      return { code: `(${scope.ns}[${q(name)}]===undefined?${outer}:plainOf(${scope.ns}[${q(name)}]))`, sure: false }
+      return {
+        code: `(${scope.ns}[${q(name)}]===undefined?${outer}:plainOf(${scope.ns}[${q(name)}]))`,
+        sure: false,
+      }
     }
     if (scope.kind === 'module') {
       const inBuiltins = Object.hasOwn(this.builtins, name)
@@ -294,7 +346,11 @@ export class Compiler {
     if (scope.kind === 'types') return { code: `typeParam(${q(name)})`, sure: false }
     const v = '_' + name
     const kind = crossed || lazy ? 'F' : 'L'
-    if ((scope.params.has(name) ? !this.gone.has(name) : !crossed && scope.known.has(name)) && !scope.deleted.has(name)) return { code: v, sure: true, v }
+    if (
+      (scope.params.has(name) ? !this.gone.has(name) : !crossed && scope.known.has(name)) &&
+      !scope.deleted.has(name)
+    )
+      return { code: v, sure: true, v }
     return { code: `(${v}===undefined?unboundName(${q(name)},"${kind}"):${v})`, sure: false, v, kind }
   }
   builtin(node, name) {
@@ -348,6 +404,60 @@ export class Compiler {
     const t = this.temp()
     return [`(${t}=${code})`, t]
   }
+  // Two operands, evaluated once and in order: [code that evaluates them, first, second]
+  both(left, right) {
+    const plain = /^(?:[$_][\p{L}\p{N}_$]*|K\d+|-?\d+)$/u
+    const a = this.expr(left)
+    const b = this.expr(right)
+    const keep = (code) => {
+      const t = this.temp()
+      set.push(`${t}=${code}`)
+      return t
+    }
+    const set = []
+    // A name on the left could get another value while the right side runs.
+    const first = /^-?\d+$/.test(a) || (plain.test(a) && plain.test(b)) ? a : keep(a)
+    const second = plain.test(b) ? b : keep(b)
+    return [set, first, second]
+  }
+  item({ value, index }) {
+    if (index.type === 'String' || index.type === 'Tuple' || index.type === 'Format')
+      return `getitem(${this.expr(value)},${this.expr(index)})`
+    const [set, a, i] = this.both(value, index)
+    if (i.startsWith('-') || i.startsWith('K')) return `(${[...set, `getitem(${a},${i})`]})`
+    const t = this.temp()
+    return `(${[...set, `Array.isArray(${a})&&${/^\d/.test(i) ? '' : `${i}>=0&&typeof ${i}==="number"&&`}(${t}=${a}[${i}])!==undefined?${t}:getitem(${a},${i})`]})`
+  }
+  // Quick code for small numbers, the usual case, in front of the function that knows every type.
+  // A small whole number is always an int, because whole floats are Float objects.
+  arithmetic(op, left, right) {
+    const f = binary[op]
+    if (
+      !'+-*%//'.includes(op) ||
+      op === '/' ||
+      [left, right].some((x) => x.type === 'String' || x.type === 'List' || x.type === 'Format')
+    )
+      return `${f}(${this.expr(left)},${this.expr(right)})`
+    const [set, a, b] = this.both(left, right)
+    const literal = (x) => /^-?\d+$/.test(x)
+    const slow = `${f}(${a},${b})`
+    if ((literal(a) && Math.abs(a) > 2147483647) || (literal(b) && Math.abs(b) > 2147483647))
+      return `(${[...set, slow]})`
+    const low = op === '%' || op === '//'
+    if (literal(b) && low && b <= 0) return `(${[...set, slow]})`
+    const small = (x, least) =>
+      literal(x) ? '' : `typeof ${x}==="number"&&(${x}|0)===${x}${least ? `&&${x}${least}` : ''}`
+    const checks = [small(a, low && '>=0'), small(b, low && '>0')].filter(Boolean)
+    if (low && literal(a) && a < 0) return `(${[...set, slow]})`
+    let quick = `${a}${op}${b.startsWith('-') ? `(${b})` : b}`
+    if (op === '//') quick = `Math.floor(${a}/${b})`
+    if (op === '*') {
+      const t = this.temp()
+      checks.push(`(${t}=${quick})<=9007199254740991&&${t}>=-9007199254740991`)
+      quick = `${t}+0`
+    }
+    return `(${[...set, `${checks.join('&&') || 'true'}?${quick}:${slow}`]})`
+  }
   test(n) {
     switch (n.type) {
       case 'Constant':
@@ -378,6 +488,12 @@ export class Compiler {
         const c = { None: 'null', True: 'true', False: 'false', Ellipsis: 'B.Ellipsis' }[right.name]
         return `(${this.expr(left)}${op === 'is' ? '===' : '!=='}${c})`
       }
+      if (asTest && compares[op]) {
+        const [set, a, b] = this.both(left, right)
+        const checks = [a, b].filter((x) => !/^-?\d+$/.test(x)).map((x) => `typeof ${x}==="number"`)
+        const js = { '==': '===', '!=': '!==' }[op] || op
+        return `(${[...set, `${checks.join('&&') || 'true'}?${a}${js}${b}:tr(${compares[op]}(${a},${b}))`]})`
+      }
       return make(op, this.expr(left), this.expr(right), true)
     }
     // a < b < c looks at b once, and stops at the first false answer.
@@ -390,7 +506,9 @@ export class Compiler {
       if (asTest || last) parts.push(make(op, a, first, true))
       else {
         result ??= this.temp()
-        parts.push(`tr(${result}=${op === 'not in' || op === 'is not' ? make(op, a, first) : this.one(op, a, first)})`)
+        parts.push(
+          `tr(${result}=${op === 'not in' || op === 'is not' ? make(op, a, first) : this.one(op, a, first)})`,
+        )
       }
       a = again
     })
@@ -403,17 +521,30 @@ export class Compiler {
       return v <= 9007199254740991n ? String(v) : this.constant(v + 'n')
     }
     const v = Number(s)
-    return typeof flt(v) === 'number' ? (v === Infinity ? 'Infinity' : String(v)) : this.constant(`flt(${v})`)
+    return typeof flt(v) === 'number'
+      ? v === Infinity
+        ? 'Infinity'
+        : String(v)
+      : this.constant(`flt(${v})`)
   }
   string(s) {
-    return q(text(s)).replace(/[\x7f-\x9f\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))
+    return q(text(s)).replace(
+      /[\x7f-\x9f\u2028\u2029]/g,
+      (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'),
+    )
   }
   fixed(n) {
     // Tuples of plain values never change, so one is enough.
-    return ['Number', 'String', 'Constant'].includes(n.type) || (n.type === 'Unary' && n.op === '-' && n.value.type === 'Number') || (n.type === 'Tuple' && n.items.length > 0 && n.items.every((x) => this.fixed(x)))
+    return (
+      ['Number', 'String', 'Constant'].includes(n.type) ||
+      (n.type === 'Unary' && n.op === '-' && n.value.type === 'Number') ||
+      (n.type === 'Tuple' && n.items.length > 0 && n.items.every((x) => this.fixed(x)))
+    )
   }
   items(list) {
-    return list.map((x) => (x.type === 'Star' ? `...spread(${this.expr(x.value)})` : this.expr(x))).join(',')
+    return list
+      .map((x) => (x.type === 'Star' ? `...spread(${this.expr(x.value)})` : this.expr(x)))
+      .join(',')
   }
   value(n) {
     switch (n.type) {
@@ -460,7 +591,7 @@ export class Compiler {
         const { op, left, right } = n
         if (op === '%' && left.type === 'Binary' && left.op === '*' && left.line === this.line)
           return `mulmod(${this.expr(left.left)},${this.expr(left.right)},${this.expr(right)})`
-        return `${binary[op]}(${this.expr(left)},${this.expr(right)})`
+        return this.arithmetic(op, left, right)
       }
       case 'Compare':
         return this.compare(n, false)
@@ -469,7 +600,9 @@ export class Compiler {
         const go = (i) => {
           if (i === n.items.length - 1) return this.expr(n.items[i])
           const [first, again] = this.twice(n.items[i])
-          return n.op === 'or' ? `(tr(${first})?${again}:${go(i + 1)})` : `(tr(${first})?${go(i + 1)}:${again})`
+          return n.op === 'or'
+            ? `(tr(${first})?${again}:${go(i + 1)})`
+            : `(tr(${first})?${go(i + 1)}:${again})`
         }
         return go(0)
       }
@@ -478,9 +611,15 @@ export class Compiler {
       case 'Walrus': {
         const v = this.expr(n.value)
         for (let s = this.scope; s?.kind === 'comp'; s = s.parent)
-          if (s.names.has(n.name)) this.fail(`assignment expression cannot rebind comprehension iteration variable '${n.name}'`, n.line)
-        if (this.scope.kind === 'comp' && this.flow.kind === 'class') this.fail('assignment expression within a comprehension cannot be used in a class body', n.line)
-        if (this.iterating) this.fail('assignment expression cannot be used in a comprehension iterable expression', n.line)
+          if (s.names.has(n.name))
+            this.fail(
+              `assignment expression cannot rebind comprehension iteration variable '${n.name}'`,
+              n.line,
+            )
+        if (this.scope.kind === 'comp' && this.flow.kind === 'class')
+          this.fail('assignment expression within a comprehension cannot be used in a class body', n.line)
+        if (this.iterating)
+          this.fail('assignment expression cannot be used in a comprehension iterable expression', n.line)
         const { scope } = this
         while (this.scope.kind === 'comp') this.scope = this.scope.parent
         const to = this.store(n.name)
@@ -488,7 +627,10 @@ export class Compiler {
         return `(${to}=${v})`
       }
       case 'Lambda':
-        return this.func({ ...n, name: '<lambda>', body: [{ type: 'Return', value: n.value, line: n.value.line }] }, false)
+        return this.func(
+          { ...n, name: '<lambda>', body: [{ type: 'Return', value: n.value, line: n.value.line }] },
+          false,
+        )
       case 'Comp':
         return this.comp(n)
       case 'Attr': {
@@ -500,7 +642,7 @@ export class Compiler {
         return `((${t}=${first}?.$${name})!==undefined&&typeof ${t}!=="function"?${t}:attr(${again},${q(name)}))`
       }
       case 'Index':
-        return `getitem(${this.expr(n.value)},${this.expr(n.index)})`
+        return this.item(n)
       case 'Part':
         return `new Slice(${this.slice(n)})`
       case 'Slice':
@@ -510,12 +652,16 @@ export class Compiler {
       case 'Yield': {
         const f = this.flow
         if (this.scope.kind === 'comp') {
-          const what = { list: 'list comprehension', set: 'set comprehension', dict: 'dict comprehension' }[this.scope.form] || 'generator expression'
+          const what =
+            { list: 'list comprehension', set: 'set comprehension', dict: 'dict comprehension' }[
+              this.scope.form
+            ] || 'generator expression'
           this.fail(`'yield' inside ${what}`, n.line)
         }
         if (f.kind !== 'function') this.fail(`'yield${n.from ? ' from' : ''}' outside function`, n.line)
         const code = n.value ? this.expr(n.value) : 'null'
-        if (n.from && state.track) return `(T=yieldFrom(${code}),S.line=L,T=yield* T,L=S.line,S.line=${this.line},T??null)`
+        if (n.from && state.track)
+          return `(T=yieldFrom(${code}),S.line=L,T=yield* T,L=S.line,S.line=${this.line},T??null)`
         if (n.from) return `((yield* yieldFrom(${code}))??null)`
         return `(${this.yields(code)}??null)`
       }
@@ -534,7 +680,7 @@ export class Compiler {
     let code = ''
     let pairs = []
     const close = () => {
-      if (pairs.length || !code) code = `makeDict([${pairs}]${code && ',' + code})`
+      if (pairs.length || !code) code = code ? `addDict(${code},[${pairs}])` : `makeDict([${pairs}])`
       pairs = []
     }
     for (const [k, v] of entries)
@@ -556,7 +702,9 @@ export class Compiler {
       if (typeof p === 'string') return this.string(p)
       const spec = p.spec.length ? this.format(p.spec) : ''
       const v = this.expr(p.value)
-      return p.show || spec ? `fstring(${v},${p.show ? q(p.show) : 'null'}${spec ? ',' + spec : ''})` : `fstring(${v})`
+      return p.show || spec
+        ? `fstring(${v},${p.show ? q(p.show) : 'null'}${spec ? ',' + spec : ''})`
+        : `fstring(${v})`
     })
     if (!code.length) return '""'
     return code.length === 1 ? code[0] : `(${code.join('+')})`
@@ -565,10 +713,17 @@ export class Compiler {
     const spread = args.some((a) => a.type === 'Star')
     // super().name(…)
     const inside = this.superArgs()
-    if (inside && f.type === 'Attr' && f.value.type === 'Call' && this.builtin(f.value.value, 'super') && !f.value.args.length) {
+    if (
+      inside &&
+      f.type === 'Attr' &&
+      f.value.type === 'Call' &&
+      this.builtin(f.value.value, 'super') &&
+      !f.value.args.length
+    ) {
       const [C, self] = inside
       const target = `superCall(${C},${self},${q(this.mangle(f.name))})`
-      if (keywords.length) return `superKw(${target},${self},[${this.items(args)}],${this.keywords(keywords)})`
+      if (keywords.length)
+        return `superKw(${target},${self},[${this.items(args)}],${this.keywords(keywords)})`
       return `${target}.call(${[self, ...(args.length ? [this.items(args)] : [])].join(',')})`
     }
     if (inside && this.builtin(f, 'super') && !args.length) return `new Super(${inside.join(',')})`
@@ -592,7 +747,8 @@ export class Compiler {
     if (f.type === 'Name') {
       const at = this.read(this.mangle(f.name))
       if (at.builtin) return this.builtinCall(at.builtin, args, spread)
-      if (at.v) return `(typeof ${at.v}==="function"?${at.v}:callable(${at.v},${q(f.name)},"${at.kind ?? 'G'}"))(${this.items(args)})`
+      if (at.v)
+        return `(typeof ${at.v}==="function"?${at.v}:callable(${at.v},${q(f.name)},"${at.kind ?? 'G'}"))(${this.items(args)})`
     }
     const [first, again] = this.twice(f)
     return `(typeof ${first}==="function"?${again}:callable(${again}))(${this.items(args)})`
@@ -621,8 +777,10 @@ export class Compiler {
       const [a] = args
       if (n === 1 && a.type === 'Comp' && a.kind === 'gen') {
         // These read everything at once, so a list is quicker than a generator.
-        if (['sum', 'min', 'max', 'sorted', 'tuple', 'frozenset', 'dict'].includes(name)) return `B.${name}(${this.expr({ ...a, kind: 'list', was: 'gen' })})`
-        if (name === 'list' || name === 'set' || name === 'any' || name === 'all') return this.expr({ ...a, kind: name, was: 'gen' })
+        if (['sum', 'min', 'max', 'sorted', 'tuple', 'frozenset', 'dict'].includes(name))
+          return `B.${name}(${this.expr({ ...a, kind: 'list', was: 'gen' })})`
+        if (name === 'list' || name === 'set' || name === 'any' || name === 'all')
+          return this.expr({ ...a, kind: name, was: 'gen' })
       }
       if (n === 2 && (name === 'max' || name === 'min')) return `${name}2(${this.items(args)})`
       if (name === 'len') return `len(${this.expr(a)})`
@@ -637,34 +795,60 @@ export class Compiler {
   loop(target, iter, body) {
     const { type, value: f, args, keywords } = iter
     const call = type === 'Call' && !keywords.length && !args.some((a) => a.type === 'Star')
-    const pair = target.type === 'Tuple' && target.items.length === 2 && !target.items.some((t) => t.type === 'Star')
+    const pair =
+      target.type === 'Tuple' && target.items.length === 2 && !target.items.some((t) => t.type === 'Star')
     if (call && this.builtin(f, 'range') && args.length >= 1 && args.length <= 3) {
       const [a, b, s] = args.length === 1 ? [null, args[0]] : args
-      const step = !s ? 1 : s.type === 'Number' && /^[1-9]\d{0,9}$/.test(s.text) ? +s.text : s.type === 'Unary' && s.op === '-' && s.value.type === 'Number' && /^[1-9]\d{0,9}$/.test(s.value.text) ? -s.value.text : 0
+      const step = !s
+        ? 1
+        : s.type === 'Number' && /^[1-9]\d{0,9}$/.test(s.text)
+          ? +s.text
+          : s.type === 'Unary' &&
+              s.op === '-' &&
+              s.value.type === 'Number' &&
+              /^[1-9]\d{0,9}$/.test(s.value.text)
+            ? -s.value.text
+            : 0
       if (step) {
         const i = this.id('i')
         const e = this.id('e')
-        const from = a ? `idx(${this.expr(a)})` : '0'
-        const to = `idx(${this.expr(b)})`
+        const from = a ? `bound(${this.expr(a)})` : '0'
+        const to = `bound(${this.expr(b)},true)`
         const move = step === 1 ? `${i}++` : step === -1 ? `${i}--` : `${i}+=${step}`
-        return [`for(let ${i}=${from},${e}=${to};${i}${step > 0 ? '<' : '>'}${e};${move}){`, () => this.assign(target, i) + body(), '}']
+        return [
+          `for(let ${i}=${from},${e}=${to};${i}${step > 0 ? '<' : '>'}${e};${move}){`,
+          () => this.assign(target, i) + body(),
+          '}',
+        ]
       }
+    }
+    if (call && this.builtin(f, 'range') && args.length === 3) {
+      const [i, k, s] = ['i', 'k', 'r'].map((x) => this.id(x))
+      return [
+        `{const ${s}=B.range(${this.items(args)});for(let ${i}=${s}.$start,${k}=${s}.n;${k}>0;${k}--,${i}+=${s}.$step){`,
+        () => this.assign(target, i) + body(),
+        '}}',
+      ]
     }
     if (call && pair && this.builtin(f, 'enumerate') && (args.length === 1 || args.length === 2)) {
       const v = this.id('v')
       const i = this.id('i')
       const src = this.id('s')
       return [
-        `{const ${src}=it(${this.expr(args[0])});let ${i}=${args[1] ? `idx(${this.expr(args[1])})` : '0'};for(const ${v} of ${src}){`,
+        `{const ${src}=over(${this.expr(args[0])});let ${i}=${args[1] ? `idx(${this.expr(args[1])})` : '0'};for(const ${v} of ${src}){`,
         () => this.assign(target.items[0], i) + `${i}++;` + this.assign(target.items[1], v) + body(),
         '}}',
       ]
     }
     if (call && pair && f.type === 'Attr' && f.name === 'items' && !args.length) {
       const v = this.id('v')
-      return [`for(const ${v} of pairs(${this.expr(f.value)})){`, () => this.assign(target, v) + body(), '}']
+      return [
+        `for(const ${v} of pairs(${this.expr(f.value)})){`,
+        () => this.assign(target, v) + body(),
+        '}',
+      ]
     }
-    const from = `it(${this.expr(iter)})`
+    const from = `over(${this.expr(iter)})`
     if (target.type === 'Name' && this.where(target.name).scope.kind !== 'class') {
       const code = `for(${this.store(target.name)} of ${from}){`
       return [code, () => (this.learn(target.name), body()), '}']
@@ -684,13 +868,24 @@ export class Compiler {
     const outer = this.scope
     const [first, ...others] = n.parts
     const inner = new Scope('comp', outer, { form: n.was || n.kind })
-    const names = (t) => (t.type === 'Name' ? inner.names.add(t.name) : t.type === 'Tuple' ? t.items.forEach(names) : t.type === 'Star' && names(t.value))
+    const names = (t) =>
+      t.type === 'Name'
+        ? inner.names.add(t.name)
+        : t.type === 'Tuple'
+          ? t.items.forEach(names)
+          : t.type === 'Star' && names(t.value)
     for (const p of n.parts) names(p.target)
     // The first iterable is worked out before the comprehension starts.
     let iter = first.iter
     let given = []
     let params = []
-    if (iter.type === 'Call' && this.builtin(iter.value, 'range') && !iter.keywords.length && iter.args.length <= 3 && n.kind !== 'gen') {
+    if (
+      iter.type === 'Call' &&
+      this.builtin(iter.value, 'range') &&
+      !iter.keywords.length &&
+      iter.args.length <= 3 &&
+      n.kind !== 'gen'
+    ) {
       const names = []
       const args = iter.args.map((a) => {
         if (a.type === 'Star' || this.fixed(a)) return a
@@ -720,24 +915,29 @@ export class Compiler {
         return `${r}.put(${k},${this.expr(n.value)});`
       }
       const { item } = n
-      if (item.type === 'Star') return `for(const x of it(${this.expr(item.value)}))${n.kind === 'gen' ? this.yields('x') : n.kind === 'set' ? `${r}.add(x)` : `${r}.push(x)`};`
+      if (item.type === 'Star')
+        return `for(const x of it(${this.expr(item.value)}))${n.kind === 'gen' ? this.yields('x') : n.kind === 'set' ? `${r}.add(x)` : `${r}.push(x)`};`
       if (n.kind === 'any') return `if(${this.test(item)})return true;`
       if (n.kind === 'all') return `if(!${this.test(item)})return false;`
       const v = this.expr(item)
-      return n.kind === 'gen' ? this.yields(v) + ';' : n.kind === 'set' ? `${r}.add(${v});` : `${r}.push(${v});`
+      return n.kind === 'gen'
+        ? this.yields(v) + ';'
+        : n.kind === 'set'
+          ? `${r}.add(${v});`
+          : `${r}.push(${v});`
     }
     const nest = (i) => {
       if (i === n.parts.length) return inside()
       const p = i ? { ...others[i - 1], inner: true } : { ...first, iter }
       const make = () =>
         this.loop(p.target, p.iter, () => {
-        const old = this.iterating
-        this.iterating = false
-        const tests = p.tests.map((t) => `if(!${this.test(t)})continue;`).join('')
-        const code = tests + nest(i + 1)
-        this.iterating = old
-        return code
-      })
+          const old = this.iterating
+          this.iterating = false
+          const tests = p.tests.map((t) => `if(!${this.test(t)})continue;`).join('')
+          const code = tests + nest(i + 1)
+          this.iterating = old
+          return code
+        })
       const [open, middle, close] = this.source(make)
       return open + middle() + close
     }
@@ -745,8 +945,15 @@ export class Compiler {
     this.scope = outer
     const vars = [...[...inner.names].map((x) => '_' + x), ...this.temps(inner)]
     const start = vars.length ? `var ${vars.join(',')};` : ''
-    if (n.kind === 'gen') return `new Gen((function*(${params}){${state.track ? `let L=S.line,T;S.line=${this.line};` : ''}${start}${body}${state.track ? 'S.line=L;' : ''}})(${given}),"<genexpr>")`
-    const [make, end] = { list: ['[]', r], set: ['new PySet()', r], dict: ['new Dict()', r], any: ['', 'false'], all: ['', 'true'] }[n.kind]
+    if (n.kind === 'gen')
+      return `new Gen((function*(${params}){${state.track ? `let L=S.line,T;S.line=${this.line};` : ''}${start}${body}${state.track ? 'S.line=L;' : ''}})(${given}),"<genexpr>")`
+    const [make, end] = {
+      list: ['[]', r],
+      set: ['new PySet()', r],
+      dict: ['new Dict()', r],
+      any: ['', 'false'],
+      all: ['', 'true'],
+    }[n.kind]
     return `((${params})=>{${start}${make ? `const ${r}=${make};` : ''}${body}return ${end}})(${given})`
   }
 
@@ -765,7 +972,7 @@ export class Compiler {
         return `if(${first}?.ok$===true)${again}.$${name}=${v};else setattr(${again},${q(name)},${v});`
       }
       case 'Index':
-        return `setitem(${this.expr(t.value)},${this.expr(t.index)},${v});`
+        return this.setItem(t, v)
       case 'Slice':
         return `setslice(${this.expr(t.value)},${this.slice(t)},${v});`
       case 'Star':
@@ -785,8 +992,21 @@ export class Compiler {
     }
     throw Error('Unknown target ' + t.type)
   }
+  setItem({ value, index }, v) {
+    if (['String', 'Tuple', 'Format'].includes(index.type))
+      return `setitem(${this.expr(value)},${this.expr(index)},${v});`
+    const [set, a, i] = this.both(value, index)
+    const before = set.length ? `${set};` : ''
+    if (/^[-K]/.test(i)) return `${before}setitem(${a},${i},${v});`
+    return `${before}if(Array.isArray(${a})&&typeof ${i}==="number"&&(${i}|0)===${i}&&${i}>=0&&${i}<${a}.length)${a}[${i}]=${v};else setitem(${a},${i},${v});`
+  }
   stable(n) {
-    return n.type === 'Constant' || n.type === 'Number' || (n.type === 'String' && n.value.length < 40) || (n.type === 'Name' && this.read(n.name).sure)
+    return (
+      n.type === 'Constant' ||
+      n.type === 'Number' ||
+      (n.type === 'String' && n.value.length < 40) ||
+      (n.type === 'Name' && this.read(n.name).sure)
+    )
   }
 
   // ---------- Statements ----------
@@ -818,7 +1038,8 @@ export class Compiler {
       case 'Expr': {
         const v = n.value
         if (v.type === 'String' || v.type === 'Constant' || v.type === 'Number') return ''
-        if (v.type === 'Yield' && !v.from && flow.kind === 'function' && this.scope.kind !== 'comp') return this.yields(v.value ? this.expr(v.value) : 'null') + ';'
+        if (v.type === 'Yield' && !v.from && flow.kind === 'function' && this.scope.kind !== 'comp')
+          return this.yields(v.value ? this.expr(v.value) : 'null') + ';'
         if (v.type === 'Star') this.fail("can't use starred expression here", n.line)
         return this.expr(v) + ';'
       }
@@ -861,7 +1082,8 @@ export class Compiler {
         return done ? `${done}=true;break;` : 'break;'
       }
       case 'Continue':
-        if (!this.loops.length || this.loops.at(-1) === null) this.fail("'continue' not properly in loop", n.line)
+        if (!this.loops.length || this.loops.at(-1) === null)
+          this.fail("'continue' not properly in loop", n.line)
         return 'continue;'
       case 'Return':
         if (flow.kind !== 'function') this.fail("'return' outside function", n.line)
@@ -894,13 +1116,17 @@ export class Compiler {
       case 'Def': {
         const inClass = this.scope.kind === 'class'
         const special = ['__new__', '__init_subclass__', '__class_getitem__'].includes(n.name)
-        const asMethod = inClass && !n.decorators.length && !special && n.params.names.length > n.params.defaults.length
+        const asMethod =
+          inClass && !n.decorators.length && !special && n.params.names.length > n.params.defaults.length
         let f = this.typed(n, () => this.func(n, asMethod))
         if (inClass && n.name === '__class_getitem__') f = `B.classmethod(${f})`
         return this.named(n, f)
       }
       case 'Class':
-        return this.named(n, this.typed(n, () => this.cls(n)))
+        return this.named(
+          n,
+          this.typed(n, () => this.cls(n)),
+        )
       case 'Alias': {
         const code = `${this.store(n.name)}=typeAlias(${q(n.name)});`
         this.learn(n.name)
@@ -920,7 +1146,8 @@ export class Compiler {
     return state.track ? `return back(${code},L);` : `return ${code};`
   }
   named(n, code) {
-    for (const d of [...n.decorators].reverse()) code = this.at(d.line, () => `callable(${this.expr(d)})(${code})`)
+    for (const d of [...n.decorators].reverse())
+      code = this.at(d.line, () => `callable(${this.expr(d)})(${code})`)
     code = `${this.store(n.name)}=${code};`
     this.learn(n.name)
     return code
@@ -961,17 +1188,23 @@ export class Compiler {
       this.scope.used = kept
       const [body, after] = this.branch(c.body, flow.known)
       ends.push(after)
-      const all = [test, set.length && `(${set.join(',')},true)`, guard].filter(Boolean).join('&&') || 'true'
+      const all =
+        [test, set.length && `(${set.join(',')},true)`, guard].filter(Boolean).join('&&') || 'true'
       code += `${this.mark(c.line)}if(${all}){${body}break ${labels};}`
     })
     if (!cases.some((c) => always(c.pattern) && !c.guard)) ends.push(before)
     const live = ends.filter(Boolean)
-    flow.known = live.length ? new Set([...live[0]].filter((x) => live.every((s) => s.has(x)))) : new Set(before)
+    flow.known = live.length
+      ? new Set([...live[0]].filter((x) => live.every((s) => s.has(x))))
+      : new Set(before)
     return `${labels}:{${code}}`
   }
   unreachable(p) {
     while (p.p === 'as' || p.p === 'or') p = p.p === 'as' ? p.pattern : p.all.find(always)
-    this.fail(`${p.name ? `name capture '${p.name}'` : 'wildcard'} makes remaining patterns unreachable`, p.line)
+    this.fail(
+      `${p.name ? `name capture '${p.name}'` : 'wildcard'} makes remaining patterns unreachable`,
+      p.line,
+    )
   }
   // Code that checks `v` and puts captured values in temporary variables. '' always matches.
   pattern(p, v, names) {
@@ -1005,8 +1238,12 @@ export class Compiler {
           const own = new Map()
           const code = this.pattern(x, v, own)
           if (!slots) slots = new Map([...own.keys()].map((k) => [k, this.temp()]))
-          else if (own.size !== slots.size || [...own.keys()].some((k) => !slots.has(k))) this.fail('alternative patterns bind different names', p.line)
-          return and([code, own.size && `(${[...own].map(([k, at]) => `${slots.get(k)}=${at}`)},true)`]) || 'true'
+          else if (own.size !== slots.size || [...own.keys()].some((k) => !slots.has(k)))
+            this.fail('alternative patterns bind different names', p.line)
+          return (
+            and([code, own.size && `(${[...own].map(([k, at]) => `${slots.get(k)}=${at}`)},true)`]) ||
+            'true'
+          )
         })
         for (const [k, t] of slots) keep(k, t)
         return `(${codes.map((c) => `(${c})`).join('||')})`
@@ -1031,8 +1268,13 @@ export class Compiler {
       case 'map': {
         const seen = new Set()
         for (const k of p.keys) {
-          const id = k.type === 'Attr' ? null : JSON.stringify([k.type === 'Number' ? +k.text : k.value ?? k.name])
-          if (id && seen.has(id)) this.fail(`mapping pattern checks duplicate key (${k.type === 'String' ? `'${k.value}'` : (k.text ?? k.name)})`, p.line)
+          const id =
+            k.type === 'Attr' ? null : JSON.stringify([k.type === 'Number' ? +k.text : (k.value ?? k.name)])
+          if (id && seen.has(id))
+            this.fail(
+              `mapping pattern checks duplicate key (${k.type === 'String' ? `'${k.value}'` : (k.text ?? k.name)})`,
+              p.line,
+            )
           seen.add(id)
         }
         const keys = p.keys.map((k) => this.expr(k))
@@ -1052,7 +1294,10 @@ export class Compiler {
         if (twice) this.fail(`attribute name repeated in class pattern: ${twice}`, p.line)
         const t = this.temp()
         const items = [...p.items, ...p.values].map((x, i) => part(x, `${t}[${i}]`))
-        return and([`(${t}=partsOf(${v},${this.expr(p.cls)},${p.items.length},${q(p.names)}))!==null`, ...items])
+        return and([
+          `(${t}=partsOf(${v},${this.expr(p.cls)},${p.items.length},${q(p.names)}))!==null`,
+          ...items,
+        ])
       }
       case 'star':
         this.fail("can't use starred expression here", p.line)
@@ -1062,14 +1307,21 @@ export class Compiler {
     for (const name of n.names) {
       let s = this.scope.parent
       while (s && !(s.kind === 'function' && s.names.has(name))) s = s.parent
-      if (!s) this.fail(this.scope.kind === 'module' ? 'nonlocal declaration not allowed at module level' : `no binding for nonlocal '${name}' found`, n.line)
+      if (!s)
+        this.fail(
+          this.scope.kind === 'module'
+            ? 'nonlocal declaration not allowed at module level'
+            : `no binding for nonlocal '${name}' found`,
+          n.line,
+        )
     }
   }
   assignment(n) {
     const { targets, value } = n
     const [t] = targets
     let code = ''
-    if (n.hint && this.scope.kind === 'class' && t.type === 'Name') code += `${this.scope.js}.notes.push({name:${q(t.name)},kind:${q(n.kind || '')}});`
+    if (n.hint && this.scope.kind === 'class' && t.type === 'Name')
+      code += `${this.scope.js}.notes.push({name:${q(t.name)},kind:${q(n.kind || '')}});`
     if (!value) return code
     if (targets.length === 1) {
       if (t.type === 'Name') {
@@ -1079,7 +1331,11 @@ export class Compiler {
         return code
       }
       const literal = (value.type === 'Tuple' || value.type === 'List') && t.type === 'Tuple'
-      if (literal && value.items.length === t.items.length && ![...value.items, ...t.items].some((x) => x.type === 'Star')) {
+      if (
+        literal &&
+        value.items.length === t.items.length &&
+        ![...value.items, ...t.items].some((x) => x.type === 'Star')
+      ) {
         // a, b = b, a
         const list = value.items.map((x) => {
           if (x.type === 'Constant' || x.type === 'Number') return this.expr(x)
@@ -1096,7 +1352,11 @@ export class Compiler {
   }
   augment({ target: t, op, value }) {
     const f = 'i' + binary[op]
-    if (t.type === 'Name') return `${this.store(t.name)}=${f}(${this.read(t.name).code},${this.expr(value)});`
+    // Numbers don’t care about the difference between a += b and a = a + b.
+    if (t.type === 'Name' && value.type === 'Number' && '+-*%//'.includes(op) && op !== '/')
+      return `${this.store(t.name)}=${this.arithmetic(op, t, value).replace(new RegExp(`:${binary[op]}\\((.*?)\\)\\)$`), `:${f}($1))`)};`
+    if (t.type === 'Name')
+      return `${this.store(t.name)}=${f}(${this.read(t.name).code},${this.expr(value)});`
     const [a, a2] = this.twice(t.value)
     const first = a === a2 ? '' : a + ';'
     if (t.type === 'Attr') {
@@ -1117,7 +1377,9 @@ export class Compiler {
     if (t.type === 'Tuple') return t.items.map((x) => this.remove(x)).join('')
     if (t.type === 'Name') {
       const at = this.store(t.name)
-      return this.scope.kind === 'class' ? `delete ${at};` : `if(${at}===undefined)${this.read(t.name).code};${at}=undefined;`
+      return this.scope.kind === 'class'
+        ? `delete ${at};`
+        : `if(${at}===undefined)${this.read(t.name).code};${at}=undefined;`
     }
     if (t.type === 'Attr') return `delattr(${this.expr(t.value)},${q(this.mangle(t.name))});`
     if (t.type === 'Index') return `delitem(${this.expr(t.value)},${this.expr(t.index)});`
@@ -1157,7 +1419,9 @@ export class Compiler {
         code = `{let ${ok}=false;${code}if(${ok}){${more}}}`
       }
       const live = ends.filter(Boolean)
-      flow.known = live.length ? new Set([...live[0]].filter((x) => live.every((s) => s.has(x)))) : new Set(before)
+      flow.known = live.length
+        ? new Set([...live[0]].filter((x) => live.every((s) => s.has(x))))
+        : new Set(before)
     } else {
       code = ''
       const [inside, after] = this.branch(body, before)
@@ -1210,9 +1474,23 @@ export class Compiler {
     if (p.twice) this.fail(`duplicate parameter '${p.twice[0]}' in function definition`, p.twice[1])
     const names = p.names.map((x) => this.mangle(x))
     const all = unique([...names, ...p.only, ...(p.rest ? [p.rest] : []), ...(p.extra ? [p.extra] : [])])
-    const doc = n.type !== 'Lambda' && body[0]?.type === 'Expr' && body[0].value.type === 'String' ? body[0].value.value : undefined
+    const doc =
+      n.type !== 'Lambda' && body[0]?.type === 'Expr' && body[0].value.type === 'String'
+        ? body[0].value.value
+        : undefined
     const meta = this.constant(
-      q({ name: n.name, qual: this.path(n.name), names, defaults: p.defaults.length, only: p.only, rest: !!p.rest, extra: !!p.extra, self: asMethod, posonly: p.posonly || 0, doc }),
+      q({
+        name: n.name,
+        qual: this.path(n.name),
+        names,
+        defaults: p.defaults.length,
+        only: p.only,
+        rest: !!p.rest,
+        extra: !!p.extra,
+        self: asMethod,
+        posonly: p.posonly || 0,
+        doc,
+      }),
     )
     // Default values are worked out once, where the function is defined.
     const values = p.defaults.map((d) => this.expr(d))
@@ -1239,7 +1517,10 @@ export class Compiler {
       signature = own.map((x) => '_' + x).join(',')
       const max = own.length
       const min = max - values.length
-      head += min === max ? `if(arguments.length!==${max})badArgs(${meta},arguments);` : `if(${min ? `arguments.length<${min}||` : ''}arguments.length>${max})badArgs(${meta},arguments);`
+      head +=
+        min === max
+          ? `if(arguments.length!==${max})badArgs(${meta},arguments);`
+          : `if(${min ? `arguments.length<${min}||` : ''}arguments.length>${max})badArgs(${meta},arguments);`
       values.forEach((_, i) => {
         const x = '_' + own[min + i]
         head += `if(${x}===undefined)${x}=${D}[${i}];`
@@ -1249,15 +1530,21 @@ export class Compiler {
     const last = body.at(-1).type
     if (last !== 'Return' && last !== 'Raise') code += this.gives('null')
     if (state.track) head = 'let L=S.line,T;' + head
-    const vars = [...[...scope.names].filter((x) => !scope.params.has(x)).map((x) => '_' + x), ...this.temps(scope)]
+    const vars = [
+      ...[...scope.names].filter((x) => !scope.params.has(x)).map((x) => '_' + x),
+      ...this.temps(scope),
+    ]
     if (vars.length) code = `var ${vars.join(',')};` + code
-    if (scope.yields) code = `return new Gen((function*(){${state.track ? 'let L=S.line,T;' : ''}${code}})(),${q(n.name)});`
+    if (scope.yields)
+      code = `return new Gen((function*(){${state.track ? 'let L=S.line,T;' : ''}${code}})(),${q(n.name)});`
     this.scope = outer
     ;[this.line, this.loops, this.handler] = kept
     void line
     // Mark the first line, so that a wrong call isn’t blamed on the function.
     const f = `function(${signature}){\x010\x02${head}${code}\x01${this.line}\x02}`
-    const made = D ? `(${D}=>fn(${f},${meta},${D}))(defaults([${values.join(',')}],{${only.join(',')}}))` : `fn(${f},${meta})`
+    const made = D
+      ? `(${D}=>fn(${f},${meta},${D}))(defaults([${values.join(',')}],{${only.join(',')}}))`
+      : `fn(${f},${meta})`
     const hints = [...(p.hints || []), ...(n.returns ? [['return', n.returns]] : [])]
     return this.hinted && n.type !== 'Lambda' ? this.withHints(made, hints) : made
   }
@@ -1273,7 +1560,11 @@ export class Compiler {
     const outer = this.scope
     const kept = [this.line, this.loops, this.handler]
     const bases = this.items(n.bases)
-    const kw = n.keywords.map(([k, v]) => (k ? `${q(k)}:${this.expr(v)}` : this.fail('** isn’t supported in a class definition'))).join(',')
+    const kw = n.keywords
+      .map(([k, v]) =>
+        k ? `${q(k)}:${this.expr(v)}` : this.fail('** isn’t supported in a class definition'),
+      )
+      .join(',')
     const js = this.id('C')
     const ns = this.id('n')
     const scope = new Scope('class', outer, { name: n.name, js, ns })
@@ -1288,10 +1579,17 @@ export class Compiler {
         if (x.simple) hints.push([x.targets[0].name, x.hintNode])
         const { hintNode: h } = x
         const base = h?.type === 'Index' ? h.value : h
-        if ((base?.type === 'Name' && base.name === 'ClassVar') || (base?.type === 'Attr' && base.name === 'ClassVar')) x.kind = 'ClassVar'
+        if (
+          (base?.type === 'Name' && base.name === 'ClassVar') ||
+          (base?.type === 'Attr' && base.name === 'ClassVar')
+        )
+          x.kind = 'ClassVar'
       }
     const first = n.body[0]
-    const doc = first?.type === 'Expr' && first.value.type === 'String' ? `${ns}.__doc__=${this.string(first.value.value)};` : ''
+    const doc =
+      first?.type === 'Expr' && first.value.type === 'String'
+        ? `${ns}.__doc__=${this.string(first.value.value)};`
+        : ''
     const body = this.block(n.body)
     let made = `done(${js})`
     if (this.hinted) made = this.withHints(made, hints)

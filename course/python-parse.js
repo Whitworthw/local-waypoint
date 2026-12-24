@@ -16,7 +16,18 @@ const words = set(
   'False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield',
 )
 const soft = set('match case type _ lazy')
-const escapes = { n: '\n', t: '\t', r: '\r', '\\': '\\', "'": "'", '"': '"', b: '\b', f: '\f', v: '\v', a: '\x07' }
+const escapes = {
+  n: '\n',
+  t: '\t',
+  r: '\r',
+  '\\': '\\',
+  "'": "'",
+  '"': '"',
+  b: '\b',
+  f: '\f',
+  v: '\v',
+  a: '\x07',
+}
 const hexDigits = { x: 2, u: 4, U: 8 }
 
 function unescape(s, line) {
@@ -28,8 +39,7 @@ function unescape(s, line) {
       const n = hexDigits[c]
       if (c === '\n' || c === '\r') return ''
       if (c >= '0' && c <= '7') return String.fromCodePoint(parseInt(e.slice(1), 8))
-      if (c === 'N' && e.length > 2)
-        throw new PySyntaxError('\\N{…} names aren’t supported here', line)
+      if (c === 'N' && e.length > 2) throw new PySyntaxError('\\N{…} names aren’t supported here', line)
       const bad = (from, why) =>
         new PySyntaxError(
           `(unicode error) 'unicodeescape' codec can't decode bytes in position ${at}-${at + from - 1}: ${why}`,
@@ -136,7 +146,8 @@ class Lexer {
         this.line++
         continue
       }
-      const tabs = () => this.fail('inconsistent use of tabs and spaces in indentation', this.line, 'TabError')
+      const tabs = () =>
+        this.fail('inconsistent use of tabs and spaces in indentation', this.line, 'TabError')
       const [top, topStrict] = indents.at(-1)
       if (width === top) {
         if (strict !== topStrict) tabs()
@@ -168,7 +179,8 @@ class Lexer {
   continued() {
     const { s } = this
     this.i++
-    if (this.i >= s.length || (s[this.i] === '\n' && this.i === s.length - 1)) this.fail('unexpected EOF while parsing')
+    if (this.i >= s.length || (s[this.i] === '\n' && this.i === s.length - 1))
+      this.fail('unexpected EOF while parsing')
     if (s[this.i] !== '\n') this.fail('unexpected character after line continuation character')
     this.i++
     this.line++
@@ -231,7 +243,8 @@ class Lexer {
     if (v === '(' || v === '[' || v === '{') this.open.push({ v, line: this.line })
     else if (v === ')' || v === ']' || v === '}') {
       const last = this.open.pop()
-      if (!last || (last.field && v !== '}')) this.fail((this.strings.length ? 'f-string: ' : '') + `unmatched '${v}'`)
+      if (!last || (last.field && v !== '}'))
+        this.fail((this.strings.length ? 'f-string: ' : '') + `unmatched '${v}'`)
       if ('([{'.indexOf(last.v) !== ')]}'.indexOf(v))
         this.fail(
           `closing parenthesis '${v}' does not match opening parenthesis '${last.v}'` +
@@ -275,11 +288,16 @@ class Lexer {
       if (s[this.i] === '_') this.fail('invalid decimal literal')
       if (/^[jJ]$/.test(s[this.i] || '')) this.fail('complex numbers aren’t supported here')
       if (!float && /^0[\d_]*[1-9]/.test(whole[0]))
-        this.fail('leading zeros in decimal integer literals are not permitted; use an 0o prefix for octal integers')
+        this.fail(
+          'leading zeros in decimal integer literals are not permitted; use an 0o prefix for octal integers',
+        )
     }
     // `1if x else 2` is allowed, `12abc` isn’t.
     const text = s.slice(start, this.i)
-    if (/^[\p{ID_Start}_]/u.test(s.slice(this.i, this.i + 2)) && !/^(?:and|else|for|if|in|is|not|or)(?!\w)/.test(s.slice(this.i, this.i + 5)))
+    if (
+      /^[\p{ID_Start}_]/u.test(s.slice(this.i, this.i + 2)) &&
+      !/^(?:and|else|for|if|in|is|not|or)(?!\w)/.test(s.slice(this.i, this.i + 5))
+    )
       this.fail(`invalid ${kind} literal`)
     this.push('number', text.replaceAll('_', ''))
   }
@@ -311,7 +329,11 @@ class Lexer {
           this.fail(`unterminated triple-quoted string literal (detected at line ${last})`, line)
         }
         const escaped = new RegExp(`\\\\${q}[^${q}]*$`).test(s.slice(from, j))
-        this.fail(`unterminated string literal (detected at line ${end})` + (escaped ? '; perhaps you escaped the end quote?' : ''), line)
+        this.fail(
+          `unterminated string literal (detected at line ${end})` +
+            (escaped ? '; perhaps you escaped the end quote?' : ''),
+          line,
+        )
       }
       if (c === '\\') {
         j++
@@ -341,10 +363,14 @@ class Lexer {
         return parts
       }
       if (c === undefined || (c === '\n' && q.length === 1)) {
-        if (inSpec && c) this.fail('f-string: newlines are not allowed in format specifiers for single quoted f-strings')
+        if (inSpec && c)
+          this.fail('f-string: newlines are not allowed in format specifiers for single quoted f-strings')
         if (inSpec) this.fail("f-string: expecting '}'")
         const last = q.length === 3 && s.endsWith('\n') ? this.line - 1 : this.line
-        this.fail(`unterminated ${q.length === 3 ? 'triple-quoted ' : ''}f-string literal (detected at line ${last})`, line)
+        this.fail(
+          `unterminated ${q.length === 3 ? 'triple-quoted ' : ''}f-string literal (detected at line ${last})`,
+          line,
+        )
       }
       if (inSpec && s.startsWith(q, this.i)) this.fail("f-string: expecting '}'")
       if (c === '}') {
@@ -369,7 +395,8 @@ class Lexer {
         parts.push(part)
       } else if (c === '\\' && !raw) {
         // \N{…} is one escape, and any other backslash leaves the brace alone.
-        const named = s[this.i + 1] === 'N' && s[this.i + 2] === '{' ? s.indexOf('}', this.i) - this.i + 1 : 0
+        const named =
+          s[this.i + 1] === 'N' && s[this.i + 2] === '{' ? s.indexOf('}', this.i) - this.i + 1 : 0
         const size = named > 0 ? named : s[this.i + 1] === '{' || s[this.i + 1] === '}' ? 1 : 2
         const piece = s.slice(this.i, this.i + size)
         text += size === 1 ? '\\\\' : piece
@@ -416,7 +443,8 @@ class Lexer {
       const first = !this.tokens.length
       this.one()
       const [t] = this.tokens
-      if (first && t && !(startsValue(t) || t.v === '*' || (t.v === 'yield' && t.t === 'word'))) this.later("f-string: expecting a valid expression after '{'")
+      if (first && t && !(startsValue(t) || t.v === '*' || (t.v === 'yield' && t.t === 'word')))
+        this.later("f-string: expecting a valid expression after '{'")
     }
     if (!this.tokens.length) this.later(`f-string: valid expression required before '${ended}'`)
     this.push('end')
@@ -428,8 +456,13 @@ class Lexer {
       this.i++
       const name = this.match(nameAt)?.[0]
       if (!name) {
-        if (/\s/.test(s[this.i] || '')) this.fail('f-string: conversion type must come right after the exclamation mark')
-        this.fail(s[this.i] === '}' || s[this.i] === ':' ? 'f-string: missing conversion character' : 'f-string: invalid conversion character')
+        if (/\s/.test(s[this.i] || ''))
+          this.fail('f-string: conversion type must come right after the exclamation mark')
+        this.fail(
+          s[this.i] === '}' || s[this.i] === ':'
+            ? 'f-string: missing conversion character'
+            : 'f-string: invalid conversion character',
+        )
       }
       if (!['s', 'r', 'a'].includes(name))
         this.fail(`f-string: invalid conversion character '${name}': expected 's', 'r', or 'a'`)
@@ -467,7 +500,13 @@ const starts = set('( [ { - + ~ ...')
 const startWords = set('None True False not lambda await')
 const GENERIC = 'invalid syntax'
 const startsValue = (n) =>
-  n.t === 'name' || n.t === 'late' || n.t === 'number' || n.t === 'string' || n.t === 'fstring' || (n.t === 'op' && starts.has(n.v)) || (n.t === 'word' && startWords.has(n.v))
+  n.t === 'name' ||
+  n.t === 'late' ||
+  n.t === 'number' ||
+  n.t === 'string' ||
+  n.t === 'fstring' ||
+  (n.t === 'op' && starts.has(n.v)) ||
+  (n.t === 'word' && startWords.has(n.v))
 const MAYBE = "invalid syntax. Maybe you meant '==' or ':=' instead of '='?"
 
 export function parse(source) {
@@ -478,7 +517,13 @@ export function parse(source) {
   } catch (e) {
     if (!(e instanceof PySyntaxError)) throw e
     // Python reads on after a mistake. An unfinished string further down is the likelier cause.
-    if (error && !error.late && !/Indent|Tab/.test(error.type) && !(e.generic && e.type === 'IndentationError')) throw error
+    if (
+      error &&
+      !error.late &&
+      !/Indent|Tab/.test(error.type) &&
+      !(e.generic && e.type === 'IndentationError')
+    )
+      throw error
     // So is a bracket that stays open on an earlier line.
     if (lost && parser.reached > lost.line) throw unclosed(lost)
     throw e
@@ -529,7 +574,8 @@ class Parser {
     if (t === 'error') throw v
     if (generic && lost) throw unclosed(lost)
     // Python has read past these before it gives up.
-    if (generic && this.next.level && ['pass', 'break', 'continue'].includes(v)) this.far = Math.max(this.far, this.i + 1)
+    if (generic && this.next.level && ['pass', 'break', 'continue'].includes(v))
+      this.far = Math.max(this.far, this.i + 1)
     if (generic && (t === 'indent' || t === 'dedent')) {
       message = t === 'indent' ? 'unexpected indent' : 'unexpected unindent'
       type = 'IndentationError'
@@ -581,11 +627,13 @@ class Parser {
     return body
   }
   futures(body) {
-    const known = 'nested_scopes generators division absolute_import with_statement print_function unicode_literals barry_as_FLUFL generator_stop annotations'
+    const known =
+      'nested_scopes generators division absolute_import with_statement print_function unicode_literals barry_as_FLUFL generator_stop annotations'
     let first = true
     for (const [i, n] of body.entries()) {
       const future = n.type === 'From' && n.module === '__future__'
-      if (future && !first) this.fail('from __future__ imports must occur at the beginning of the file', n.line)
+      if (future && !first)
+        this.fail('from __future__ imports must occur at the beginning of the file', n.line)
       if (future)
         for (const [name] of n.names === '*' ? [['*']] : n.names) {
           if (name === 'braces') this.fail('not a chance', n.line)
@@ -693,7 +741,11 @@ class Parser {
       const { i } = this
       let j = i
       const level = this.next.level - 1
-      while (j < this.tokens.length - 2 && !(this.tokens[j].t === 'op' && this.tokens[j].v === ')' && this.tokens[j].level === level)) j++
+      while (
+        j < this.tokens.length - 2 &&
+        !(this.tokens[j].t === 'op' && this.tokens[j].v === ')' && this.tokens[j].level === level)
+      )
+        j++
       const end = this.tokens[j + 1]
       if (end.v === ':' || end.t === 'newline' || end.t === 'end') {
         this.i++
@@ -722,7 +774,8 @@ class Parser {
         target = this.bitwise(true)
         // Without brackets, `with a as b, c:` has two items.
         const bad = invalidTarget(target)
-        if (bad && (this.is(',') || this.is(')') || this.is(':'))) this.fail('cannot assign to ' + describe(bad), bad.line)
+        if (bad && (this.is(',') || this.is(')') || this.is(':')))
+          this.fail('cannot assign to ' + describe(bad), bad.line)
         if (bad) {
           this.i = i
           this.fail()
@@ -732,7 +785,8 @@ class Parser {
       items.push([value, target])
       if (!this.take(',')) return items
       if (this.is(end)) {
-        if (end === ':') this.fail("the last 'with' item has a trailing comma", this.tokens[this.i - 1].line)
+        if (end === ':')
+          this.fail("the last 'with' item has a trailing comma", this.tokens[this.i - 1].line)
         return items
       }
     }
@@ -791,7 +845,8 @@ class Parser {
       const name = this.name()
       if (seen.has(name)) p.twice ??= [name, line]
       seen.add(name)
-      if (hints && this.take(':')) p.hints.push([name, unpacked && this.is('*') ? this.starred() : this.test()])
+      if (hints && this.take(':'))
+        p.hints.push([name, unpacked && this.is('*') ? this.starred() : this.test()])
       return name
     }
     while (!this.is(end)) {
@@ -800,7 +855,8 @@ class Parser {
         p.extra = param()
         if (this.is('=')) this.fail('var-keyword parameter cannot have default value')
         if (this.take(',') && !this.is(end)) {
-          if (this.next.t === 'name' || ['*', '**', '/'].includes(this.next.v)) this.fail('parameters cannot follow var-keyword parameter')
+          if (this.next.t === 'name' || ['*', '**', '/'].includes(this.next.v))
+            this.fail('parameters cannot follow var-keyword parameter')
           this.fail()
         }
         break
@@ -816,7 +872,8 @@ class Parser {
         star = true
         if (this.is(',')) {
           const { v, t } = this.after
-          if (v === end || v === '**') this.fail('named parameters must follow bare *', this.tokens[at].line)
+          if (v === end || v === '**')
+            this.fail('named parameters must follow bare *', this.tokens[at].line)
           if (t !== 'name' && v !== '*') {
             this.i++
             this.fail()
@@ -834,12 +891,14 @@ class Parser {
             while (this.take(',') && !this.is(')'))
             return this.need(')')
           })
-          if (inside) this.fail(`${lambda ? 'Lambda expression' : 'Function'} parameters cannot be parenthesized`)
+          if (inside)
+            this.fail(`${lambda ? 'Lambda expression' : 'Function'} parameters cannot be parenthesized`)
         }
         const name = param()
         let value = null
         if (this.take('=')) {
-          if (this.is(',') || this.is(end)) this.fail('expected default value expression', this.tokens[this.i - 1].line)
+          if (this.is(',') || this.is(end))
+            this.fail('expected default value expression', this.tokens[this.i - 1].line)
           value = this.test()
         }
         if (star) {
@@ -863,7 +922,11 @@ class Parser {
     let bases = []
     let keywords = []
     if (this.take('(')) ({ args: bases, keywords } = this.args(true))
-    return this.node('Class', { name, bases, keywords, body: this.block('class definition', line), decorators, types }, line)
+    return this.node(
+      'Class',
+      { name, bases, keywords, body: this.block('class definition', line), decorators, types },
+      line,
+    )
   }
   tries() {
     const { line } = this.need('try')
@@ -891,7 +954,8 @@ class Parser {
         test = comma ? this.node('Tuple', { items }, from.line) : items[0]
         if (this.take('as')) {
           const plain = this.next.t === 'name' && (this.after.v === ':' || this.after.t === 'newline')
-          if (comma && plain && this.after.v === ':') this.fail("multiple exception types must be parenthesized when using 'as'", from.line)
+          if (comma && plain && this.after.v === ':')
+            this.fail("multiple exception types must be parenthesized when using 'as'", from.line)
           if (!plain) {
             const e = this.attempt(() => {
               const e = this.test()
@@ -953,7 +1017,11 @@ class Parser {
           const target = this.stars()
           const bad = invalidTarget(target, 'del')
           if (bad) this.fail('cannot delete ' + describe(bad), bad.line)
-          return this.node('Del', { targets: target.type === 'Tuple' && !target.paren ? target.items : [target] }, line)
+          return this.node(
+            'Del',
+            { targets: target.type === 'Tuple' && !target.paren ? target.items : [target] },
+            line,
+          )
         }
         case 'import':
           return this.imports(line)
@@ -970,7 +1038,12 @@ class Parser {
       this.need('=')
       return this.node('Alias', { name, types, value: this.test() }, line)
     }
-    if (t === 'name' && v === 'lazy' && (this.after.v === 'import' || this.after.v === 'from') && this.after.t === 'word') {
+    if (
+      t === 'name' &&
+      v === 'lazy' &&
+      (this.after.v === 'import' || this.after.v === 'from') &&
+      this.after.t === 'word'
+    ) {
       this.i++
       return this.is('import') ? this.imports(line) : this.from(line)
     }
@@ -996,9 +1069,11 @@ class Parser {
   alias(name) {
     if (!this.take('as')) return name
     const { t, v } = this.after
-    if (this.next.t === 'name' && (t === 'newline' || v === ',' || v === ')' || v === ';')) return this.name()
+    if (this.next.t === 'name' && (t === 'newline' || v === ',' || v === ')' || v === ';'))
+      return this.name()
     const e = this.attempt(() => this.test())
-    if (e && (e.type !== 'Name' || t !== 'op')) this.fail(`cannot use ${describe(e)} as import target`, e.line)
+    if (e && (e.type !== 'Name' || t !== 'op'))
+      this.fail(`cannot use ${describe(e)} as import target`, e.line)
     this.name()
     this.fail()
   }
@@ -1059,10 +1134,17 @@ class Parser {
       const good = ['Name', 'Attr', 'Index', 'Slice'].includes(first.type)
       const hintNode = good ? this.test() : this.attempt(() => this.test())
       if (!good && hintNode)
-        this.fail(list ? `only single target (not ${list}) can be annotated` : 'illegal target for annotation', first.line)
+        this.fail(
+          list ? `only single target (not ${list}) can be annotated` : 'illegal target for annotation',
+          first.line,
+        )
       if (!good) this.fail(undefined, bare ? n.line : undefined)
       const value = this.take('=') ? this.rightSide() : null
-      return this.node('Assign', { targets: [first], value, hint: true, hintNode, simple: first.type === 'Name' && !first.paren }, line)
+      return this.node(
+        'Assign',
+        { targets: [first], value, hint: true, hintNode, simple: first.type === 'Name' && !first.paren },
+        line,
+      )
     }
     if (n.v === ':=') {
       const e = lastItem(first)
@@ -1073,7 +1155,8 @@ class Parser {
     const targets = []
     let value = first
     while (this.is('=')) {
-      if (value.type === 'Yield' && !value.paren) this.fail('assignment to yield expression not possible', value.line)
+      if (value.type === 'Yield' && !value.paren)
+        this.fail('assignment to yield expression not possible', value.line)
       const bad = invalidTarget(value)
       if (bad) {
         this.wrongFirst(first)
@@ -1098,7 +1181,8 @@ class Parser {
   // Python looks at the last value before the first `=` when an assignment doesn’t work out.
   wrongFirst(first) {
     const { i } = this
-    while (this.i > 0 && !(this.tokens[this.i - 1].t === 'newline' || this.tokens[this.i - 1].v === ';')) this.i--
+    while (this.i > 0 && !(this.tokens[this.i - 1].t === 'newline' || this.tokens[this.i - 1].v === ';'))
+      this.i--
     let depth = 0
     for (; this.i < i; this.i++) {
       const { t, v } = this.next
@@ -1126,7 +1210,11 @@ class Parser {
     if (!ok) return
     if (e.type === 'Name' && !e.paren) this.fail(MAYBE, e.line)
     const first = leftmost(e)
-    if (['List', 'Tuple'].includes(first.type) || (first.type === 'Comp' && ['gen', 'list'].includes(first.kind) && first.kind === 'gen')) return
+    if (
+      ['List', 'Tuple'].includes(first.type) ||
+      (first.type === 'Comp' && ['gen', 'list'].includes(first.kind) && first.kind === 'gen')
+    )
+      return
     if (first.type === 'Constant' && first.name !== 'Ellipsis') return
     this.fail(`cannot assign to ${describe(e)} here. Maybe you meant '==' instead of '='?`, e.line)
   }
@@ -1137,7 +1225,8 @@ class Parser {
   // Lists and tuples of targets have one type in the tree.
   target(e) {
     if (e.type === 'Star') return { ...e, value: this.target(e.value) }
-    if (e.type === 'Tuple' || e.type === 'List') return { ...e, type: 'Tuple', items: e.items.map((x) => this.target(x)) }
+    if (e.type === 'Tuple' || e.type === 'List')
+      return { ...e, type: 'Tuple', items: e.items.map((x) => this.target(x)) }
     return e
   }
   forTarget(inside) {
@@ -1182,7 +1271,11 @@ class Parser {
     if (this.next.t !== 'newline') this.fail()
     this.i++
     if (this.next.t !== 'indent')
-      this.fail(`expected an indented block after 'match' statement on line ${line}`, undefined, 'IndentationError')
+      this.fail(
+        `expected an indented block after 'match' statement on line ${line}`,
+        undefined,
+        'IndentationError',
+      )
     this.i++
     const cases = []
     while (this.next.t !== 'dedent' && this.next.t !== 'end') {
@@ -1202,9 +1295,11 @@ class Parser {
   looksLikeMatch() {
     const n = this.after
     if (this.starts(n) && !'([-+'.includes(n.v)) return true
-    if (n.t !== 'op' || !['(', '[', '{', '-', '+', '~', '*', '...'].includes(n.v)) return n.t === 'name' || n.t === 'string' || n.t === 'number'
+    if (n.t !== 'op' || !['(', '[', '{', '-', '+', '~', '*', '...'].includes(n.v))
+      return n.t === 'name' || n.t === 'string' || n.t === 'number'
     for (let i = this.i + 1; this.tokens[i].t !== 'newline' && this.tokens[i].t !== 'end'; i++)
-      if (this.tokens[i].v === ':' && this.tokens[i].level === this.next.level) return this.tokens[i + 1].t === 'newline'
+      if (this.tokens[i].v === ':' && this.tokens[i].level === this.next.level)
+        return this.tokens[i + 1].t === 'newline'
     return false
   }
   patterns() {
@@ -1247,11 +1342,16 @@ class Parser {
       if (this.next.t !== 'number') this.fail()
       const number = this.atom()
       if (this.is('+') || this.is('-')) this.fail('imaginary number required in complex literal')
-      return { p: 'value', value: sign ? this.node('Unary', { op: '-', value: number }, line) : number, line }
+      return {
+        p: 'value',
+        value: sign ? this.node('Unary', { op: '-', value: number }, line) : number,
+        line,
+      }
     }
     if (t === 'string') return { p: 'value', value: this.atom(), line }
     if (t === 'fstring') this.fail('patterns may only match literals and attribute lookups')
-    if (t === 'word' && ['None', 'True', 'False'].includes(v)) return { p: 'single', value: this.atom(), line }
+    if (t === 'word' && ['None', 'True', 'False'].includes(v))
+      return { p: 'single', value: this.atom(), line }
     if (t === 'name') {
       let e = this.node('Name', { name: this.name() }, line)
       while (this.take('.')) e = this.node('Attr', { value: e, name: this.name() }, line)
@@ -1281,7 +1381,11 @@ class Parser {
   mapping(line) {
     const out = { p: 'map', keys: [], values: [], rest: null, line }
     while (!this.is('}')) {
-      if (out.rest) this.fail('double star pattern must be the last (right-most) subpattern in the mapping pattern', line)
+      if (out.rest)
+        this.fail(
+          'double star pattern must be the last (right-most) subpattern in the mapping pattern',
+          line,
+        )
       if (this.take('**')) {
         out.rest = this.name()
         if (out.rest === '_') {
@@ -1323,7 +1427,8 @@ class Parser {
   yields() {
     const { line } = this.need('yield')
     if (this.take('from')) return this.node('Yield', { from: true, value: this.test() }, line)
-    const empty = this.next.t === 'newline' || this.next.t === 'end' || [')', ']', '}', '=', ';'].includes(this.next.v)
+    const empty =
+      this.next.t === 'newline' || this.next.t === 'end' || [')', ']', '}', '=', ';'].includes(this.next.v)
     return this.node('Yield', { value: empty ? null : this.stars() }, line)
   }
   starts(n = this.next) {
@@ -1373,7 +1478,8 @@ class Parser {
     const from = this.i
     if (this.take('lambda')) {
       const params = this.params(':', false)
-      if (this.next.fstring) this.fail('f-string: lambda expressions are not allowed without parentheses', line)
+      if (this.next.fstring)
+        this.fail('f-string: lambda expressions are not allowed without parentheses', line)
       this.need(':')
       return this.node('Lambda', { params, value: this.test() }, line)
     }
@@ -1417,18 +1523,29 @@ class Parser {
   forgotten(value, from) {
     const old = value.type === 'Name' && !value.paren && ['print', 'exec'].includes(value.name)
     if (old && !this.is('(')) {
-      if (this.ahead(() => this.stars())) this.fail(`Missing parentheses in call to '${value.name}'. Did you mean ${value.name}(...)?`, value.line)
+      if (this.ahead(() => this.stars()))
+        this.fail(
+          `Missing parentheses in call to '${value.name}'. Did you mean ${value.name}(...)?`,
+          value.line,
+        )
       return
     }
     const first = this.tokens[from]
     if (first.t === 'name' && soft.has(first.v)) return
-    if (first.t === 'name' && this.tokens[from + 1].t === 'string') return void this.attempt(() => this.test())
+    if (first.t === 'name' && this.tokens[from + 1].t === 'string')
+      return void this.attempt(() => this.test())
     if (this.calm) return
     const found = this.calmly(() => this.ahead())
     // Outside brackets, two values next to each other could mean anything.
     if (!found || !found[1]) return
-    const strings = value.type === 'String' && this.next.t === 'name' && ['string', 'fstring'].includes(this.after.t)
-    this.fail(strings ? 'invalid syntax. Is this intended to be part of the string?' : 'invalid syntax. Perhaps you forgot a comma?', this.tokens[this.i - 1].line)
+    const strings =
+      value.type === 'String' && this.next.t === 'name' && ['string', 'fstring'].includes(this.after.t)
+    this.fail(
+      strings
+        ? 'invalid syntax. Is this intended to be part of the string?'
+        : 'invalid syntax. Perhaps you forgot a comma?',
+      this.tokens[this.i - 1].line,
+    )
   }
   or() {
     const left = this.and()
@@ -1504,7 +1621,8 @@ class Parser {
       if (this.take('.')) {
         const at = this.next.line
         e = this.node('Attr', { value: e, name: this.name(), start: e.start ?? line }, at)
-      } else if (this.take('(')) e = this.node('Call', { value: e, ...this.args(), start: e.start ?? line }, line)
+      } else if (this.take('('))
+        e = this.node('Call', { value: e, ...this.args(), start: e.start ?? line }, line)
       else if (this.take('[')) {
         const start = e.start ?? line
         e = this.subscript(e, start)
@@ -1530,7 +1648,8 @@ class Parser {
       }
       if (!from) {
         // Inside brackets, `a[]` looks like two values.
-        if (this.is(']') && this.tokens[this.i - 1].level > 1 && this.tokens[this.i - 1].v === '[') this.fail('invalid syntax. Perhaps you forgot a comma?', this.tokens[this.i - 2].line)
+        if (this.is(']') && this.tokens[this.i - 1].level > 1 && this.tokens[this.i - 1].v === '[')
+          this.fail('invalid syntax. Perhaps you forgot a comma?', this.tokens[this.i - 2].line)
         this.fail()
       }
       return from
@@ -1565,7 +1684,11 @@ class Parser {
           args.push(this.comprehension('gen', { item: e }, line))
           this.alone(args, keywords, line)
         } else {
-          if (unpacked) this.fail('iterable argument unpacking follows keyword argument unpacking', keywords.findLast(([k]) => k === null)[2])
+          if (unpacked)
+            this.fail(
+              'iterable argument unpacking follows keyword argument unpacking',
+              keywords.findLast(([k]) => k === null)[2],
+            )
           args.push(e)
         }
       } else if (t === 'name' && this.after.t === 'op' && this.after.v === '=') {
@@ -1576,10 +1699,17 @@ class Parser {
         if (this.is('for') && this.attempt(() => this.parts())) this.fail(MAYBE, line)
         keywords.push([name, value, line])
       } else {
-        const follows = keywords.length ? `positional argument follows keyword argument${unpacked ? ' unpacking' : ''}` : ''
+        const follows = keywords.length
+          ? `positional argument follows keyword argument${unpacked ? ' unpacking' : ''}`
+          : ''
         const e = this.argument(follows)
         if (this.is('=')) {
-          if (t === 'word' && this.tokens[this.i - 1].line === line && ['True', 'False', 'None'].includes(e.name)) this.fail(`cannot assign to ${e.name}`, line)
+          if (
+            t === 'word' &&
+            this.tokens[this.i - 1].line === line &&
+            ['True', 'False', 'None'].includes(e.name)
+          )
+            this.fail(`cannot assign to ${e.name}`, line)
           this.fail('expression cannot contain assignment, perhaps you meant "=="?', line)
         }
         if (this.is('for') || this.is('async')) {
@@ -1620,7 +1750,8 @@ class Parser {
   }
   // f(x for x in y) is fine, as long as it’s the only argument.
   alone(args, keywords, line) {
-    if (args.length > 1 || keywords.length || this.is(',')) this.fail('Generator expression must be parenthesized', line)
+    if (args.length > 1 || keywords.length || this.is(','))
+      this.fail('Generator expression must be parenthesized', line)
   }
   parts() {
     const parts = []
@@ -1683,7 +1814,8 @@ class Parser {
         parts.push(...this.fields(s.v))
       }
     }
-    if (parts.every((p) => typeof p === 'string')) return this.node('String', { value: parts.join(''), f: formatted }, line)
+    if (parts.every((p) => typeof p === 'string'))
+      return this.node('String', { value: parts.join(''), f: formatted }, line)
     return this.node('Format', { parts }, line)
   }
   fields(parts) {
@@ -1698,8 +1830,12 @@ class Parser {
         if (inner.next.t !== 'end') inner.fail()
       } catch (e) {
         if (!e.generic) throw e
-        const expected = p.debug === undefined && !inner.is('=') ? "'=', or '!', or ':', or '}'" : "'!', or ':', or '}'"
-        throw new PySyntaxError('f-string: expecting ' + expected, p.tokens[Math.max(0, Math.min(inner.i, p.tokens.length - 2))].line)
+        const expected =
+          p.debug === undefined && !inner.is('=') ? "'=', or '!', or ':', or '}'" : "'!', or ':', or '}'"
+        throw new PySyntaxError(
+          'f-string: expecting ' + expected,
+          p.tokens[Math.max(0, Math.min(inner.i, p.tokens.length - 2))].line,
+        )
       }
       return { value, show: p.show, spec: this.fields(p.spec) }
     })
@@ -1717,7 +1853,8 @@ class Parser {
       if (end !== ')' && this.is('for') && this.attempt(() => this.parts()?.length)) this.lostParens(items)
       items.push(this.item())
     }
-    if (end !== ')' && comma && this.is('for') && this.attempt(() => this.parts()?.length)) this.lostParens(items)
+    if (end !== ')' && comma && this.is('for') && this.attempt(() => this.parts()?.length))
+      this.lostParens(items)
     this.need(end)
     return comma
   }
@@ -1732,7 +1869,8 @@ class Parser {
       return { ...y, paren: true }
     }
     if (this.is('**')) {
-      if (this.attempt(() => (this.i++, this.test(), this.need(')')))) this.fail('cannot use dict unpacking here')
+      if (this.attempt(() => (this.i++, this.test(), this.need(')'))))
+        this.fail('cannot use dict unpacking here')
       this.fail()
     }
     if (this.is('*') && !this.starts(this.after)) this.fail('Invalid star expression')
@@ -1761,11 +1899,13 @@ class Parser {
     if (!this.is('**')) {
       const first = this.item()
       if (!this.is(':')) {
-        if (this.is('for') || this.is('async')) return close(this.comprehension('set', { item: first }, line))
+        if (this.is('for') || this.is('async'))
+          return close(this.comprehension('set', { item: first }, line))
         const items = [first]
         while (this.take(',')) {
           if (this.is('}')) break
-          if (this.is('**') && this.attempt(() => (this.i++, this.test()))) this.fail('cannot use dict unpacking here')
+          if (this.is('**') && this.attempt(() => (this.i++, this.test())))
+            this.fail('cannot use dict unpacking here')
           if (this.is('for') && this.attempt(() => this.parts()?.length)) this.lostParens(items)
           items.push(this.item())
         }
@@ -1775,22 +1915,26 @@ class Parser {
       if (first.type === 'Star') this.fail('cannot use a starred expression in a dictionary key', at)
       if (first.type === 'Walrus') this.fail()
       const value = this.entry()
-      if (this.is('for') || this.is('async')) return close(this.comprehension('dict', { item: first, value }, line))
+      if (this.is('for') || this.is('async'))
+        return close(this.comprehension('dict', { item: first, value }, line))
       return this.pairs([[first, value]], line)
     }
     this.i++
     const all = this.bitwise()
     if (this.is(':')) this.fail('cannot use dict unpacking in a dictionary key', at)
-    if (this.is('for') || this.is('async')) return close(this.comprehension('dict', { item: null, value: all }, line))
+    if (this.is('for') || this.is('async'))
+      return close(this.comprehension('dict', { item: null, value: all }, line))
     if (!this.is(',') && !this.is('}') && this.starts()) this.forgotten(all, this.i - 1)
     return this.pairs([[null, all]], line)
   }
   // The value after a key and its colon.
   entry() {
     this.need(':')
-    if (this.is(',') || this.is('}')) this.fail("expression expected after dictionary key and ':'", this.tokens[this.i - 1].line)
+    if (this.is(',') || this.is('}'))
+      this.fail("expression expected after dictionary key and ':'", this.tokens[this.i - 1].line)
     const { line } = this.next
-    if (this.is('*') && this.attempt(() => (this.i++, this.bitwise()))) this.fail('cannot use a starred expression in a dictionary value', line)
+    if (this.is('*') && this.attempt(() => (this.i++, this.bitwise())))
+      this.fail('cannot use a starred expression in a dictionary value', line)
     return this.test()
   }
   pairs(entries, line) {
@@ -1810,9 +1954,11 @@ class Parser {
   }
 }
 const lastItem = (e) => (e.type === 'Tuple' && !e.paren && e.items.length ? e.items.at(-1) : e)
-const isBitwise = (e) => e.paren || !['Not', 'Compare', 'Bool', 'IfExp', 'Lambda', 'Walrus', 'Star', 'Yield'].includes(e.type)
+const isBitwise = (e) =>
+  e.paren || !['Not', 'Compare', 'Bool', 'IfExp', 'Lambda', 'Walrus', 'Star', 'Yield'].includes(e.type)
 function leftmost(e) {
-  while (!e.paren && (e.type === 'Binary' || ['Attr', 'Call', 'Index', 'Slice'].includes(e.type))) e = e.type === 'Binary' ? e.left : e.value
+  while (!e.paren && (e.type === 'Binary' || ['Attr', 'Call', 'Index', 'Slice'].includes(e.type)))
+    e = e.type === 'Binary' ? e.left : e.value
   return e.group || (e.paren && e.type !== 'Tuple') ? { type: 'Group' } : e
 }
 // The first part of a target that can’t be assigned to, or deleted.
@@ -1828,7 +1974,12 @@ function invalidTarget(e, kind) {
   if (e.type === 'Compare' && kind === 'for') return e.rest[0][0] === 'in' ? invalidTarget(e.left, kind) : e
   return ['Name', 'Attr', 'Index', 'Slice'].includes(e.type) ? null : e
 }
-const comps = { gen: 'generator expression', list: 'list comprehension', set: 'set comprehension', dict: 'dict comprehension' }
+const comps = {
+  gen: 'generator expression',
+  list: 'list comprehension',
+  set: 'set comprehension',
+  dict: 'dict comprehension',
+}
 const kinds = {
   Name: 'name',
   Attr: 'attribute',
@@ -1849,4 +2000,13 @@ const kinds = {
   Yield: 'yield expression',
   Walrus: 'named expression',
 }
-export const describe = (e) => (e.f ? kinds.Format : e.type === 'Comp' ? comps[e.kind] : e.type === 'Constant' ? (e.name === 'Ellipsis' ? 'ellipsis' : e.name) : kinds[e.type] || 'expression')
+export const describe = (e) =>
+  e.f
+    ? kinds.Format
+    : e.type === 'Comp'
+      ? comps[e.kind]
+      : e.type === 'Constant'
+        ? e.name === 'Ellipsis'
+          ? 'ellipsis'
+          : e.name
+        : kinds[e.type] || 'expression'

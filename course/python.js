@@ -7,16 +7,45 @@ import { B, clearLine, flush, isInstance, limits, max2, min2 } from './python-li
 import { Deque, allFunctions, exportsOf, finishNamed, load, pull } from './python-modules.js'
 import { Compiler } from './python-compile.js'
 
-const { T, Dict, Exc, Float, FrozenSet, Gen, Iter, Obj, PySet, Super, Tuple, attr, callable, err, flt, state, typeError, nameOf } = core
+const {
+  T,
+  Dict,
+  Exc,
+  Float,
+  FrozenSet,
+  Gen,
+  Iter,
+  Obj,
+  PySet,
+  Super,
+  Tuple,
+  attr,
+  callable,
+  err,
+  flt,
+  state,
+  typeError,
+  nameOf,
+} = core
 export { PySyntaxError }
 
 // ---------- What the compiled code calls ----------
+// What a loop goes through. The items of a tuple are in a plain array.
+const over = (x) =>
+  Array.isArray(x) || typeof x === 'string' ? x : x instanceof Tuple && !x.$__iter__ ? x.a : core.it(x)
 const isIn = (v, x) => core.contains(x, v)
 const tr = (v) => v === true || (v !== false && core.truthy(v))
+// The ends of a range that a loop counts through. No loop gets as far as 2 ** 53, so a larger end can be rounded.
+function bound(x, end) {
+  if (typeof x !== 'bigint') return core.idx(x)
+  if (end) return Number(x)
+  throw core.unsupported('a range that starts beyond 2 ** 53 isn’t supported here')
+}
 function makeDict(list, d = new Dict()) {
   for (let i = 0; i < list.length; i += 2) d.put(list[i], list[i + 1])
   return d
 }
+const addDict = (d, list) => makeDict(list, d)
 function spreadDict(d, more) {
   if (!(more instanceof Dict)) throw typeError(`'${nameOf(more)}' object is not a mapping`)
   core.updateDict(d, more)
@@ -25,7 +54,8 @@ function spreadDict(d, more) {
 const superKw = (f, self, args, kw) => (kw.size ? core.applyKw(f, self, args, kw) : f.apply(self, args))
 // The pairs of a dict without a tuple for each.
 function pairs(d) {
-  if (!(d instanceof Dict) || d.$items !== Dict.prototype.$items) return core.it(core.m(d, 'items', 0).$items())
+  if (!(d instanceof Dict) || d.$items !== Dict.prototype.$items)
+    return core.it(core.m(d, 'items', 0).$items())
   if (d.o !== null) return d.$items()
   const { m } = d
   const n = m.size
@@ -43,7 +73,9 @@ function pairs(d) {
 function enter(c) {
   for (const name of ['__exit__', '__enter__'])
     if (attr(c, name, null) === null)
-      throw typeError(`'${nameOf(c)}' object does not support the context manager protocol (missed ${name} method)`)
+      throw typeError(
+        `'${nameOf(c)}' object does not support the context manager protocol (missed ${name} method)`,
+      )
   return c.$__enter__()
 }
 const leave = (c, e) => core.truthy(e ? c.$__exit__(e.cls, e, null) : c.$__exit__(null, null, null))
@@ -65,11 +97,19 @@ const done = (C) => {
   if (C.factory$ !== 'named') return core.done(C)
   return finishNamed(C)
 }
-const nameFor = (f) => `${f?.meta || f?.user ? '__main__.' : ''}${f?.meta?.qual ?? f?.qual ?? f?.cname ?? 'function'}`
+const nameFor = (f) =>
+  `${f?.meta || f?.user ? '__main__.' : ''}${f?.meta?.qual ?? f?.qual ?? f?.cname ?? 'function'}`
 const plainOf = (v) => (typeof v === 'function' && v.self && !v.mro ? core.unbound(v) : v)
 // ---------- match ----------
 // The items of a value that a [pattern] can match, or null. Text isn’t a sequence here.
-const itemsOf = (v) => (Array.isArray(v) ? v : v instanceof Tuple ? v.a : v instanceof Deque || v instanceof core.Range || v?.seq$ ? [...v] : null)
+const itemsOf = (v) =>
+  Array.isArray(v)
+    ? v
+    : v instanceof Tuple
+      ? v.a
+      : v instanceof Deque || v instanceof core.Range || v?.seq$
+        ? [...v]
+        : null
 function withoutKeys(d, keys) {
   const out = new Dict()
   for (const [k, v] of d.entries()) if (!keys.some((x) => core.same(x, k))) out.put(k, v)
@@ -88,10 +128,13 @@ function partsOf(v, C, count, names) {
       if (count > 1) throw typeError(`${C.cname}() accepts 1 positional sub-pattern (${count} given)`)
       out.push(v)
     } else {
-      if (known !== null && !(known instanceof Tuple)) throw typeError(`${C.cname}.__match_args__ must be a tuple (got ${nameOf(known)})`)
+      if (known !== null && !(known instanceof Tuple))
+        throw typeError(`${C.cname}.__match_args__ must be a tuple (got ${nameOf(known)})`)
       const all = known?.a ?? []
       if (count > all.length)
-        throw typeError(`${C.cname}() accepts ${all.length} positional sub-pattern${all.length === 1 ? '' : 's'} (${count} given)`)
+        throw typeError(
+          `${C.cname}() accepts ${all.length} positional sub-pattern${all.length === 1 ? '' : 's'} (${count} given)`,
+        )
       const twice = names.find((k) => all.slice(0, count).includes(k))
       if (twice) throw typeError(`${C.cname}() got multiple sub-patterns for attribute '${twice}'`)
       names = [...all.slice(0, count), ...names]
@@ -120,7 +163,9 @@ class Alias {
     return this
   }
 }
-Object.defineProperty(Alias.prototype, 'cls', { value: Object.assign(() => {}, { cname: 'TypeAliasType', qual: 'TypeAliasType', mro: [T.object] }) })
+Object.defineProperty(Alias.prototype, 'cls', {
+  value: Object.assign(() => {}, { cname: 'TypeAliasType', qual: 'TypeAliasType', mro: [T.object] }),
+})
 const typeAlias = (name) => new Alias(name)
 const generic = (C) => ((C.generic$ = true), C)
 const setHints = (x, make) => ((x.hints$ = make), x)
@@ -128,24 +173,84 @@ const hintsOf = (x) => (x?.hints$ ? (x.hintsMade$ ??= x.hints$()) : attr(x, '__a
 
 // a @ b, which only classes of your own have here.
 function matmul(a, b, inPlace) {
-  for (const [x, name, y] of [[a, inPlace && '$__imatmul__', b], [a, '$__matmul__', b], [b, '$__rmatmul__', a]])
+  for (const [x, name, y] of [
+    [a, inPlace && '$__imatmul__', b],
+    [a, '$__matmul__', b],
+    [b, '$__rmatmul__', a],
+  ])
     if (name && x?.[name]) {
       const r = x[name](y)
       if (r !== core.NotImplemented) return r
     }
-  throw typeError(`unsupported operand type(s) for @${inPlace ? '=' : ''}: '${nameOf(a)}' and '${nameOf(b)}'`)
+  throw typeError(
+    `unsupported operand type(s) for @${inPlace ? '=' : ''}: '${nameOf(a)}' and '${nameOf(b)}'`,
+  )
 }
 const imatmul = (a, b) => matmul(a, b, true)
-const helpers = { ...core, Tuple, Dict, PySet, Gen, Super, isIn, tr, makeDict, spreadDict, superKw, pairs, enter, leave, wrongCount, again, back, defaults, done, plainOf, nameFor, fstring, max2, min2, load, pull, itemsOf, withoutKeys, partsOf, typeParam, typeAlias, generic, setHints, hintsOf, matmul, imatmul }
+const helpers = {
+  ...core,
+  Tuple,
+  Dict,
+  PySet,
+  Gen,
+  Super,
+  over,
+  bound,
+  isIn,
+  tr,
+  makeDict,
+  addDict,
+  spreadDict,
+  superKw,
+  pairs,
+  enter,
+  leave,
+  wrongCount,
+  again,
+  back,
+  defaults,
+  done,
+  plainOf,
+  nameFor,
+  fstring,
+  max2,
+  min2,
+  load,
+  pull,
+  itemsOf,
+  withoutKeys,
+  partsOf,
+  typeParam,
+  typeAlias,
+  generic,
+  setHints,
+  hintsOf,
+  matmul,
+  imatmul,
+}
 const used =
   'add sub mul div floordiv mod pow and or xor shl shr mulmod iadd isub imul idiv ifloordiv imod ipow iand ior ixor ishl ishr ' +
-  'neg unary lt gt le ge eq ne is isIn tr it iter idx len str getitem getslice setitem setslice delitem delattr attr setattr m callable callKw callMethodKw applyKw ' +
-  'keywords nameFor spread superCall Super fn bind badArgs defaults unboundName plainOf cls done Tuple Dict PySet Gen setOf makeDict spreadDict superKw pairs unpack unpackStar yieldFrom flt fstring ' +
+  'neg unary lt gt le ge eq ne is isIn tr it over iter idx len str getitem getslice setitem setslice delitem delattr attr setattr m callable callKw callMethodKw applyKw ' +
+  'keywords nameFor spread superCall Super fn bind badArgs defaults unboundName plainOf cls done Tuple Dict PySet Gen setOf makeDict addDict bound spreadDict superKw pairs unpack unpackStar yieldFrom flt fstring ' +
   'raise caught matches err again enter leave wrongCount back max2 min2 load pull Slice updateDict itemsOf withoutKeys partsOf typeParam typeAlias generic setHints hintsOf matmul imatmul'
 
 // Which built-in methods accept a number of arguments: true, false, or undefined for other names.
 const arities = new Map()
-for (const p of [Array, String, Tuple, Dict, PySet, FrozenSet, Deque, T.Counter.js, T.OrderedDict.js, Number, Float, Gen, core.Range])
+for (const p of [
+  Array,
+  String,
+  Tuple,
+  Dict,
+  PySet,
+  FrozenSet,
+  Deque,
+  T.Counter.js,
+  T.OrderedDict.js,
+  Number,
+  Float,
+  Gen,
+  core.Range,
+])
   for (const k of Object.getOwnPropertyNames(p.prototype)) {
     if (k[0] !== '$') continue
     const f = Object.getOwnPropertyDescriptor(p.prototype, k).value
@@ -204,7 +309,12 @@ function nodeClasses() {
   return ready
 }
 function translate(source) {
-  const compiler = new Compiler({ builtins: ready ? { ...B, ...ready } : B, limits, exportsOf, arities: accepts })
+  const compiler = new Compiler({
+    builtins: ready ? { ...B, ...ready } : B,
+    limits,
+    exportsOf,
+    arities: accepts,
+  })
   compiler.helpers = used.split(' ').join(',')
   compiler.hinted = source.includes('__annotations__')
   const { code, map } = compiler.program(parse(source))
@@ -263,9 +373,11 @@ export function start(source, { print = () => {} } = {}) {
     repr: (v) => at(() => core.repr(v)),
     has,
     get: (name) => at(() => get(name)),
-    call: (name, args, kinds = [], out) => at(() => toJs(callable(get(name))(...args.map((a, i) => into(a, kinds[i]))), out)),
+    call: (name, args, kinds = [], out) =>
+      at(() => toJs(callable(get(name))(...args.map((a, i) => into(a, kinds[i]))), out)),
     make: (name, args = []) => at(() => callable(get(name))(...args.map((a) => into(a)))),
-    method: (obj, name, args = []) => at(() => toJs(callable(attr(obj, name))(...args.map((a) => into(a))))),
+    method: (obj, name, args = []) =>
+      at(() => toJs(callable(attr(obj, name))(...args.map((a) => into(a))))),
   }
 }
 
@@ -301,7 +413,8 @@ export function fromJs(v, kind, get = (name) => nodeClasses()[name]) {
     }
     return head
   }
-  if (Array.isArray(v) && typeof kind === 'string' && kind.endsWith('[]')) return v.map((x) => fromJs(x, kind.slice(0, -2), get))
+  if (Array.isArray(v) && typeof kind === 'string' && kind.endsWith('[]'))
+    return v.map((x) => fromJs(x, kind.slice(0, -2), get))
   if (kind === 'float' && typeof v === 'number') return flt(v)
   return into(v)
 }
@@ -310,7 +423,8 @@ function into(v) {
   if (typeof v === 'string') return core.text(v)
   if (v === null || v === undefined) return null
   if (Array.isArray(v)) return v.map(into)
-  if (typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) return core.dictOf(Object.entries(v).map(([k, x]) => [core.text(k), into(x)]))
+  if (typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype)
+    return core.dictOf(Object.entries(v).map(([k, x]) => [core.text(k), into(x)]))
   return v
 }
 const field = (n, name) => attr(n, name, null)
