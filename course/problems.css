@@ -47,9 +47,50 @@
 .problemKeys kbd {
   color: var(--text);
 }
+.problemKeys span {
+  display: block;
+  white-space: nowrap;
+}
+.problemKeys span + span {
+  margin-top: 5px;
+}
 .problemOut {
   display: grid;
   gap: 12px;
+}
+/* Symbols and Run above an on-screen keyboard. */
+.problemTyping {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 60;
+  gap: 4px;
+  padding: 5px 8px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.problemTyping > .grow {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.problemTyping button:not(.btn) {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 46px;
+  border-radius: 9px;
+  font:
+    600 18px Jet,
+    monospace;
+}
+.problemTyping button:not(.btn):active {
+  background: var(--wash);
+}
+.problemTyping .btn {
+  flex: none;
+  min-height: 46px;
 }
 .problemAnchor {
   scroll-margin: 80px 0 24px;
@@ -70,6 +111,7 @@
   padding: 16px 18px;
   background: var(--panel);
   animation: arrive 0.24s var(--ease) backwards;
+  container-type: inline-size;
 }
 .problemResult.success > div:first-child {
   margin: 0;
@@ -87,7 +129,7 @@
 .problemResult.slow h2 svg {
   color: var(--gold);
 }
-.problemResult [role='status'] p {
+.problemHeadline p {
   margin-top: 5px;
   color: var(--quiet);
   font-size: 15px;
@@ -165,6 +207,20 @@
 .problemField small {
   margin-top: 4px;
 }
+@container (min-width: 460px) {
+  .problemCase {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .problemCase > * {
+    grid-column: 1 / -1;
+  }
+  .problemCase > .problemField.no:has(+ .yes) {
+    grid-column: 1;
+  }
+  .problemCase > .problemField.no + .yes {
+    grid-column: 2;
+  }
+}
 .problemCalls {
   list-style: none;
   font-family: Jet, monospace;
@@ -188,6 +244,9 @@
 .problemCalls span::before {
   content: '→ ' / '';
   color: var(--dim);
+}
+.problemCalls .later span {
+  color: var(--quiet);
 }
 .problemCalls .off {
   background: var(--badbg);
@@ -719,11 +778,76 @@
   border-radius: 14px;
 }
 
+/* Wide screens: the task, the editor and the results are all in sight. */
+@media (min-width: 1001px) and (min-height: 640px) {
+  .page.problemPage {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 65px);
+    margin-block: 0;
+    padding-block: 8px 16px;
+  }
+  .problemColumns {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+    margin-top: 2px;
+  }
+  .problemTask {
+    position: relative;
+    top: 0;
+    max-height: none;
+    min-height: 0;
+  }
+  .problemWork {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .problemPage .problemBench {
+    flex: 1;
+    min-height: 0;
+  }
+  .problemPage .problemEditor {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 190px;
+  }
+  .problemPage .problemEditor .editor {
+    flex: 1;
+    min-height: 0;
+  }
+  .problemPage .problemEditor .cm-editor {
+    height: 100%;
+  }
+  .problemPage .problemEditor .cm-scroller {
+    min-height: 0;
+    max-height: none;
+  }
+  .problemPage .problemOut {
+    position: relative;
+    flex: 0 1 auto;
+    align-content: start;
+    max-height: 56%;
+    overflow-y: auto;
+    border-radius: 14px;
+    scrollbar-width: thin;
+  }
+  .problemPage .problemAfter {
+    scroll-margin: 0;
+  }
+}
+
 /* One column: the task and the code take turns, with the main button near the thumb. */
 @media (max-width: 1000px) {
   .problemPage {
     width: min(760px, 100% - 32px);
     padding-bottom: 28px;
+  }
+  /* While someone types, every line counts. */
+  .problemPage:has(.typing) .problemTop {
+    position: static;
   }
   .problemTop {
     position: sticky;
@@ -736,8 +860,11 @@
   .problemViews {
     display: flex;
   }
+  .problemViews button,
+  .problemEditorHead .icon {
+    min-height: 44px;
+  }
   .problemViews button {
-    min-height: 40px;
     min-width: 72px;
     text-align: center;
   }
@@ -778,6 +905,14 @@
     min-height: max(190px, 30dvh);
     max-height: max(220px, 100dvh - 380px);
   }
+  /* The buttons stay at the bottom, also when there is little above them. */
+  .problemPage .problemBench {
+    min-height: calc(100dvh - 190px - var(--bottom));
+  }
+  .problemPage .problemOut {
+    flex: 1;
+    align-content: start;
+  }
   .problemActions {
     order: 3;
     position: sticky;
@@ -808,6 +943,11 @@
     top: 64px;
   }
 }
+@media (max-width: 1200px) and (min-width: 1001px) {
+  .problemWide {
+    display: none;
+  }
+}
 @media (max-width: 800px) {
   .problemHero {
     grid-template-columns: minmax(0, 1fr);
@@ -823,7 +963,7 @@
     flex: 1 1 100%;
   }
   .problemBar .pills a {
-    min-height: 42px;
+    min-height: 44px;
   }
   .problemBar select {
     flex: 1 1 130px;
