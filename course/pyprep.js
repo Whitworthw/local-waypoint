@@ -16,8 +16,8 @@ export default [
         minutes: 6,
         why: 'Most of Python reads like JavaScript without braces. A few operators look the same and give other results, and those cost people points.',
         steps: [
-          '`def` starts a function. A colon and four spaces of indentation replace the braces. You don’t need `let` or `const`.',
-          '`/` always gives a decimal number: `6 / 2` is `3.0`. `//` divides and rounds down to a whole number.',
+          '`def` starts a function. A colon and four spaces of indentation replace the braces. There’s no `let` or `const`. Write `and`, `or`, `not`, `elif`, `True` and `None`.',
+          '`/` always gives a decimal number: `6 / 2` is `3.0`. `//` divides and rounds down, so `-7 // 2` is `-4`. For `-3`, write `int(-7 / 2)`.',
           '`%` takes the sign of the right side. `-15 % 60` is `45` in Python and `-15` in JavaScript, so wrapping around a clock just works.',
           'An f-string is Python’s template literal: `f"{hours} h"`. Add `:02` to fill up to two digits. `print()` replaces `console.log()`.',
         ],
@@ -94,6 +94,109 @@ result = recent(['login', 'edit', 'save'], 2)`,
         hint: 'Reverse a copy first. Then taking the first `n` items also works for 0.',
         takeaway: 'A slice is a new list. Watch out for [-n:] when n can be 0.',
         docs: docs + 'tutorial/introduction.html#lists',
+      }),
+      py({
+        id: 'py-text',
+        title: 'Clean up text',
+        minutes: 7,
+        why: 'Messy names, tags and log lines come up in many rounds. JavaScript habits mostly work here, but joining is written the other way around.',
+        steps: [
+          'Text never changes in place. `title.lower()` returns new text, so keep it: `title = title.lower()`. Writing to `title[0]` raises `TypeError`.',
+          '`text.split()` cuts at any run of spaces and ignores the ends. `text.split(" ")` cuts at every single space, so you can get empty pieces.',
+          'The separator comes first: `"-".join(words)`. Every item must be text already, so turn numbers into text with `str(n)`.',
+          '`ch.isalpha()`, `ch.isdigit()` and `ch.isalnum()` check for letters, digits or either. `ord("c") - ord("a")` is 2, and `chr(ord("a") + 2)` is `"c"`.',
+        ],
+        example: `line = '  Ana   Diaz '
+
+line.split()       # ['Ana', 'Diaz']
+line.split(' ')
+# ['', '', 'Ana', '', '', 'Diaz', '']
+
+'-'.join(['ana', 'diaz'])
+# 'ana-diaz'
+
+', '.join(str(n) for n in [3, 5])
+# '3, 5'`,
+        task: 'Write page_name(title) for the end of a web address. Use small letters and keep only letters and digits. Everything between them becomes a single hyphen, with none at the start or the end.',
+        starter: `def page_name(title):
+    title.lower()
+    return title.replace(' ', '-')
+
+result = page_name('Spring Sale: 50% off')`,
+        solution: `def page_name(title):
+    kept = []
+    for ch in title.lower():
+        kept.append(ch if ch.isalnum() else ' ')
+    return '-'.join(''.join(kept).split())
+
+result = page_name('Spring Sale: 50% off')`,
+        tests: [
+          ['Uses small letters and hyphens', 'page_name("Spring Sale") == "spring-sale"'],
+          ['Keeps digits and drops signs', 'page_name("Sale: 50% off") == "sale-50-off"'],
+          ['No hyphen at the start or the end', 'page_name("  Hello?! ") == "hello"'],
+          ['Several signs become one hyphen', 'page_name("Tea -- and   cake") == "tea-and-cake"'],
+          ['A sign between two words becomes a hyphen', 'page_name("Day/night") == "day-night"'],
+          ['Nothing to keep gives empty text', 'page_name("?!") == "" and page_name("") == ""'],
+        ],
+        hint: 'Turn every character that isn’t a letter or digit into a space. Then `split()` without an argument drops the extra spaces for you.',
+        takeaway:
+          'Keep the result of text methods, split() without arguments, and "separator".join(parts).',
+        docs: docs + 'library/stdtypes.html#string-methods',
+      }),
+      py({
+        id: 'py-copies',
+        title: 'Know when two names share a list',
+        minutes: 6,
+        why: 'Grid questions are common, and Python has a short way to make a grid that looks right and isn’t. Change one row and they all change.',
+        steps: [
+          '`b = a` gives the same list a second name, as in JavaScript. `a == b` compares the contents. `a is b` asks if they’re the same object.',
+          '`[0] * 3` is fine for numbers and text. `[[0] * 3] * 2` puts the same row in twice. Write `[[0] * 3 for _ in range(2)]` for separate rows.',
+          '`a[:]` and `list(a)` copy only the outer list. For a grid, copy each row: `[row[:] for row in grid]`.',
+          'A function gets the caller’s own list. `items.append(x)` and `items += [x]` change it. `items = items + [x]` makes a new one.',
+        ],
+        example: `grid = [[0] * 3] * 2
+grid[0][0] = 9
+print(grid)
+# [[9, 0, 0], [9, 0, 0]]
+
+grid = [[0] * 3 for _ in range(2)]
+grid[0][0] = 9
+print(grid)
+# [[9, 0, 0], [0, 0, 0]]
+
+print([1, 2] == [1, 2])  # True
+print([1, 2] is [1, 2])  # False`,
+        task: 'Write wall_chart(people, days, shifts). Return one row per person with one cell per day. A cell is "x" if they work that day and "-" if not. shifts is a list of pairs: person and day, both counted from 0.',
+        starter: `def wall_chart(people, days, shifts):
+    chart = [['-'] * days] * people
+    for person, day in shifts:
+        chart[person][day] = 'x'
+    return chart
+
+result = wall_chart(2, 3, [(0, 1)])`,
+        solution: `def wall_chart(people, days, shifts):
+    chart = [['-'] * days for _ in range(people)]
+    for person, day in shifts:
+        chart[person][day] = 'x'
+    return chart
+
+result = wall_chart(2, 3, [(0, 1)])`,
+        tests: [
+          [
+            'Marks a shift for one person only',
+            'wall_chart(2, 3, [(0, 1)]) == [["-", "x", "-"], ["-", "-", "-"]]',
+          ],
+          [
+            'Marks several shifts',
+            'wall_chart(3, 2, [(0, 0), (2, 1), (2, 0)]) == [["x", "-"], ["-", "-"], ["x", "x"]]',
+          ],
+          ['The same shift twice is one mark', 'wall_chart(1, 2, [(0, 1), (0, 1)]) == [["-", "x"]]'],
+          ['Every row is its own list', 'len({id(row) for row in wall_chart(3, 1, [])}) == 3'],
+          ['Without people the chart is empty', 'wall_chart(0, 3, []) == []'],
+        ],
+        hint: 'The loop is fine. Only the first line needs a change: make a new row for each person with `for _ in range(people)`.',
+        takeaway: 'Repeat numbers with *, but build rows with a comprehension.',
+        docs: docs + 'faq/programming.html#how-do-i-create-a-multidimensional-list',
       }),
       py({
         id: 'py-dicts',
@@ -215,7 +318,7 @@ result = tiles_cleaned('NNESWW')`,
         steps: [
           '`for item in items` gives you the values, like `for…of`. `range(3)` gives 0, 1 and 2.',
           '`enumerate(items)` gives the position and the value. `enumerate(items, start=1)` counts from 1.',
-          '`zip(a, b)` walks through two lists together. It stops at the end of the shorter one, without a warning.',
+          '`zip(a, b)` walks through two lists together. It stops at the end of the shorter one, without a warning. `strict=True` raises an error instead.',
         ],
         example: `names = ['Ana', 'Bo']
 scores = [8, 6, 9]
@@ -308,6 +411,60 @@ result = sale({'latte': 550, 'tea': 300, 'cocoa': None, 'water': 0})`,
         hint: 'You need both kinds of `if`: a choice with `else` before `for`, and a filter with `is not None` at the end.',
         takeaway: 'Choose at the front, filter at the end, and test for None by name.',
         docs: docs + 'tutorial/datastructures.html#list-comprehensions',
+      }),
+      py({
+        id: 'py-lazy',
+        title: 'Hand out values with yield',
+        minutes: 8,
+        why: 'A generator works like `function*` in JavaScript. Python people use it all the time, because it reads long data without holding all of it.',
+        steps: [
+          'A function with `yield` pauses at each value. Calling it runs nothing yet. A loop, `list()` or `next()` asks for the values.',
+          'Round brackets make a small one: `sum(n * n for n in nums)` adds up the squares without building a list first.',
+          'You can go through a generator only once. A second loop gets nothing, and there’s no `len()` or `[0]`.',
+          '`any(…)` and `all(…)` stop at the first clear answer. With no items, `any` is `False` and `all` is `True`.',
+        ],
+        example: `def countdown(n):
+    while n > 0:
+        yield n
+        n -= 1
+
+list(countdown(3))   # [3, 2, 1]
+
+left = countdown(3)
+next(left)           # 3
+sum(left)            # 3, from 2 + 1
+sum(left)            # 0, it's used up
+
+any(n > 5 for n in [2, 8, 4])   # True`,
+        task: 'Write batches(items, size) as a generator. It yields lists of size items, in order. The last list can be shorter, but never empty. items can be a generator too, and you should read only as much as you need.',
+        starter: `def batches(items, size):
+    found = []
+    for start in range(0, len(items), size):
+        found.append(items[start:start + size])
+    return found
+
+result = list(batches([1, 2, 3, 4, 5], 2))`,
+        solution: `def batches(items, size):
+    batch = []
+    for item in items:
+        batch.append(item)
+        if len(batch) == size:
+            yield batch
+            batch = []
+    if batch:
+        yield batch
+
+result = list(batches([1, 2, 3, 4, 5], 2))`,
+        tests: [
+          ['The last one can be shorter', 'list(batches([1, 2, 3, 4, 5], 2)) == [[1, 2], [3, 4], [5]]'],
+          ['Never ends with an empty list', 'list(batches([1, 2, 3, 4], 2)) == [[1, 2], [3, 4]]'],
+          ['Works with a generator', 'list(batches((n * n for n in range(4)), 3)) == [[0, 1, 4], [9]]'],
+          ['Reads only what it needs', 'next(batches((12 // (3 - n) for n in range(9)), 2)) == [4, 6]'],
+          ['No items gives nothing', 'list(batches([], 3)) == []'],
+        ],
+        hint: 'Loop over `items` and collect into a list. When it’s full, `yield` it and start a new list. After the loop, yield what’s left, if anything.',
+        takeaway: 'Use yield to hand out values one at a time, and remember that a generator runs out.',
+        docs: docs + 'tutorial/classes.html#generators',
       }),
       py({
         id: 'py-sort',
@@ -461,8 +618,9 @@ result = to_buy(['bolt', 'bolt', 'nut', 'hinge'], ['bolt', 'nut', 'nut'])`,
         steps: [
           '`heapq` works on a normal list. `heapq.heappush(heap, x)` adds, and `heapq.heappop(heap)` removes and returns the smallest.',
           'Each of those takes about log n steps. Reading `heap[0]`, the smallest, takes one.',
-          'For the largest first, push negative numbers and flip the sign when you pop. To carry data along, push a tuple such as `(priority, name)`.',
-          'If a list is already sorted, `bisect.bisect_left(items, x)` finds the position for x with a binary search.',
+          'For the largest first, push negative numbers and flip the sign when you pop. Python 3.14 added `heappush_max` and `heappop_max`, but interview sites often run an older version.',
+          'To carry data along, push a tuple such as `(priority, name)`. On a tie, Python compares the next value, so that one needs an order too.',
+          'If a list is already sorted, `bisect.bisect_left(items, x)` finds the position for x with a binary search. `bisect_right` gives the position after any equal values.',
         ],
         example: `import bisect
 import heapq
@@ -516,7 +674,7 @@ result = all_done([5, 3, 2, 4], 2)`,
           '`__init__` is the constructor. Every method takes `self` first, and `self.name` stores a value. There’s no `new`: write `Node("A")`.',
           'Give branches the default `None`, so that a node without them is short to write.',
           'In a recursive function, handle `None` first. The rest can then trust that there’s a node.',
-          'Python stops at about 1,000 nested calls by default. For very deep data, use a loop and your own stack, and say so in the interview.',
+          'Python stops at about 1,000 nested calls by default. This app goes a little deeper. For very deep data, use a loop and your own stack, and say so in the interview.',
         ],
         example: `class Folder:
     def __init__(self, size, first=None, second=None):
@@ -574,6 +732,136 @@ result = longest(form)`,
         hint: 'First return 0 for `None`. Otherwise it’s 1 plus the larger result of the two sides: `max(…, …)`.',
         takeaway: 'Store branches on self, handle None first, then combine both sides.',
         docs: docs + 'tutorial/classes.html#a-first-look-at-classes',
+      }),
+      py({
+        id: 'py-records',
+        title: 'Keep fields together in a dataclass',
+        minutes: 7,
+        why: 'When a problem has things with three or four fields, tuples get hard to read. A dataclass gives each field a name and writes the dull code for you.',
+        steps: [
+          'Put `@dataclass` above a class and list the fields with their types. Python writes `__init__`, a readable `repr` and `==` for you.',
+          'The types are notes for people and tools. Python doesn’t check them while the program runs.',
+          'Fields with a default go last. A list needs `field(default_factory=list)`, so that every object gets its own. `= []` raises `ValueError`.',
+          'Two objects of a normal class are equal only if they’re the same object. Dataclasses compare field by field. Add `frozen=True` to use them in a set or as a key.',
+        ],
+        example: `from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Seat:
+    row: int
+    letter: str = 'A'
+
+print(Seat(4))
+# Seat(row=4, letter='A')
+
+print(Seat(4) == Seat(4, 'A'))   # True
+print(len({Seat(4), Seat(4)}))   # 1`,
+        task: 'Turn Order into a dataclass with number, items and paid. Without items, each order gets its own empty list. paid starts as False. Then write to_remind(orders): the numbers of orders that have items and aren’t paid.',
+        starter: `from dataclasses import dataclass, field
+
+class Order:
+    def __init__(self, number, items=[], paid=False):
+        self.number = number
+        self.items = items
+        self.paid = paid
+
+def to_remind(orders):
+    return [order.number for order in orders if not order.paid]
+
+result = to_remind([Order(1, ['pen']), Order(2), Order(3, ['cup'], True)])`,
+        solution: `from dataclasses import dataclass, field
+
+@dataclass
+class Order:
+    number: int
+    items: list[str] = field(default_factory=list)
+    paid: bool = False
+
+def to_remind(orders):
+    return [order.number for order in orders if order.items and not order.paid]
+
+result = to_remind([Order(1, ['pen']), Order(2), Order(3, ['cup'], True)])`,
+        tests: [
+          [
+            'Equal fields make equal orders',
+            'Order(1, ["pen"]) == Order(1, ["pen"]) and Order(1) != Order(2)',
+          ],
+          ['Shows its fields', 'repr(Order(7)) == "Order(number=7, items=[], paid=False)"'],
+          ['Each order gets its own list', 'Order(1).items is not Order(2).items'],
+          [
+            'Finds unpaid orders with items',
+            'to_remind([Order(1, ["pen"]), Order(2), Order(3, ["cup"], True), Order(4, ["mug"])]) == [1, 4]',
+          ],
+          ['No orders gives an empty list', 'to_remind([]) == []'],
+        ],
+        hint: 'Delete `__init__`, add `@dataclass` above the class and write one line per field: `paid: bool = False`. An empty list counts as false.',
+        takeaway: 'Use @dataclass for things with fields, and default_factory for a fresh list.',
+        docs: docs + 'library/dataclasses.html',
+      }),
+      py({
+        id: 'py-cache',
+        title: 'Remember answers in a recursion',
+        minutes: 9,
+        why: 'Interviewers often ask for a recursive helper inside your function. Python has one trap there, and one import that makes slow recursion fast.',
+        steps: [
+          'An inner function can read variables from outside. If it assigns to one, as in `total += 1`, Python treats the name as local and raises `UnboundLocalError`.',
+          '`nonlocal total` tells it to use the outer one. You don’t need it for `found.append(x)`, because that changes the list and not the name.',
+          '`@cache` from `functools` remembers the result for each input. When the same input comes back, the function doesn’t run again.',
+          'Inputs must work as dictionary keys. Pass a number or a tuple, not a list. Put the cached helper inside your function, so that every call starts fresh.',
+        ],
+        example: `from functools import cache
+
+def paths(rows, cols):
+    # Ways through a grid, moving right or down
+    @cache
+    def walk(r, c):
+        if r == rows - 1 or c == cols - 1:
+            return 1
+        return walk(r + 1, c) + walk(r, c + 1)
+
+    return walk(0, 0)
+
+paths(3, 3)     # 6
+paths(16, 16)   # 155117520`,
+        task: 'A coach fills a session with exercises. Write plans(minutes, lengths), where lengths lists the minutes an exercise can take. Count the ways to fill the session exactly. Order matters, and an exercise can repeat. An empty session has one way.',
+        starter: `from functools import cache
+
+def plans(minutes, lengths):
+    total = 0
+
+    def fill(left):
+        if left == 0:
+            total += 1
+        for length in lengths:
+            if length <= left:
+                fill(left - length)
+
+    fill(minutes)
+    return total
+
+result = plans(20, [5, 10])`,
+        solution: `from functools import cache
+
+def plans(minutes, lengths):
+    @cache
+    def fill(left):
+        if left == 0:
+            return 1
+        return sum(fill(left - length) for length in lengths if length <= left)
+
+    return fill(minutes)
+
+result = plans(20, [5, 10])`,
+        tests: [
+          ['Counts each order', 'plans(20, [5, 10]) == 5'],
+          ['Some sessions can’t be filled', 'plans(15, [10]) == 0'],
+          ['An empty session has one way', 'plans(0, [5]) == 1'],
+          ['Each call uses its own lengths', 'plans(12, [4]) == 1 and plans(12, [4, 8]) == 3'],
+          ['Handles a long session', 'plans(300, [5, 10, 15]) == 4680045560037375'],
+        ],
+        hint: 'Let `fill` return a number and not change `total`. It’s 1 when nothing is left. Otherwise, add up `fill(left - length)` for each length that fits. Then put `@cache` above it.',
+        takeaway: 'Return values from the helper, cache it, and use nonlocal only when you must assign.',
+        docs: docs + 'library/functools.html#functools.cache',
       }),
       py({
         id: 'py-debug',
@@ -685,8 +973,8 @@ result = new_visitors([7, 3, 7, 9], [3, 4])`,
             '(lambda t, k: new_visitors(t, k) == [1] and t == [1, 1, 2] and k == [2])([1, 1, 2], [2])',
           ],
           [
-            'Copes with 40,000 ids in each list',
-            'new_visitors(list(range(40000)), list(range(40000, 80000))) == list(range(40000))',
+            'Copes with 60,000 ids in each list',
+            'new_visitors(list(range(60000)), list(range(60000, 120000))) == list(range(60000))',
           ],
         ],
         hint: 'The starter is right but slow, so it runs out of time. Make one set from `known` before the loop and add each new id to it.',
@@ -701,7 +989,7 @@ result = new_visitors([7, 3, 7, 9], [3, 4])`,
         steps: [
           'Restate the task and ask about the edges. Is the log sorted? Does exactly the limit count?',
           'Say the simple way first: compare every request with all the others of the same user. Then say what repeats.',
-          'Pick the parts you know: `defaultdict(deque)` keeps the recent times per user. Old times leave on the left.',
+          'Pick the parts you know: `defaultdict(deque)` keeps the recent times per user. Old times leave on the left. Use clear names in `snake_case`.',
           'Run one small example by hand, line by line, before you run the code. Then name the time and the memory.',
         ],
         example: `limit 2, window 10

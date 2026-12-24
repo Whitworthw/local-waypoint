@@ -75,7 +75,8 @@ function workerRun(l, code, tests, finish) {
  })().catch(e=>self.postMessage({error:e.message||String(e)}))`
   return start(body, finish)
 }
-const pythonBody = (code, tests) => `${PY_ENGINE}
+// The engine is written as modules, which are strict. Without this line, text methods such as strip() fail.
+export const pythonBody = (code, tests) => `"use strict";${PY_ENGINE}
 const logs=[];try{
 const py=WaypointPython.start(${JSON.stringify(code)},{print:t=>{if(logs.length<200)logs.push(t)}});
 const checks=${JSON.stringify(tests.map(([, e]) => e))}.map(e=>{try{return {ok:py.truthy(py.eval(e))}}catch(x){return {ok:false,error:WaypointPython.describe(x)}}});
@@ -174,7 +175,12 @@ export function run(frame, l, source, check, callback) {
     callback(data)
   }
   timer = setTimeout(
-    () => finish({ error: 'Time limit reached. Check for a loop or an unfinished promise.' }),
+    () =>
+      finish({
+        error: l.py
+          ? 'Stopped after two seconds. Check for a loop that never ends, or a step that gets slow with long lists.'
+          : 'Time limit reached. Check for a loop or an unfinished promise.',
+      }),
     l.mode === 'js' ? 2000 : 4500,
   )
   try {
