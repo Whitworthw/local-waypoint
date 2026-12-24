@@ -1,5 +1,6 @@
 // The parts of Python’s standard library that interview code uses.
 import * as C from './python-core.js'
+import * as M from './python-math.js'
 import {
   B,
   big,
@@ -854,8 +855,8 @@ for (const n of ['deque', 'defaultdict', 'OrderedDict', 'Counter']) T[n].from$ =
 const needList = (h, name) => {
   if (!Array.isArray(h))
     throw typeError(
-      name === 'heapify'
-        ? `heapify() argument must be list, not ${nameOf(h)}`
+      /^heap(ify|pop(_max)?$)/.test(name)
+        ? `${name}() argument must be list, not ${nameOf(h)}`
         : `${name}() argument 1 must be list, not ${nameOf(h)}`,
     )
 }
@@ -960,11 +961,30 @@ function* merge(all, by, reverse) {
     siftUp(heads, 0, before)
   }
 }
+// The same steps as CPython: a heap of the best n so far, with ties in the order of the list.
 const extremes =
-  (reverse) =>
+  (large) =>
   (n, items, by = null) => {
-    const list = sortList([...it(items)], by, reverse)
-    return list.slice(0, Math.max(0, idx(n)))
+    n = idx(n)
+    const f = by === null ? null : callable(by)
+    if (Array.isArray(items) && n >= items.length) return sortList([...items], by, large).slice(0, n)
+    const first = large ? (n === 1 ? (a, b) => truthy(C.gt(a, b)) : (a, b) => less(b, a)) : less
+    const better = (a, b) => (same(a.k, b.k) ? a.at < b.at : first(a.k, b.k))
+    const worse = (a, b) => better(b, a)
+    const h = []
+    if (n <= 0) return h
+    let at = 0
+    for (const v of it(items)) {
+      const k = f ? f(v) : v
+      if (h.length < n) {
+        h.push({ k, v, at: at++ })
+        if (h.length === n) for (let i = (n >> 1) - 1; i >= 0; i--) siftUp(h, i, worse)
+      } else if (first(k, h[0].k)) {
+        h[0] = { k, v, at: at++ }
+        siftUp(h, 0, worse)
+      }
+    }
+    return h.sort((a, b) => (better(a, b) ? -1 : 1)).map((x) => x.v)
   }
 module('heapq', {
   ...heap(less, ''),
@@ -1071,10 +1091,10 @@ function logBig(v, base) {
       const cut = BigInt(n - 60)
       const x = Number(v >> cut)
       return base === 2
-        ? Math.log2(x) + (n - 60)
+        ? M.log2(x) + (n - 60)
         : base === 10
           ? Math.log10(x) + (n - 60) * Math.log10(2)
-          : Math.log(x) + (n - 60) * Math.LN2
+          : M.log(x) + (n - 60) * M.log(2)
     }
   }
   const x = real(v)
@@ -1083,7 +1103,7 @@ function logBig(v, base) {
       'expected a positive input' +
         (typeof v === 'bigint' || Number.isInteger(v) || typeof v === 'boolean' ? '' : `, got ${fmt(x)}`),
     )
-  return base === 2 ? Math.log2(x) : base === 10 ? Math.log10(x) : Math.log(x)
+  return base === 2 ? M.log2(x) : base === 10 ? Math.log10(x) : M.log(x)
 }
 const falling = (n, k) => {
   let r = 1n
@@ -1098,6 +1118,7 @@ const countable = (v, name) => {
 const products =
   (name) =>
   (n, k = null) => {
+    if (k !== null && typeof k !== 'bigint') k = idx(k)
     n = countable(n, 'n')
     if (k === null) return norm(falling(n, n))
     k = countable(k, 'k')
@@ -1222,8 +1243,8 @@ module(
       return flt(Math.sqrt(x))
     },
     'cbrt 1': float1(Math.cbrt),
-    'exp 1': float1(Math.exp),
-    'exp2 1': float1((x) => 2 ** x),
+    'exp 1': float1(M.exp),
+    'exp2 1': float1((x) => M.pow(2, x)),
     'expm1 1': float1(Math.expm1),
     'log 1 2'(v, base) {
       if (base === undefined) return flt(logBig(v))
@@ -1237,15 +1258,15 @@ module(
     'pow 2'(a, b) {
       const [x, y] = [real(a), real(b)]
       if (x === 1 || y === 0) return new Float(1)
-      const r = x ** y
+      const r = M.pow(x, y)
       if (r !== r && x === x && y === y) throw valueError('math domain error')
       if (!Number.isFinite(r) && Number.isFinite(x) && Number.isFinite(y))
         throw x ? err('OverflowError', 'math range error') : valueError('math domain error')
       return flt(r)
     },
-    'sin 1': float1(Math.sin, finite),
-    'cos 1': float1(Math.cos, finite),
-    'tan 1': float1(Math.tan, finite),
+    'sin 1': float1(M.sin, finite),
+    'cos 1': float1(M.cos, finite),
+    'tan 1': float1(M.tan, finite),
     'asinh 1': float1(Math.asinh),
     'acosh 1': float1(Math.acosh, (x) => `expected argument value not less than 1, got ${fmt(x)}`),
     'atanh 1': float1(
@@ -1285,10 +1306,10 @@ module(
       const r = m < c ? m : m > c ? -c : m - 2 * ((0.5 * (z - m)) % y)
       return flt(x < 0 ? -r : r)
     },
-    'asin 1': float1(Math.asin, (x) => `expected a number in range from -1 up to 1, got ${fmt(x)}`),
-    'acos 1': float1(Math.acos, (x) => `expected a number in range from -1 up to 1, got ${fmt(x)}`),
-    'atan 1': float1(Math.atan),
-    'atan2 2': (a, b) => flt(Math.atan2(real(a), real(b))),
+    'asin 1': float1(M.asin, (x) => `expected a number in range from -1 up to 1, got ${fmt(x)}`),
+    'acos 1': float1(M.acos, (x) => `expected a number in range from -1 up to 1, got ${fmt(x)}`),
+    'atan 1': float1(M.atan),
+    'atan2 2': (a, b) => flt(M.atan2(real(a), real(b))),
     'sinh 1': float1(Math.sinh),
     'cosh 1': float1(Math.cosh),
     'tanh 1': float1(Math.tanh),
@@ -1874,7 +1895,8 @@ module(
       const g = callable(f)
       return (v) => new CmpKey(g, v)
     },
-    'partial 1 * kw'(f, ...a) {
+    'partial 0 * kw'(f, ...a) {
+      if (f === undefined || f instanceof KW) throw typeError("type 'partial' takes at least one argument")
       const kw = lastKw(a)
       wrapped(f)
       return new Partial(f, a, kw || [])
@@ -2520,9 +2542,9 @@ const randomTable = (get) => {
       t.next = null
       if (z === null || z === undefined) {
         const x = t.random() * 2 * Math.PI
-        const g = Math.sqrt(-2 * Math.log(1 - t.random()))
-        z = Math.cos(x) * g
-        t.next = Math.sin(x) * g
+        const g = Math.sqrt(-2 * M.log(1 - t.random()))
+        z = M.cos(x) * g
+        t.next = M.sin(x) * g
       }
       return add(mu, C.mul(flt(z), sigma))
     },
@@ -2532,10 +2554,10 @@ const randomTable = (get) => {
         const u = t.random()
         const v = 1 - t.random()
         const z = (1.7155277699214135 * (u - 0.5)) / v
-        if ((z * z) / 4 <= -Math.log(v)) return add(mu, C.mul(flt(z), sigma))
+        if ((z * z) / 4 <= -M.log(v)) return add(mu, C.mul(flt(z), sigma))
       }
     },
-    'expovariate 0 1 lambd': (rate = new Float(1)) => C.div(flt(-Math.log(1 - get().random())), rate),
+    'expovariate 0 1 lambd': (rate = new Float(1)) => C.div(flt(-M.log(1 - get().random())), rate),
     'triangular 0 3 low high mode'(low = new Float(0), high = new Float(1), mode = null) {
       let u = get().random()
       const [a, b] = [toFloat(low), toFloat(high)]

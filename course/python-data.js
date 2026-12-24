@@ -305,10 +305,11 @@ const rootOf = ([a, b]) => {
   const bits = (x) => x.toString(2).length
   let shift = BigInt(bits(b) - bits(a) + 140)
   if (shift & 1n) shift++
-  const n = shift >= 0n ? (a << shift) / b : a / (b << -shift)
-  const r = B.$isqrt(n)
+  if (shift >= 0n) a <<= shift
+  else b <<= -shift
+  const r = BigInt(B.$isqrt(a / b))
   const half = shift / 2n
-  const odd = BigInt(r) | 1n
+  const odd = r * r * b === a ? r : r | 1n
   return flt(half >= 0n ? C.bigDivide(odd, 1n << half) : Number(odd << -half))
 }
 const spread = (v, less, name, mean) => {

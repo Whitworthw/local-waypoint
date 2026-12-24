@@ -223,11 +223,17 @@ const dict = kwType((...a) => {
   return d
 })
 defineType('dict', dict, Dict)
-const set = (v) => (v === undefined ? new PySet() : setOf(it(v)))
+const set = (v) =>
+  v === undefined ? new PySet() : setOf(v instanceof Dict || v instanceof PySet ? v : it(v))
 defineType('set', set, PySet)
 defineType(
   'frozenset',
-  (v) => (v === undefined ? new FrozenSet() : v instanceof FrozenSet ? v : setOf(it(v), FrozenSet)),
+  (v) =>
+    v === undefined
+      ? new FrozenSet()
+      : v instanceof FrozenSet
+        ? v
+        : setOf(v instanceof Dict || v instanceof PySet ? v : it(v), FrozenSet),
   FrozenSet,
 )
 defineType('property', C.property, Hidden)
@@ -444,7 +450,15 @@ for (const V of [Keys, Values, Items])
       { self: true, bi: true },
     ),
   })
-const others = (a) => a.map((x) => (x instanceof PySet ? x : setOf(it(x))))
+// The message names only the value itself in these methods.
+const plain = (f) => {
+  try {
+    return f()
+  } catch (e) {
+    throw e.unhashable ? typeError(`unhashable type: '${e.unhashable}'`) : e
+  }
+}
+const others = (a) => a.map((x) => (x instanceof PySet ? x : plain(() => setOf(it(x)))))
 const reading = {
   'copy 0'() {
     return this.constructor === FrozenSet
@@ -452,41 +466,53 @@ const reading = {
       : setOf(this, this.constructor === FrozenSet ? FrozenSet : PySet)
   },
   'union 0 *'(...a) {
-    return others(a).reduce(
-      (x, y) => setOp('|', x, y),
-      setOf(this, this instanceof FrozenSet ? FrozenSet : PySet),
-    )
+    const s = setOf(this, this instanceof FrozenSet ? FrozenSet : PySet)
+    for (const b of a)
+      if (b instanceof PySet) C.addAll(s, b)
+      else for (const v of it(b)) s.add(v)
+    return s
   },
   'intersection 0 *'(...a) {
-    return others(a).reduce(
-      (x, y) => setOp('&', x, y),
-      setOf(this, this instanceof FrozenSet ? FrozenSet : PySet),
-    )
+    const js = this instanceof FrozenSet ? FrozenSet : PySet
+    if (!a.length) return setOf(this, js)
+    let s = this
+    for (const b of a) {
+      if (b instanceof PySet) s = setOp('&', s, b)
+      else {
+        const r = new js()
+        for (const v of plain(() => [...it(b)].filter((x) => s.m.has(key(x, 'set element'))))) r.add(v)
+        s = r
+      }
+    }
+    return s
   },
   'difference 0 *'(...a) {
-    return others(a).reduce(
-      (x, y) => setOp('-', x, y),
-      setOf(this, this instanceof FrozenSet ? FrozenSet : PySet),
-    )
+    const js = this instanceof FrozenSet ? FrozenSet : PySet
+    let s = a[0] instanceof PySet ? setOp('-', this, a[0]) : setOf(this, js)
+    a.forEach((b, i) => {
+      if (i || !(b instanceof PySet)) for (const v of it(b)) s.del(v)
+    })
+    return s
   },
   'symmetric_difference 1'(b) {
-    return setOp('^', this, others([b])[0])
+    return setOp('^', this, b instanceof PySet ? b : setOf(it(b)))
   },
   'issubset 1'(b) {
     return this.cmp$('<=', others([b])[0])
   },
   'issuperset 1'(b) {
-    return this.cmp$('>=', others([b])[0])
+    if (b instanceof PySet) return this.cmp$('>=', b)
+    for (const v of it(b)) if (!this.m.has(key(v, 'set element'))) return false
+    return true
   },
   'isdisjoint 1'(b) {
-    for (const v of it(b)) if (this.has$(v)) return false
+    for (const v of it(b)) if (this.m.has(key(v, 'set element'))) return false
     return true
   },
 }
 methods(FrozenSet.prototype, 'frozenset', reading)
 const replace = (s, r) => {
-  s.m = r.m
-  s.turn = null
+  s.become(r)
   return null
 }
 methods(PySet.prototype, 'set', {
@@ -518,26 +544,27 @@ methods(PySet.prototype, 'set', {
     return C.popSet(this)
   },
   'clear 0'() {
-    this.m.clear()
-    this.turn = null
+    this.become(new PySet())
     return null
   },
   'update 0 *'(...a) {
     for (const b of a)
-      if (b instanceof PySet) {
-        for (const [h, v] of b.m) if (!this.m.has(h)) this.m.set(h, v)
-        this.turn = null
-      } else for (const v of it(b)) this.add(v)
+      if (b instanceof PySet) C.addAll(this, b)
+      else for (const v of it(b)) this.add(v)
     return null
   },
   'intersection_update 0 *'(...a) {
     return replace(this, reading['intersection 0 *'].apply(this, a))
   },
   'difference_update 0 *'(...a) {
-    return replace(this, reading['difference 0 *'].apply(this, a))
+    for (const b of a) for (const v of b === this ? [...it(b)] : it(b)) this.del(v)
+    this.turn = null
+    return null
   },
   'symmetric_difference_update 1'(b) {
-    return replace(this, setOp('^', this, others([b])[0]))
+    C.toggle(this, b instanceof PySet && b !== this ? b : setOf(b === this ? b : it(b)))
+    this.turn = null
+    return null
   },
 })
 // Numbers
@@ -690,12 +717,55 @@ function sortNow(a, _, by, reverse) {
   for (let i = 0; i < a.length; i++) keys[i] = f(a[i])
   return general(a, keys, reverse)
 }
+// The same comparisons as CPython in a list this short, so that values without an order give the same message
+// and a __lt__ that prints shows the same lines: find a run that is in order, then insert the rest one by one.
+function bySteps(a, keys, reverse) {
+  const n = a.length
+  const items = Array.from(a, (v, i) => ({ k: keys[i], v }))
+  if (reverse) items.reverse()
+  const lower = (i, j) => less(items[i].k, items[j].k)
+  const flip = (from, to) => {
+    for (to--; from < to; from++, to--) [items[from], items[to]] = [items[to], items[from]]
+  }
+  let run = 1
+  while (run < n && !lower(run, run - 1)) run++
+  if (run < n && !(run > 1 && lower(0, run - 1))) {
+    // It goes down. Equal items keep their order.
+    if (run > 1) flip(0, run)
+    let equal = 0
+    for (run++; run < n; run++) {
+      if (lower(run, run - 1)) {
+        if (equal) flip(run - equal - 1, run)
+        equal = 0
+      } else if (lower(run - 1, run)) break
+      else equal++
+    }
+    if (equal) flip(run - equal - 1, run)
+    flip(0, run)
+    while (run < n && !lower(run, run - 1)) run++
+  }
+  for (; run < n; run++) {
+    const item = items[run]
+    let from = 0
+    let to = run
+    while (from < to) {
+      const mid = (from + to) >> 1
+      if (less(item.k, items[mid].k)) to = mid
+      else from = mid + 1
+    }
+    items.copyWithin(from + 1, from, run)
+    items[from] = item
+  }
+  if (reverse) items.reverse()
+  for (let i = 0; i < n; i++) a[i] = items[i].v
+  return a
+}
 function general(a, keys, reverse) {
   const n = a.length
   const kind = kindOf(keys)
   const items = new Array(n)
   const compare = kind === 'n' ? byNumber : kind === 's' ? byText : order
-  // The same first comparisons as CPython, so that values without an order give the same message.
+  if (!kind && n < 64) return bySteps(a, keys, reverse)
   if (!kind)
     for (let i = 1; i < n; i++)
       if (reverse) less(keys[n - 1 - i], keys[n - i])
@@ -755,31 +825,26 @@ export function sum(items, from) {
   if (typeof total === 'number' || total instanceof Float) {
     const all = Array.isArray(i) ? i : [...i]
     let at = 0
-    let floats = isFloat(total)
-    if (!floats) {
-      for (; at < all.length; at++) {
-        const v = all[at]
-        if (typeof v !== 'number' || !isInt(v)) break
-        const r = total + v
-        if (!Number.isSafeInteger(r)) break
-        total = r
-      }
-      if (at === all.length) return total
-      if (isFloat(all[at])) floats = true
+    // Whole numbers first. The first float is added as usual.
+    while (at < all.length && !isFloat(total)) {
+      const v = all[at++]
+      const r = typeof v === 'number' && typeof total === 'number' && isInt(v) ? total + v : NaN
+      total = Number.isSafeInteger(r) ? r : add(total, v)
+      if (typeof total !== 'number' && typeof total !== 'bigint' && !(total instanceof Float)) break
     }
-    if (floats) {
+    if (isFloat(total) && at < all.length) {
       let s = Number(total)
       let c = 0
       for (; at < all.length; at++) {
         const v = all[at]
-        if (isFloat(v)) {
-          const x = Number(v)
-          const t = s + x
-          if (Math.abs(s) >= Math.abs(x)) c += s - t + x
-          else c += x - t + s
-          s = t
-        } else if (typeof v === 'number' || typeof v === 'boolean') s += +v
-        else break
+        if (typeof v !== 'number' && !(v instanceof Float) && typeof v !== 'boolean') {
+          if (typeof v !== 'bigint' || BigInt.asIntN(64, v) !== v) break
+        }
+        const x = Number(v)
+        const t = s + x
+        if (Math.abs(s) >= Math.abs(x)) c += s - t + x
+        else c += x - t + s
+        s = t
       }
       if (c && Number.isFinite(c)) s += c
       total = flt(s)

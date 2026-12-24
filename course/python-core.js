@@ -5,6 +5,8 @@
 // object, so that 2.0 and 2 stay different. Attributes and methods have a $ in front of their name, also on
 // the prototypes of arrays and strings, so a method call is an ordinary JavaScript method call.
 
+import { pow as power } from './python-math.js'
+
 // `astral` turns on when a string has characters that take two places in JavaScript.
 export const state = { astral: false, line: 0, track: false, current: null, out: () => {}, ids: 0 }
 const isInt = Number.isInteger
@@ -1583,7 +1585,7 @@ export function bigDivide(a, b) {
 function intOp(op, a, b) {
   if (op === '/') {
     if (!b) throw zero()
-    return flt(bigDivide(BigInt(a), BigInt(b)))
+    return flt(!a && b < 0 ? -0 : bigDivide(BigInt(a), BigInt(b)))
   }
   a = BigInt(a)
   b = BigInt(b)
@@ -1640,7 +1642,7 @@ function floatOp(op, a, b) {
       if (a < 0 && Number.isFinite(a) && Number.isFinite(b) && !isInt(b))
         throw unsupported('this power gives a complex number, which isn’t supported here')
       if (a === 1 || (a === -1 && !Number.isFinite(b) && b === b)) return new Float(1)
-      const r = a ** b
+      const r = power(a, b)
       if (!Number.isFinite(r) && Number.isFinite(a) && Number.isFinite(b))
         throw err('OverflowError', 34, 'Numerical result out of range')
       return flt(r)
@@ -2569,9 +2571,27 @@ export class PySet {
   constructor() {
     this.m = new Map()
     this.turn = null
+    this.size = 8
+    this.placed = 0
+    this.dead = 0
   }
   size$() {
     return this.m.size
+  }
+  // Takes the contents of another set.
+  become(b) {
+    this.m = b.m
+    this.size = b.size
+    this.placed = b.placed
+    this.dead = b.dead
+    this.turn = null
+  }
+  drop(h) {
+    const { m } = this
+    if (!m.has(h)) return false
+    if (m.size + this.dead > 4 && m.size > this.placed && sizeOf(this) !== this.size) settle(this)
+    this.dead++
+    return this.m.delete(h)
   }
   add(v) {
     const h = key(v, 'set element')
@@ -2582,7 +2602,7 @@ export class PySet {
   }
   del(v) {
     if (Array.isArray(v) || v instanceof Dict) key(v, 'set element')
-    return this.m.delete(v instanceof PySet ? frozenKey(v) : key(v, 'set element'))
+    return this.drop(v instanceof PySet ? frozenKey(v) : key(v, 'set element'))
   }
   has$(v) {
     return this.m.has(v instanceof PySet ? frozenKey(v) : key(v, 'set element'))
@@ -2621,9 +2641,13 @@ export class PySet {
   }
   iop$(op, b) {
     if (this instanceof FrozenSet) return undefined
-    const r = this.op$(op, b)
-    if (r === undefined) return undefined
-    this.m = r.m
+    if (b instanceof View && b.what !== 1) b = b.asSet()
+    if (!(b instanceof PySet)) return undefined
+    if (op === '|') addAll(this, b)
+    else if (op === '-') for (const h of [...b.m.keys()]) this.drop(h)
+    else if (op === '^') toggle(this, b === this ? setOf(b) : b)
+    else if (op === '&') this.become(setOp('&', this, b))
+    else return undefined
     this.turn = null
     return this
   }
@@ -2640,79 +2664,251 @@ for (const k of 'add remove discard pop clear update intersection_update differe
 ))
   hidden(FrozenSet.prototype, '$' + k, undefined)
 const frozenKey = (s) => '\0f' + [...s.m.keys()].map(part).sort().join('')
-export function setOf(items, js = PySet) {
+// `constant` is for a set written out with three or more constants, which CPython copies from a constant.
+export function setOf(items, js = PySet, constant = false) {
   const s = new js()
   const m = s.m
-  if (items instanceof PySet) s.m = new Map(items.m)
-  else
-    for (const v of items) {
-      const h = key(v, 'set element')
-      if (h === v) {
-        if (!m.has(h)) m.set(h, v)
-      } else if (!m.has(h)) m.set(h, v)
-    }
+  if (items instanceof PySet) {
+    copyInto(s, items)
+    return s
+  }
+  if (items instanceof Dict) {
+    if (items.m.size > 4) s.size = fit(items.m.size * 2)
+    items = it(items)
+  }
+  for (const v of items) {
+    const h = key(v, 'set element')
+    if (!m.has(h)) m.set(h, v)
+  }
+  if (constant) copyInto(s, s)
   return s
+}
+function copyInto(s, b) {
+  const n = b.m.size
+  if (n > 4 || (n > 1 && (b.size > 8 || b.dead))) {
+    const size = n > 4 ? fit(n * 2) : 8
+    const order = n < FEW ? setOrder(b) : null
+    if (Array.isArray(order) && (order.size !== size || order.dead)) {
+      s.m = new Map(order.map((v) => [key(v), v]))
+      s.size = size
+      s.placed = n
+      return
+    }
+  }
+  if (s !== b) s.m = new Map(b.m)
+  s.size = b.size
+  s.placed = b.placed
+  s.dead = n && b.dead
+}
+// Adds all of another set.
+export function addAll(s, b) {
+  s.turn = null
+  const n = s.m.size
+  const more = b.m.size
+  if (!n) return copyInto(s, b)
+  let from = b.m
+  if (n < FEW && more < FEW) {
+    const fill = n + more + s.dead
+    if (fill > 4 && fill * 5 >= (sizeOf(s) - 1) * 3) {
+      settle(s)
+      s.dead = 0
+      s.size = fit((n + more) * 2)
+    }
+    const order = more > 1 ? setOrder(b) : null
+    if (Array.isArray(order)) from = order.map((v) => [key(v), v])
+  }
+  for (const [h, v] of from) if (!s.m.has(h)) s.m.set(h, v)
 }
 export function setOp(op, a, b) {
-  const s = new (a instanceof FrozenSet ? FrozenSet : PySet)()
-  const m = s.m
-  if (op === '&') {
-    const [x, y] = a.m.size > b.m.size ? [b, a] : [a, b]
-    for (const [h, v] of x.m) if (y.m.has(h)) m.set(h, v)
-  } else if (op === '|') {
-    s.m = new Map(a.m)
-    for (const [h, v] of b.m) if (!s.m.has(h)) s.m.set(h, v)
-  } else {
-    for (const [h, v] of a.m) if (!b.m.has(h)) m.set(h, v)
-    if (op === '^') for (const [h, v] of b.m) if (!a.m.has(h)) m.set(h, v)
+  const js = a instanceof FrozenSet ? FrozenSet : PySet
+  if (op === '|') {
+    const s = setOf(a, js)
+    addAll(s, b)
+    return s
   }
+  if (op === '^') {
+    const s = setOf(b, js)
+    toggle(s, a)
+    return s
+  }
+  if (op === '-' && a.m.size >> 2 > b.m.size) {
+    const s = setOf(a, js)
+    for (const h of b.m.keys()) s.drop(h)
+    return s
+  }
+  const s = new js()
+  const m = s.m
+  const [x, y] = op === '&' && b.m.size <= a.m.size ? [b, a] : [a, b]
+  const want = op === '&'
+  for (const [h, v] of x.m) if (y.m.has(h) === want) m.set(h, v)
+  if (m.size > 1 && x.m.size < FEW) reorder(s, x)
   return s
 }
-// CPython shows a set of ints in the order of its hash table. Fill the same table to get the same order.
-// Other values come in the order they were added, because CPython shuffles text on every run.
+// Takes out what is in b, and adds the rest of b.
+export function toggle(s, b) {
+  const order = b.m.size < FEW ? setOrder(b) : b.m.values()
+  for (const v of order) {
+    const h = key(v)
+    if (!s.drop(h)) s.m.set(h, v)
+  }
+}
+// The elements of s, in the order in which they are found in x.
+function reorder(s, x) {
+  const all = setOrder(x)
+  if (!Array.isArray(all)) return
+  const m = new Map()
+  for (const v of all) {
+    const h = key(v)
+    if (s.m.has(h)) m.set(h, v)
+  }
+  s.m = m
+}
+
+// CPython shows a set in the order of its hash table. Fill the same table to get the same order. This is for
+// numbers, None and tuples of them. Other values come in the order they were added, because CPython
+// shuffles text on every run.
+//
+// A set that was made from another set remembers how: its first `placed` elements went into a table with
+// room for `size`, in that order. `dead` counts the places that elements left behind when they were removed.
+const P1 = [0x9e3779b1, 0x85ebca87]
+const P2 = [0xc2b2ae3d, 0x27d4eb4f]
+let high = 0
+let low = 0
+// (high, low) times b, in 64 bits.
+function times([bh, bl]) {
+  const a0 = low & 65535
+  const a1 = low >>> 16
+  const b0 = bl & 65535
+  const b1 = bl >>> 16
+  const x = a0 * b0
+  const y = a1 * b0 + (x >>> 16)
+  const z = a0 * b1 + (y & 65535)
+  const carry = a1 * b1 + Math.floor(y / 65536) + Math.floor(z / 65536)
+  high = (carry + Math.imul(high, bl) + Math.imul(low, bh)) >>> 0
+  low = (((z & 65535) << 16) | (x & 65535)) >>> 0
+}
+// Puts the hash of v into (high, low). False if it isn't the same on every run.
+function hashOf(v) {
+  if (typeof v === 'number' && isInt(v)) {
+    if (v === -1) v = -2
+    high = Math.floor(v / 4294967296) >>> 0
+    low = v >>> 0
+    return true
+  }
+  if (v instanceof Tuple && v.$__hash__ === undefined && v.cls === T.tuple) {
+    let h = 0x27d4eb2f
+    let l = 0x165667c5
+    for (const x of v.a) {
+      if (!hashOf(x)) return false
+      times(P2)
+      l += low
+      h = (h + high + (l > 4294967295 ? 1 : 0)) >>> 0
+      l >>>= 0
+      high = ((h << 31) | (l >>> 1)) >>> 0
+      low = ((l << 31) | (h >>> 1)) >>> 0
+      times(P1)
+      h = high
+      l = low
+    }
+    l += (v.a.length ^ 0x165667c5 ^ 3527539) >>> 0
+    high = (h + 0x27d4eb2f + (l > 4294967295 ? 1 : 0)) >>> 0
+    low = l >>> 0
+    if (high === 4294967295 && low === 4294967295) {
+      high = 0
+      low = 1546275796
+    }
+    return true
+  }
+  if (
+    v !== null &&
+    typeof v !== 'number' &&
+    typeof v !== 'boolean' &&
+    typeof v !== 'bigint' &&
+    !(v instanceof Float)
+  )
+    return false
+  const h = BigInt.asUintN(64, BigInt(hooks.hash(v)))
+  high = Number(h >> 32n)
+  low = Number(h & 4294967295n)
+  return true
+}
+// The order of a set this small is worked out again when it is copied. Larger sets take the short way.
+const FEW = 65
+const fit = (n) => {
+  let size = 8
+  while (size <= n) size *= 2
+  return size
+}
+const grown = (used) => fit(used > 50000 ? used * 2 : used * 4)
+// The size of the table that CPython would have now.
+function sizeOf(s) {
+  let { size, dead } = s
+  for (;;) {
+    const full = Math.max(Math.ceil(((size - 1) * 3) / 5) - dead, s.placed + 1)
+    if (s.m.size < full) return size
+    size = grown(full)
+    dead = 0
+  }
+}
+// Fixes the size of the table. Called before elements leave, because a table never gets smaller.
+function settle(s) {
+  const order = s.m.size < FEW ? setOrder(s) : null
+  const size = sizeOf(s)
+  if (size !== s.size) s.dead = 0
+  s.size = size
+  s.placed = s.m.size
+  if (Array.isArray(order)) s.m = new Map(order.map((v) => [key(v), v]))
+}
 export function setOrder(s) {
-  if (s.m.size < 2) return s.m.values()
-  for (const h of s.m.keys()) if (typeof h !== 'number' || !isSafe(h)) return s.m.values()
-  let mask = 7
-  let table = new Array(8)
-  let used = 0
-  const slot = (h) => {
-    const code = h === -1 ? -2 : h
-    if (code >= 0 && code <= mask) {
-      if (table[code] === undefined) return code
-    }
-    let perturb = code < 0 ? BigInt.asUintN(64, BigInt(code)) : code
-    let i
-    if (typeof perturb === 'bigint') i = Number(perturb & BigInt(mask))
-    else i = perturb % (mask + 1)
+  const n = s.m.size
+  if (n < 2) return s.m.values()
+  const all = new Array(n)
+  const highs = new Uint32Array(n)
+  const lows = new Uint32Array(n)
+  let at = 0
+  for (const v of s.m.values()) {
+    if (!hashOf(v)) return s.m.values()
+    all[at] = v
+    highs[at] = high
+    lows[at++] = low
+  }
+  const size = s.size
+  let { dead } = s
+  let mask = size - 1
+  let table = new Int32Array(size).fill(-1)
+  const place = (k) => {
+    let h = highs[k]
+    let l = lows[k]
+    let i = l & mask
     for (;;) {
-      const probes = i + 9 <= mask ? 9 : 0
-      for (let j = 0; j <= probes; j++) if (table[i + j] === undefined) return i + j
-      if (typeof perturb === 'bigint') {
-        perturb >>= 5n
-        i = Number((BigInt(i) * 5n + 1n + perturb) & BigInt(mask))
-        if (perturb < 9007199254740991n) perturb = Number(perturb)
-      } else {
-        perturb = Math.floor(perturb / 32)
-        i = (i * 5 + 1 + perturb) % (mask + 1)
-      }
+      const end = i + 9 <= mask ? i + 9 : i
+      for (let j = i; j <= end; j++)
+        if (table[j] < 0) {
+          table[j] = k
+          return
+        }
+      l = ((l >>> 5) | (h << 27)) >>> 0
+      h >>>= 5
+      i = (Math.imul(i, 5) + 1 + l) & mask
     }
   }
-  for (const h of s.m.keys()) {
-    table[slot(h)] = h
-    used++
-    if (used * 5 >= mask * 3) {
-      const want = used > 50000 ? used * 2 : used * 4
-      let size = 8
-      while (size <= want) size *= 2
+  for (let k = 0; k < n; k++) {
+    place(k)
+    const used = k + 1
+    if (used > s.placed && (used + dead) * 5 >= mask * 3) {
+      dead = 0
       const old = table
-      table = new Array(size)
-      mask = size - 1
-      for (let i = 0; i < old.length; i++) if (old[i] !== undefined) table[slot(old[i])] = old[i]
+      const next = grown(used)
+      table = new Int32Array(next).fill(-1)
+      mask = next - 1
+      for (let i = 0; i < old.length; i++) if (old[i] >= 0) place(old[i])
     }
   }
-  const out = []
-  for (let i = 0; i < table.length; i++) if (table[i] !== undefined) out.push(s.m.get(table[i]))
+  const out = new Array(n)
+  let k = 0
+  for (let i = 0; i <= mask; i++) if (table[i] >= 0) out[k++] = all[table[i]]
+  out.size = mask + 1
+  out.dead = dead
   return out
 }
 export function popSet(s) {
@@ -2724,7 +2920,7 @@ export function popSet(s) {
     while (s.turn.length && !s.m.has(key(v)))
   }
   if (v === undefined || !s.m.has(key(v))) v = s.m.values().next().value
-  s.m.delete(key(v))
+  s.drop(key(v))
   return v
 }
 
@@ -2804,7 +3000,7 @@ export function repr(x) {
   if (x instanceof Exc) return x.cls.cname + '(' + x.$args.a.map(repr).join(', ') + ')'
   if (x instanceof Range) return `range(${x.$start}, ${x.$stop}${x.$step === 1 ? '' : ', ' + x.$step})`
   if (x instanceof Keys || x instanceof Values || x instanceof Items)
-    return nameOf(x) + '([' + Array.from(x, repr).join(', ') + '])'
+    return (x.d.cls === T.OrderedDict ? 'o' : '') + nameOf(x) + '([' + Array.from(x, repr).join(', ') + '])'
   if (x instanceof Slice) return `slice(${repr(x.$start)}, ${repr(x.$stop)}, ${repr(x.$step)})`
   if (x instanceof Module) return `<module '${x.mod$}' (built-in)>`
   if (x instanceof Gen) return `<generator object ${x.name} at ${address(x)}>`
