@@ -133,13 +133,13 @@ function Run({ kind, unit, list, title, again }) {
           </div>
         )}
         <div className="row wrapButtons">
-          <button className="btn primary" onClick={again}>
+          <a className="btn primary" href="#path">
+            Done for now
+          </a>
+          <button className="btn" onClick={again}>
             <RotateCcw />
             Go again
           </button>
-          <a className="btn" href="#path">
-            Stop here
-          </a>
         </div>
       </section>
     )

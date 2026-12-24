@@ -339,6 +339,8 @@ function Badges({ s, full }) {
     </section>
   )
 }
+// Set once a path is picked, so the full course is a real choice too.
+let picked = false
 function PathPicker({ s, close }) {
   return (
     <Modal title="Choose your path" close={close}>
@@ -352,6 +354,7 @@ function PathPicker({ s, close }) {
             key={p.id}
             aria-pressed={p.id === s.path.id}
             onClick={() => {
+              picked = true
               selectPath(p.id)
               close()
               // The new path replaces the button that opened this dialog.
@@ -392,7 +395,7 @@ function PathPicker({ s, close }) {
 }
 function Path({ s, open }) {
   const plan = s.path
-  const newcomer = plan.id === 'all' && !s.last && !s.days.size && !extras.plan.started
+  const newcomer = !picked && plan.id === 'all' && !s.last && !s.days.size && !extras.plan.started
   const withPlan = planned()
   const first = todayItems(s).find((i) => !i.done && i.id !== 'arcade')
   const u = byUnit[s.next.unit],

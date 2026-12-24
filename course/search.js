@@ -30,7 +30,7 @@ const matcher = (query) => {
     const whole = new RegExp('(^|[^a-z0-9])' + word.replace(/[^a-z0-9]/g, '\\$&') + '($|[^a-z0-9])')
     return (text) => whole.test(text)
   })
-  return (text) => tests.length > 0 && tests.every((t) => t(plain(text)))
+  return (text) => tests.length > 0 && tests.every((t) => t(text))
 }
 
 // The words next to each other and complete, as in “system design” or “star”.
@@ -42,20 +42,26 @@ const phrase = (query) => {
   return (title) => whole.test(plain(title))
 }
 
+// All words of a lesson, prepared once, because every key press reads them all.
+const texts = new WeakMap()
+const textOf = (l, module) => {
+  if (!texts.has(l))
+    texts.set(l, plain([l.title, module, l.task, l.why, l.example, l.challenge, ...l.steps].join(' ')))
+  return texts.get(l)
+}
+
 // Every word has to appear somewhere in the lesson. Titles come first because
 // Enter opens the first match, then lessons from a module with that name.
 export function search(lessons, query, moduleTitle) {
   const has = matcher(query)
   const whole = phrase(query)
-  const matches = lessons.filter((l) =>
-    has([l.title, moduleTitle(l), l.task, l.why, l.example, l.challenge, ...l.steps].join(' ')),
-  )
+  const matches = lessons.filter((l) => has(textOf(l, moduleTitle(l))))
   const rank = (l) => {
     const module = moduleTitle(l)
     if (whole(l.title)) return 0
     if (whole(module)) return 1
-    if (has(l.title)) return 2
-    return has(module) ? 3 : has(module + ' ' + l.title) ? 4 : 5
+    if (has(plain(l.title))) return 2
+    return has(plain(module)) ? 3 : has(plain(module + ' ' + l.title)) ? 4 : 5
   }
   return matches
     .map((l) => [rank(l), l])
@@ -98,7 +104,7 @@ export function findPages(query, problems, units = []) {
     return t.startsWith(text) && !/[a-z0-9]/.test(t[text.length] || '')
   }
   const found = pages
-    .filter(([, title, more]) => has(title + ' ' + more))
+    .filter(([, title, more]) => has(plain(title + ' ' + more)))
     .map(([id, title]) => ({
       href: '#' + id,
       title,
@@ -106,7 +112,7 @@ export function findPages(query, problems, units = []) {
       exact: text.length > 2 && plain(title).startsWith(text),
     }))
   const modules = units
-    .filter((u) => has(u.title))
+    .filter((u) => has(plain(u.title)))
     .sort((a, b) => whole(b.title) - whole(a.title))
     .slice(0, 4)
     .map((u) => ({
@@ -120,7 +126,7 @@ export function findPages(query, problems, units = []) {
     text.length < 3
       ? []
       : problems
-          .filter((p) => has(p.title))
+          .filter((p) => has(plain(p.title)))
           .slice(0, 6)
           .map((p) => ({ href: '#problems/' + p.id, title: p.title, kind: 'Coding problem' }))
   const rank = (p) => (p.exact ? 0 : p.unit ? 1 : 2)

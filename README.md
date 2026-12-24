@@ -1,12 +1,12 @@
 # Local Waypoint
 
-Practice engineering, data, design, operations and people skills for a job in 2027. Solve short lessons, take a 60-second test, blast bugs in an arcade game or run a small company. It all works in your browser, on a phone or a computer.
+Get ready for a job in engineering, data, design, operations or HR in 2027. Turn a job ad into a daily plan, learn in short lessons, solve coding problems and rehearse a real interview round. It all works offline in your browser, on a phone or a computer.
 
 **[Download Local Waypoint for Mac, Windows or Linux](https://github.com/Whitworthw/local-waypoint/releases/latest/download/local-waypoint.zip)** · [Release notes and checksum](https://github.com/Whitworthw/local-waypoint/releases/latest)
 
 1. **Download** the ZIP above. The green **Code** button on GitHub is for the source files.
 2. **Extract** the whole ZIP to a folder you plan to keep.
-3. **Double-click `Local Waypoint.html`** and choose **Start learning** or **Choose a role**.
+3. **Double-click `Local Waypoint.html`** and choose **Choose a role**. If a date is already set, choose **I have an interview**.
 
 That’s it. The course works offline. You can skip Node.js, Git, accounts and API keys. Use a current desktop browser with JavaScript and local storage enabled.
 
@@ -14,20 +14,20 @@ That’s it. The course works offline. You can skip Node.js, Git, accounts and A
 
 ## Where to start
 
-| If you have…           | Try…                                                                                                                                              |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 minute               | **Practice → 60-second check** asks five questions and brings back what you missed.                                                               |
-| 5 minutes              | Search for a single lesson, or play one level of **Comet Coder**.                                                                                 |
-| 10 minutes             | **Practice → 10-minute cram** uses missed questions and topics from practice chats.                                                               |
-| 30 minutes             | **Practice → 30-minute refresher** alternates predictions and code.                                                                               |
-| 40 minutes             | **Practice → Mock interview** offers a search box, navigation tree or card list.                                                                  |
-| An interview coming up | Choose your role and open **Interview practice** at the end of the path. Most topics finish with a spoken mock round, a timer and a scoring list. |
-| 20 minutes to play     | **Play → Runway**: keep a company alive for a year and handle problems from real workplaces.                                                      |
-| A role in mind         | **Careers** shows what eleven roles need, how large companies test them and what to practice first.                                               |
-| An idea to try         | **Practice → Playground** runs your own HTML, CSS, JavaScript, React or TypeScript.                                                               |
-| A project in mind      | Choose **React project board**, build it step by step and download your project. Running the exported React project separately requires Node.js.  |
+| If you have…                         | Try…                                                                                                                              |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| An interview coming up               | **Careers → Interview plan**. Add the date and paste the job ad. You get one next step a day, and it shows what doesn’t fit.      |
+| 1 minute                             | **Practice → Micro tests → 60-second check** asks five questions and brings back what you missed.                                 |
+| 5 minutes                            | One lesson, or one level of **Comet Coder**.                                                                                      |
+| 10 minutes                           | **Practice → Coding problems**. Solve one in JavaScript, TypeScript or Python, with hints when you’re stuck.                      |
+| 15 to 45 minutes                     | **Practice → Interview room**. A scripted interviewer asks back, the clock runs and a scorecard names one thing to practice next. |
+| An interview that allows AI          | **Practice → Rounds with an AI assistant**. Direct an assistant in a small project and catch what it gets wrong.                  |
+| No answer to “Tell me about a time…” | **Careers → Story bank**. Write your stories, trim them and tell them out loud.                                                   |
+| 20 minutes to play                   | **Play → Runway**. Keep a company alive for a year and handle problems from real workplaces.                                      |
+| A role in mind                       | **Careers** shows what eleven roles need, how large companies test them and what to practice first.                               |
+| An idea to try                       | **Practice → Playground** runs your own HTML, CSS, JavaScript, React or TypeScript.                                               |
 
-The full course has 43 modules, 376 lessons, 260 micro-test questions and 430 extra drills. Pick a role to change the order and scope. A lesson you pass counts everywhere it appears.
+The full course has 45 modules, 406 lessons, 282 micro-test questions, 85 coding problems and 430 extra JavaScript drills. Pick a role to change the order and scope. A lesson you pass counts everywhere it appears. HR, operations, planning and marketing paths keep coding practice out of the way.
 
 | Role path              | What you’ll practice                                                               | Interview practice                                                                          |
 | ---------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -37,16 +37,22 @@ The full course has 43 modules, 376 lessons, 260 micro-test questions and 430 ex
 | Web & marketing        | Headless CMS design, localization, performance, analytics and experiments          | Marketing technology, browser and security, product sense                                   |
 | AI & customer delivery | Discovery, API integration, webhooks, AI evaluation and pilot rollout              | Building with AI models, customer cases, coding, product sense                              |
 | Engineering management | Capacity, feedback, product tradeoffs, incident response and leadership interviews | Manager interviews, system design, product sense                                            |
-| Back end & full stack  | APIs, data storage, SQL, testing, TypeScript, Vercel and system design             | Coding, harder patterns, system design, web security                                        |
+| Back end & full stack  | APIs, data storage, SQL, testing, TypeScript, Vercel and system design             | Python, coding, harder patterns, back-end system design, web security                       |
 | HR & people operations | Structured hiring, onboarding, complaints, reviews, people data and AI rules       | An HR mock round, manager interviews                                                        |
 | Business operations    | Processes, service levels, incidents, forecasts, unit costs and SQL                | An operations mock round, product sense                                                     |
 | Program planning       | Goals, breaking work down, dependencies, risks, status and written decisions       | A planning mock round, product sense                                                        |
 
 Every path also has behavioral stories and the job search, from the résumé to the offer. No course covers every interview. The [coverage map](docs/coverage.md) shows what is in here, what is missing and which facts can go out of date.
 
+## Practice the real thing
+
+- **Python runs in your browser, offline**, in a small interpreter written for this app. It covers the parts used in interviews, not the whole language or its packages.
+- **The interviewers and the AI assistant are scripted.** They don’t call an AI service. They follow rules, so treat a scorecard as practice feedback and do at least one round with a real person.
+- **Job ads, stories and recordings stay with you.** The app sends nothing. Recordings disappear when you close the page unless you download them. Stories and your plan are part of a backup, so review a backup before you share it.
+
 ## Built for a busy or restless mind
 
-**Today** gives you a plan for 2, 10 or 25 minutes. Lessons show one step at a time, answers are checked at once and missed questions return later. You can turn off motion, sound, scores and steps in **Settings**. **How this works** links the studies on learning with ADHD behind these choices and says how strong the evidence is. It isn’t medical advice.
+**Today** gives you a plan for 2, 10 or 25 minutes. With an interview date, your plan’s next step comes first instead. After a week away, the way back in is one short check. Lessons show one step at a time, answers are checked at once and missed questions return later. You can turn off motion, sound, scores and steps in **Settings**. **Why it works this way** links the studies on learning with ADHD behind these choices and says how strong the evidence is. It isn’t medical advice.
 
 ## Work through a sprint
 
@@ -56,7 +62,7 @@ Search for **Jira**. Write acceptance criteria, plan with eight points, find iss
 
 ## Keep your progress
 
-- Progress, XP, notes, code and chats live in this browser, not in the folder. A private window, another browser or clearing site data starts from zero.
+- Progress, XP, notes, code, stories, plans and chats live in this browser, not in the folder. A private window, another browser or clearing site data starts from zero.
 - **Progress → Save backup** puts the course and the practice lab in one file. Save one now and then, and before you update or move.
 - **Progress → Load backup** merges a file with what is already there.
 - The offline file and the optional local server use separate browser storage. Move between them with a backup.
