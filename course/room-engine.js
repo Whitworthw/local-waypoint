@@ -4,12 +4,15 @@ import { byUnit, lessonById, lessons } from './catalog.js'
 import { levels, patterns, problemById, problems, starter } from './bank/index.js'
 import {
   dimensions,
+  facts,
   followUps,
   genericFollowUps,
   lines,
+  lookBacks,
   loopFallback,
   loops,
   marks,
+  moreFollowUps,
   personById,
   people,
   readings,
@@ -39,6 +42,7 @@ export const minutesText = (ms) => {
   const m = Math.round(ms / MINUTE)
   return m < 1 ? 'less than a minute' : plural(m, 'minute')
 }
+const onlyText = (ms) => (ms < MINUTE ? 'less than a minute' : 'only ' + minutesText(ms))
 // The same list in the same order for the same seed, so a reload shows what was there before.
 export function shuffled(items, seed) {
   let n = hash(seed)
@@ -61,12 +65,20 @@ export const roundTitle = (l) => {
   return title[0].toUpperCase() + title.slice(1)
 }
 export const talkById = Object.fromEntries(talkRounds.map((l) => [l.id, l]))
-export const followUp = (lesson, i) => {
+// `take` 1 is the second set, for a round that was done before.
+export const followUp = (lesson, i, take = 0) => {
+  if (take && moreFollowUps[lesson.id]?.[i]) return moreFollowUps[lesson.id][i]
   if (typeof lesson.prompts[i].follow === 'string') return lesson.prompts[i].follow
   const generic = genericFollowUps[kindOf(lesson)]
   return followUps[lesson.id]?.[i] || generic[i % generic.length]
 }
-export const talkMinutes = (l) => l.prompts.reduce((n, p) => n + p.minutes + 1, 0)
+export const talkMinutes = (l, questions = l.prompts.length) =>
+  l.prompts.slice(0, questions).reduce((n, p) => n + p.minutes + 1, 0)
+// A short round has the first two questions.
+export const SHORT = 2
+export const takeFor = (runs, id) => runs.filter((r) => r.topic === id).length % 2
+export const hasFacts = (id) => Object.hasOwn(facts, id)
+const promptsOf = (r) => talkById[r.topic].prompts.slice(0, r.answers.length)
 
 // Prefers problems that weren't solved or used in a round lately. `level` 0 means any.
 export function pickProblem({ level = 0, lang = 'js', runs = [], solved = {}, random = Math.random }) {
@@ -157,6 +169,8 @@ const times = (r, name) => r.seen.filter((s) => s === name).length
 const active = (r) => ({ ...r, idle: r.spent })
 export const total = (r) => r.length * MINUTE
 export const left = (r) => total(r) - r.spent
+// Far too quick for what was planned, whatever the marks say.
+export const thin = (r) => r.kind !== 'coding' && r.spent < total(r) / 5
 const isOver = (r) => ['self', 'score', 'mark'].includes(r.stage)
 
 export function startCoding({ problem, lang, length, person, hide = false, step = -1, now = Date.now() }) {
@@ -188,11 +202,20 @@ export function startCoding({ problem, lang, length, person, hide = false, step 
     follow: '',
     followMark: -1,
     opened: false,
+    back: '',
     self: {},
   }
   return them(r, 'hello', { minutes: length })
 }
-export function startTalk({ lesson, person, hide = false, step = -1, now = Date.now() }) {
+export function startTalk({
+  lesson,
+  person,
+  hide = false,
+  step = -1,
+  questions = lesson.prompts.length,
+  take = 0,
+  now = Date.now(),
+}) {
   const r = {
     ...blank(),
     kind: kindOf(lesson),
@@ -200,17 +223,21 @@ export function startTalk({ lesson, person, hide = false, step = -1, now = Date.
     stage: 'talk',
     at: now,
     last: now,
-    length: talkMinutes(lesson),
+    length: talkMinutes(lesson, questions),
     person,
     hide,
     step,
     q: 0,
     reached: 0,
     digging: false,
-    answers: lesson.prompts.map(() => ({ notes: '', more: '', ms: 0, hits: [], held: -1, shown: false })),
+    take,
+    asked: [],
+    answers: lesson.prompts
+      .slice(0, questions)
+      .map(() => ({ notes: '', more: '', ms: 0, asks: 0, hits: [], held: -1 })),
     self: {},
   }
-  return them(r, 'helloTalk', { count: lesson.prompts.length, minutes: r.length })
+  return them(r, 'helloTalk', { count: r.answers.length, minutes: r.length })
 }
 
 export function pause(r, now = Date.now()) {
@@ -224,6 +251,17 @@ export function resume(r, now = Date.now()) {
   const pauses = [...r.pauses, { ms, why: r.why || 'pause' }].slice(-40)
   return active(them({ ...r, running: true, last: now, stoppedAt: 0, why: '', pauses }, 'back'))
 }
+// The same warning helps in a different way, depending on where someone is.
+const lowLine = (r) =>
+  r.kind !== 'coding'
+    ? r.q + 1 < r.answers.length
+      ? 'lowTalk'
+      : 'lowLast'
+    : r.stage === 'explain'
+      ? 'lowExplain'
+      : r.submits.length
+        ? 'lowTried'
+        : 'low'
 // Call this every few seconds. It moves the clock and lets the interviewer react to it.
 export function tick(r, now = Date.now()) {
   if (!r.running || isOver(r)) return r.running && now !== r.last ? { ...r, last: now } : r
@@ -243,7 +281,7 @@ export function tick(r, now = Date.now()) {
   }
   if (rest <= total(next) / 4) {
     if (!next.seen.includes('low'))
-      say('low', r.kind === 'coding' ? 'low' : 'lowTalk', { left: minutesText(rest) })
+      say('low', lowLine(r), { left: minutesText(rest), open: plural(r.answers?.length - r.q, 'question') })
     return next
   }
   if (r.kind === 'coding') {
@@ -259,7 +297,7 @@ export function tick(r, now = Date.now()) {
   } else {
     const minutes = talkById[r.topic].prompts[r.q].minutes + (r.digging ? 1 : 0)
     if (next.answers[r.q].ms > minutes * 1.3 * MINUTE && !next.seen.includes('long' + r.q))
-      say('long' + r.q, 'long')
+      say('long' + r.q, r.q + 1 < r.answers.length ? 'long' : 'longLast')
   }
   return next
 }
@@ -305,6 +343,24 @@ export function ask(r, i, words) {
   if (!entry || r.asked.includes(i)) return r
   return active(add(add({ ...r, asked: [...r.asked, i] }, 'me', words || entry[0]), 'them', entry[1]))
 }
+// Finds what the interviewer knows about a question in a spoken round, or -1.
+const asks =
+  /\?|^(and |so |also )?(who|what|when|where|which|why|how|do|does|did|is|are|can|could|should|may|will|has|have|was|were)\b|\b(tell me|know|assume)\b/i
+export function matchFact(id, line, asked = []) {
+  if (!hasFacts(id) || !asks.test(line)) return -1
+  let best = -1,
+    top = 0
+  facts[id].forEach(([known], i) => {
+    const found = line.toLowerCase().match(new RegExp('\\b(' + known + ')s?\\b', 'g')) || []
+    // A question that is still open wins against one that was answered.
+    const score = new Set(found).size + (asked.includes(i) ? 0 : 0.5)
+    if (found.length && score > top) {
+      best = i
+      top = score
+    }
+  })
+  return best
+}
 export function say(r, line) {
   line = line.trim().slice(0, 400)
   if (!line) return r
@@ -314,7 +370,7 @@ export function say(r, line) {
     if (i >= 0 && !r.asked.includes(i)) return ask(r, i, line)
     if (i >= 0) return active(add(add(r, 'me', line), 'them', problem.ask[i][1]))
   }
-  const told = active(saw(add(r, 'me', line), 'said'))
+  let told = active(saw(add(r, 'me', line), 'said'))
   if (/\bhow (much|long).*(time|left)|\btime (is )?left\b/i.test(line))
     return add(
       told,
@@ -323,7 +379,19 @@ export function say(r, line) {
     )
   if (problem && /\b(stuck|hint|help|no idea|lost)\b/i.test(line)) return them(told, 'offer')
   if (/\b(a|one) (minute|moment|second)\b/i.test(line)) return them(saw(told, 'minute'), 'minute')
-  if (/\?\s*$/.test(line)) return them(told, 'unknown')
+  if (!problem) {
+    const i = matchFact(r.topic, line, r.asked)
+    if (i >= 0) {
+      const { q } = r
+      told = {
+        ...told,
+        asked: [...new Set([...r.asked, i])],
+        answers: r.answers.map((a, n) => (n === q ? { ...a, asks: Math.min(99, a.asks + 1) } : a)),
+      }
+      return add(told, 'them', facts[r.topic][i][1])
+    }
+  }
+  if (/\?\s*$/.test(line)) return them(told, problem || hasFacts(r.topic) ? 'unknown' : 'yours')
   return them(told, 'nod')
 }
 export function quickReply(r, id, line) {
@@ -419,12 +487,38 @@ export function submitted(r, result) {
   const failedBefore = r.submits.some((s) => !s.ok)
   let next = active({ ...r, submits: [...r.submits, entry].slice(-40) })
   if (!r.submits.length && !r.runs.length) next = them(next, 'unrun')
-  if (entry.ok) return them({ ...next, stage: 'explain' }, failedBefore ? 'passedAfter' : 'passed')
+  if (entry.ok)
+    return them(
+      { ...next, stage: 'explain', back: lookBack(next) },
+      failedBefore ? 'passedAfter' : 'passed',
+    )
   return them(next, entry.slow ? 'slow' : entry.error ? 'crashed' : 'failed')
 }
 export const solved = (r) => r.submits.some((s) => s.ok)
 export const toExplain = (r) =>
-  ['clarify', 'plan', 'code'].includes(r.stage) ? active(them({ ...r, stage: 'explain' }, 'stopCode')) : r
+  ['clarify', 'plan', 'code'].includes(r.stage)
+    ? active(them({ ...r, stage: 'explain', back: lookBack(r) }, 'stopCode'))
+    : r
+// The first question about the code follows from what happened while it was written.
+export function lookBack(r) {
+  const failed = r.submits.filter((s) => !s.ok)
+  const last = r.submits.at(-1)
+  const words = (id, parts = {}) => lookBacks[id].replace(/\{(\w+)\}/g, (_, k) => parts[k] ?? '')
+  if (solved(r)) {
+    if (failed.some((s) => s.slow)) return words('slow')
+    if (failed[0]?.error) return words('error')
+    if (failed[0]) return failed[0].what ? words('input', failed[0]) : words('failed')
+    if (r.hints) return words('hint')
+    if (r.cost && !sameCost(r.cost, problemById[r.topic].cost.time))
+      return words('changed', { cost: r.cost })
+    return words('clean')
+  }
+  if (!last) return words(r.stage === 'code' && r.runs.length ? 'openCode' : 'openPlan')
+  if (last.slow) return words('openSlow')
+  if (last.error) return words('openError')
+  const best = failed.reduce((a, b) => (b.passed > a.passed ? b : a))
+  return words('openFailed', best)
+}
 export function openFollow(r) {
   if (r.stage !== 'explain' || r.opened) return r
   const [question] = problemById[r.topic].follow
@@ -435,12 +529,23 @@ export function openFollow(r) {
 
 export function dig(r) {
   if (r.stage !== 'talk' || r.digging) return r
-  return active(add({ ...r, digging: true }, 'them', followUp(talkById[r.topic], r.q)))
+  const { ms, asks: asked } = r.answers[r.q]
+  const { minutes } = talkById[r.topic].prompts[r.q]
+  // One short reaction to the answer, and the same one not again and again.
+  const event = r.seen.includes('long' + r.q)
+    ? 'rambled'
+    : asked && !r.seen.includes('curious')
+      ? 'curious'
+      : ms < (minutes * MINUTE) / 4 && times(r, 'brief') < 2
+        ? 'brief'
+        : ''
+  const question = followUp(talkById[r.topic], r.q, r.take)
+  const next = event ? saw(r, event) : r
+  return active(add({ ...next, digging: true }, 'them', (event ? lineFor(r, event) + ' ' : '') + question))
 }
 export function nextQuestion(r) {
   if (r.stage !== 'talk') return r
-  const { prompts } = talkById[r.topic]
-  if (r.q + 1 >= prompts.length) return finishTalk(r)
+  if (r.q + 1 >= r.answers.length) return finishTalk(r)
   return active(them({ ...r, q: r.q + 1, digging: false }, 'next'))
 }
 // `q` counts through the questions once more while the learner marks the answers.
@@ -470,7 +575,9 @@ export const setSelf = (r, id, value) => ({ ...r, self: { ...r.self, [id]: value
 export const selfOpen = (r) => selfChecks[r.kind].filter(([id]) => !within(r.self[id], 3)).length
 
 // One line of the scorecard. `good` true, false, or null for something that's only noted.
-const item = (good, words, points = 0) => ({ good, text: words, points })
+// `from` says whether the app saw it or the learner marked it.
+const item = (good, words, points = 0) => ({ good, text: words, points, from: 'app' })
+const own = (...args) => ({ ...item(...args), from: 'you' })
 const capped = (items) =>
   Math.max(0, Math.min(4, Math.round(items.reduce((n, i) => n + i.points, 0) + Number.EPSILON)))
 const dimension = (id, items) => ({
@@ -485,11 +592,7 @@ const judged = (r, dim, worth) =>
     .filter(([, , d]) => d === dim)
     .map(([id, words]) => {
       const v = within(r.self[id], 3) ? r.self[id] : 0
-      return item(
-        v === 2 ? true : v ? null : false,
-        'You said: “' + words + '” ' + marks[v] + '.',
-        (worth * v) / 2,
-      )
+      return own(v === 2 ? true : v ? null : false, '“' + words + '” ' + marks[v] + '.', (worth * v) / 2)
     })
 const late = (r) => r.spent - total(r)
 const timeItem = (r) =>
@@ -509,7 +612,7 @@ function codingScores(r) {
   const costRight = !!r.cost && sameCost(r.cost, p.cost.time)
   const explained = [r.time && sameCost(r.time, p.cost.time), r.space && sameCost(r.space, p.cost.space)]
   const before = r.runs.filter((x) => !first || x.at <= first.at)
-  const own = before.some((x) => x.custom)
+  const tried = before.some((x) => x.custom)
   const named = r.cases.split(/[\n;]+/).filter((c) => c.trim().length > 1).length
   const failure = (s) =>
     s.slow
@@ -601,7 +704,7 @@ function codingScores(r) {
     before.length
       ? item(true, 'You ran your code before you submitted it.', 1)
       : item(false, first ? 'You submitted without a run of your own.' : 'You didn’t run your code.'),
-    own
+    tried
       ? item(true, 'You tried an input of your own.', 1)
       : item(false, 'You only used the examples you were given.'),
   ]
@@ -626,7 +729,7 @@ function codingScores(r) {
     ...judged(r, 'clear', 1.5),
     r.followMark < 0
       ? item(false, 'The follow-up question stayed open.')
-      : item(
+      : own(
           [false, null, true][r.followMark],
           'The follow-up: your answer matched the sample ' +
             ['only a little', 'partly', 'well'][r.followMark] +
@@ -642,7 +745,7 @@ function codingScores(r) {
   ]
 }
 function talkScores(r) {
-  const { prompts } = talkById[r.topic]
+  const prompts = promptsOf(r)
   // Points for senior roles count when they came up, and nobody loses anything without them.
   const senior = (point) => point.startsWith('Senior:')
   const expected = (i) =>
@@ -657,7 +760,7 @@ function talkScores(r) {
     return { hits, all, share: all ? hits / all : 0 }
   }
   const cover = (c, words, worth) =>
-    item(
+    own(
       c.share >= 0.75 ? true : c.share >= 0.5 ? null : false,
       words + ' ' + c.hits + ' of ' + c.all + ' points.',
       c.share * worth,
@@ -666,7 +769,7 @@ function talkScores(r) {
   const partly = r.answers.filter((a) => a.held === 1).length
   const n = prompts.length
   const depthItems = (worth) =>
-    item(
+    own(
       held === n ? true : held + partly ? null : false,
       'You had a good answer to ' +
         held +
@@ -682,6 +785,38 @@ function talkScores(r) {
     ? [item(false, plural(open, 'question') + (open === 1 ? ' has' : ' have') + ' no answer.')]
     : []
   const slow = r.answers.filter((a, i) => a.ms > (prompts[i].minutes + 1) * 1.3 * MINUTE).length
+  // Many points in a few seconds don't fit together, so say it instead of believing it.
+  const quick = r.answers.findIndex((a) => a.hits.length > 2 && a.ms < 30000)
+  const doubt =
+    quick < 0
+      ? []
+      : [
+          item(
+            null,
+            'You marked ' +
+              r.answers[quick].hits.length +
+              ' points on “' +
+              prompts[quick].ask +
+              '”, but it took only ' +
+              plural(Math.round(r.answers[quick].ms / 1000), 'second') +
+              '. Did you say them all out loud?',
+          ),
+        ]
+  const known = facts[r.topic]?.length || 0
+  const asked = r.asked.length
+  const questions = known
+    ? [
+        asked
+          ? item(asked > 1 || null, 'You asked ' + plural(asked, 'useful question') + ' about the case.')
+          : item(
+              null,
+              'You didn’t ask about the case in the conversation. ' +
+                (r.kind === 'design'
+                  ? 'Two or three questions change the design.'
+                  : 'One or two show that you listen.'),
+            ),
+      ]
+    : []
   const clear = dimension('clear', [
     ...judged(r, 'clear', 1.75),
     slow
@@ -690,9 +825,11 @@ function talkScores(r) {
     r.spent < total(r) / 4
       ? item(
           null,
-          'You used only ' + minutesText(r.spent) + ' of ' + r.length + '. Spoken answers need more room.',
+          'You used ' + onlyText(r.spent) + ' of ' + r.length + '. Spoken answers need more room.',
+          thin(r) ? -1 : 0,
         )
       : timeItem(r),
+    ...doubt,
   ])
   const weakest = r.answers
     .map((a, i) => ({ i, share: a.hits.length / expected(i) }))
@@ -700,7 +837,7 @@ function talkScores(r) {
   const gap =
     weakest.share < 0.75
       ? [
-          item(
+          own(
             false,
             'Missing in “' +
               prompts[weakest.i].ask +
@@ -714,7 +851,11 @@ function talkScores(r) {
       : []
   if (r.kind === 'design')
     return [
-      dimension('scope', [cover(part(0, 1), 'Your opening covered', 4), ...(weakest.i === 0 ? gap : [])]),
+      dimension('scope', [
+        cover(part(0, 1), 'Your opening covered', 4),
+        ...(weakest.i === 0 ? gap : []),
+        ...questions,
+      ]),
       dimension('design', [
         cover(part(1, n), 'Your design covered', 4),
         ...(weakest.i === 0 ? [] : gap),
@@ -724,7 +865,7 @@ function talkScores(r) {
       clear,
     ]
   return [
-    dimension('content', [cover(part(0, n), 'Your answers covered', 4), ...gap, ...missed]),
+    dimension('content', [cover(part(0, n), 'Your answers covered', 4), ...gap, ...missed, ...questions]),
     dimension('proof', judged(r, 'proof', 4 / 3)),
     dimension('depth', [depthItems(4)]),
     clear,
@@ -738,6 +879,8 @@ const average = (scores) => {
   const all = Object.values(scores)
   return all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0
 }
+// What the app saw has to fit before a round can count as a strong one.
+const held = (r) => (r.kind === 'coding' ? solved(r) : !thin(r))
 // Used for one round and for old ones, where only the four numbers are left.
 export function readingOf(scores, passed = true) {
   const all = Object.values(scores)
@@ -748,7 +891,10 @@ export function readingOf(scores, passed = true) {
 export function scorecard(r) {
   const parts = r.kind === 'coding' ? codingScores(r) : talkScores(r)
   const scores = Object.fromEntries(parts.map((d) => [d.id, d.score]))
-  const id = enough(r) ? readingOf(scores, r.kind !== 'coding' || solved(r)) : 'short'
+  const id = enough(r) ? readingOf(scores, held(r)) : 'short'
+  const talk = r.kind !== 'coding'
+  const [title, text] = readings[talk && id === 'ready' ? 'strong' : id]
+  const rushed = talk && id === 'close' && thin(r) && readingOf(scores) === 'ready'
   const notes = []
   const paused = r.pauses.reduce((n, p) => n + p.ms, 0)
   if (r.pauses.length)
@@ -764,8 +910,14 @@ export function scorecard(r) {
     scores,
     average: average(scores),
     reading: id,
-    title: readings[id][0],
-    text: readings[id][1],
+    title,
+    text: rushed
+      ? 'Your marks are strong, but the round took ' +
+        onlyText(r.spent) +
+        ' of ' +
+        r.length +
+        '. Do it once at full length to be sure.'
+      : text,
     notes,
   }
 }
@@ -822,8 +974,19 @@ export function nextStep(r, card, passed = () => false) {
   const again = (why) => ({ label: 'Repeat this round next week', why, href: '#room/' + l.id })
   if (card.reading === 'short')
     return again('Answer at least half of the questions, even badly. Then there’s something to work with.')
+  if (r.answers.length < l.prompts.length && card.reading !== 'not')
+    return {
+      label: 'Do the whole round',
+      why:
+        'The first questions went well enough. All ' +
+        l.prompts.length +
+        ' take about ' +
+        talkMinutes(l) +
+        ' minutes.',
+      href: '#room/' + l.id,
+    }
   if (card.reading === 'ready')
-    return again('It went well. A second good round, some days later, shows that it wasn’t luck.')
+    return again('It went well. Next time the follow-ups are different, so you’ll see whether it holds.')
   if (weakest.id === 'proof')
     return lesson(
       passed('story-bank') ? 'story-impact' : 'story-bank',
@@ -834,6 +997,8 @@ export function nextStep(r, card, passed = () => false) {
       'story-shape',
       'Your content is ahead of your delivery. This lesson gives an answer a clear shape.',
     )
+  if (thin(r) && card.reading === 'close')
+    return again('Take your time with each answer, and say it out loud. Then the marks mean more.')
   const others = byUnit[l.unit].lessons.filter((x) => x.mode !== 'round')
   const target = others.find((x) => !passed(x.id))
   return target
@@ -919,9 +1084,7 @@ export const codingLength = (level) => [35, 20, 35, 45][level] || 35
 export const finishStep = (loop, r, card, now = Date.now()) => ({
   ...loop,
   steps: loop.steps.map((s, i) =>
-    i === r.step
-      ? { ...s, at: now, topic: r.topic, scores: card.scores, solved: r.kind !== 'coding' || solved(r) }
-      : s,
+    i === r.step ? { ...s, at: now, topic: r.topic, scores: card.scores, solved: held(r) } : s,
   ),
 })
 export function loopReading(loop) {
@@ -964,13 +1127,18 @@ function cleanRound(v, now) {
   if (!(coding ? codingStages : talkStages).includes(v.stage)) return null
   const running = v.running !== false
   const last = stamp(v.last, now)
+  const questions = coding
+    ? 0
+    : within(v.answers?.length - SHORT, 20)
+      ? Math.min(v.answers.length, lesson.prompts.length)
+      : lesson.prompts.length
   const r = {
     kind: coding ? 'coding' : kindOf(lesson),
     topic: v.topic,
     stage: v.stage,
     at: stamp(v.at, now) || now,
     last: last || now,
-    length: coding ? (lengths.includes(v.length) ? v.length : 35) : talkMinutes(lesson),
+    length: coding ? (lengths.includes(v.length) ? v.length : 35) : talkMinutes(lesson, questions),
     person: Object.hasOwn(personById, v.person) ? v.person : people[0].id,
     hide: v.hide === true,
     step: within(v.step, 12) ? v.step : -1,
@@ -1038,14 +1206,17 @@ function cleanRound(v, now) {
       follow: text(v.follow, 4000),
       followMark: within(v.followMark, 3) ? v.followMark : -1,
       opened: v.opened === true,
+      back: text(v.back, 300),
     }
   }
   return {
     ...r,
-    q: within(v.q, lesson.prompts.length) ? v.q : 0,
-    reached: within(v.reached, lesson.prompts.length + 1) ? v.reached : 0,
+    q: within(v.q, questions) ? v.q : 0,
+    reached: within(v.reached, questions + 1) ? v.reached : 0,
     digging: v.digging === true,
-    answers: lesson.prompts.map((p, i) => {
+    take: v.take === 1 ? 1 : 0,
+    asked: [...new Set(list(v.asked).filter((i) => within(i, facts[lesson.id]?.length || 0)))],
+    answers: lesson.prompts.slice(0, questions).map((p, i) => {
       const a = isObject(list(v.answers)[i]) ? v.answers[i] : {}
       return {
         notes: text(a.notes, 6000),
@@ -1053,7 +1224,7 @@ function cleanRound(v, now) {
         ms: count(a.ms, 1000 * MINUTE),
         hits: [...new Set(list(a.hits).filter((n) => within(n, p.points.length)))].sort((x, y) => x - y),
         held: within(a.held, 3) ? a.held : -1,
-        shown: a.shown === true,
+        asks: count(a.asks, 99),
       }
     }),
   }

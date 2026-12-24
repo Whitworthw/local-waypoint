@@ -625,7 +625,7 @@
   gap: 14px;
   margin: 16px 0;
 }
-.roomCards > .panel {
+.page .roomCards > .panel {
   margin: 0;
 }
 .page .roomCards h2 {
@@ -813,4 +813,59 @@
 .roomAsk li:focus,
 .roomSample:focus {
   outline: 0;
+}
+.roomSource {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--inside);
+  color: var(--quiet);
+  font-size: 12.5px;
+  font-style: normal;
+  white-space: nowrap;
+}
+.page .roomBack p {
+  margin-top: 4px;
+  color: var(--text);
+  font-size: 17px;
+}
+.page button.roomAskThem {
+  min-height: 44px;
+  margin-top: 8px;
+  color: var(--accent);
+}
+.roomScores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.roomAgain {
+  display: inline-block;
+  min-height: 24px;
+  font-weight: 680;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+.roomAgain:hover {
+  text-decoration-color: currentColor;
+}
+.page .roomPaused h1 {
+  font-size: 28px;
+}
+.roomExtra > * + * {
+  margin-top: 18px;
+}
+.roomExtra summary {
+  display: list-item;
+  min-height: 44px;
+  padding: 11px 0;
+  color: var(--quiet);
+  font-size: 15px;
+}
+.roomSetup + .roomNoted,
+.lead + .roomNoted {
+  margin-top: 14px;
 }
