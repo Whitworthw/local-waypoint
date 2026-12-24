@@ -48,7 +48,7 @@ Every path also has behavioral stories and the job search, from the résumé to 
 
 - **Python runs in your browser, offline**, in a small interpreter written for this app. It covers the parts used in interviews, not the whole language or its packages.
 - **The interviewers and the AI assistant are scripted.** They don’t call an AI service. They follow rules, so treat a scorecard as practice feedback and do at least one round with a real person.
-- **Job ads, stories and recordings stay with you.** The app sends nothing. Recordings disappear when you close the page unless you download them. Stories and your plan are part of a backup, so review a backup before you share it.
+- **Job ads, stories and recordings stay with you.** The app sends nothing. Recordings are gone when you leave the page. Stories and your plan are part of a backup, so review a backup before you share it.
 
 ## Built for a busy or restless mind
 
