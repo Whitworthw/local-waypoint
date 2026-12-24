@@ -159,6 +159,36 @@
   color: var(--quiet);
   overflow-wrap: anywhere;
 }
+.planRounds {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.planRounds li {
+  border-top: 1px solid var(--line);
+}
+.planRounds li:first-child {
+  border-top: 0;
+}
+.planRounds label {
+  min-height: 56px;
+  gap: 12px;
+  padding: 6px 0;
+}
+.planRounds input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.planRounds strong,
+.planRounds small {
+  display: block;
+}
+.planRounds .off strong {
+  color: var(--quiet);
+}
 .planAdd {
   display: grid;
   gap: 7px;

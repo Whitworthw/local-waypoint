@@ -5,8 +5,10 @@ import { problems as bank, patterns } from './bank/index.js'
 import { byModule, dueQuestions } from './quiz.js'
 import { roleById } from './careers-data.js'
 import {
+  adRounds,
   assistMinutes,
   coders,
+  corrections,
   decoys,
   everyone,
   gaps,
@@ -21,6 +23,7 @@ import {
 } from './plan-data.js'
 
 export const skillById = Object.fromEntries(skills.map((s) => [s.id, s]))
+export const roundById = Object.fromEntries(adRounds.map((r) => [r.id, r]))
 export const gapById = Object.fromEntries(gaps.map((g) => [g.id, g]))
 
 // ---- Dates. A day is a text such as 2027-01-15, and day math never touches a clock,
@@ -68,6 +71,8 @@ function compile(word) {
     context,
     exact,
     size: w.length,
+    // The longest plain piece. A text without it can’t have the word, and that check is much faster.
+    key: (w.toLowerCase().match(/[a-z0-9]+/g) || ['']).reduce((a, b) => (b.length > a.length ? b : a)),
     re: new RegExp(pattern, exact ? 'gu' : 'giu'),
     any: new RegExp(pattern, 'giu'),
   }
@@ -94,12 +99,14 @@ const shouty = (line) => {
 }
 // Find every word in one line, longest first.
 function scan(line) {
+  const small = line.toLowerCase()
   const taken = []
   const free = (a, b) => !taken.some(([x, y]) => a < y && b > x)
   const waiting = []
   const found = []
   const caps = shouty(line)
   for (const w of allWords) {
+    if (!small.includes(w.key)) continue
     for (const m of line.matchAll(caps ? w.any : w.re)) {
       const from = m.index
       const to = from + m[0].length
@@ -177,28 +184,61 @@ const tidy = (line) =>
     .replace(/[*_]{2,}/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-function headingOf(line) {
+// Headings in the ad’s own words, such as “What we hope you have”. Only for short lines without a bullet.
+const looseHeadings = [
+  ['process', /\b(?:interview|hiring|selection|recruitment)s? (?:process|steps?|stages?|loop|rounds?)$/i],
+  ['process', /^how (?:we|you[’']ll|our) .{0,20}(?:interview|hire|hiring)/i],
+  [
+    'nice',
+    /^(?:we|it|you|what|things|some).{0,25}\b(?:love to see|nice|a plus|bonus|great if|even better)\b/i,
+  ],
+  ['nice', /^(?:bonus|preferred|desir)/i],
+  ['skip', /^(?:compensation|benefits|perks|pay|salary|total rewards|what(?:[’']s| is) in it for you)\b/i],
+  [
+    'must',
+    /^(?:you|what|things|who).{0,40}\b(?:have|need|needs|bring|fit|hope|know|are|looking for|expect)$/i,
+  ],
+  ['must', /^you.{0,20} (?:fit|match|thrive|succeed)\b.{0,25}$/i],
+  [
+    'work',
+    /^(?:what|how|your|things|you[’']ll|a day).{0,40}\b(?:do|doing|own|work|work on|like|responsible for|build|deliver|lead|make|impact)$/i,
+  ],
+]
+function headingOf(line, bullet) {
   if (line.length > 90 && !/^.{2,45}:/.test(line)) return ''
-  for (const kind of ['nice', 'skip', 'must', 'work', 'about']) {
+  for (const kind of ['process', 'nice', 'skip', 'must', 'work', 'about']) {
     const re = headingStart.find(([k]) => k === kind)[1]
     if (re.test(line)) return kind
   }
-  return ''
+  if (bullet || line.length > 60 || /[.!]$/.test(line)) return ''
+  const words = line.replace(/\s*[:?…]+$/, '')
+  return looseHeadings.find(([, re]) => re.test(words))?.[0] || ''
 }
 // One entry for each line or sentence, with the section it stands in.
 function sentences(ad) {
   const out = []
   let section = ''
-  for (const raw of ad.replace(/\r\n?/g, '\n').split('\n')) {
+  // “QUALIFICATIONS | A degree …” is a heading and its text on one line.
+  const rows = ad
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .flatMap((row) => {
+      const cut = row.indexOf(' | ')
+      return cut > 0 && cut < 60 && headingOf(tidy(row.slice(0, cut)), false)
+        ? [row.slice(0, cut), row.slice(cut + 3)]
+        : [row]
+    })
+  for (const raw of rows) {
     const line = tidy(raw)
     if (!line) continue
+    const bullet = /^\s*(?:[>*•·●▪◦‣–—-]|\d+[.)])\s/.test(raw)
     const safe = line.replace(/\b(e\.g|i\.e|etc|vs|incl|approx|B\.S|B\.A|M\.S)\.\s/gi, (m) =>
       m.replace(/\.\s$/, '.\u0001'),
     )
     const pieces = safe.split(/(?<=[.!?;])\s+(?=[\p{Lu}\p{N}(•])/u)
     for (const part of pieces) {
       const text = part.replace(/\u0001/g, ' ').trim()
-      const kind = headingOf(text)
+      const kind = headingOf(text, bullet)
       // “Bonus: Docker.” in the middle of a paragraph only covers its own sentence.
       const inline = kind === 'nice' && pieces.length > 1
       if (kind && !inline) section = kind
@@ -271,7 +311,7 @@ function findRole(lines, found) {
   }
   lines.forEach(({ text, section }, i) => {
     const hit = titleIn(text)
-    if (!hit || section === 'skip') return
+    if (!hit || section === 'skip' || section === 'process') return
     const before = text.slice(0, hit.at)
     if (
       /\b(?:looking for|hiring|seeking|searching for|need|join us as|as|title:|position:|role:|job:|become)\s+(?:an?|our|the|your next)?\s*(?:[\w-]+\s+){0,3}$/i.test(
@@ -329,9 +369,9 @@ function seniority(lines, role) {
   let years = 0
   let yearsText = ''
   for (const { text, section } of lines) {
-    if (section === 'skip' || section === 'about') continue
+    if (section === 'skip' || section === 'process' || section === 'about') continue
     for (const m of text.matchAll(
-      /(\d{1,2})\s*(?:\+|or more|plus)?\s*(?:(?:-|–|to)\s*\d{1,2}\s*\+?\s*)?(?:years?|yrs?)\b['’]?(?=(.{0,70}))/gi,
+      /(\d{1,2})\)?\s*(?:\+|or more|plus)?\s*(?:(?:-|–|to)\s*\d{1,2}\s*\+?\s*)?(?:years?|yrs?)\b['’]?(?=(.{0,70}))/gi,
     )) {
       if (/\b(?:old|ago|in business|anniversary|warranty|contract|vesting)\b/i.test(m[2])) continue
       if (
@@ -347,7 +387,10 @@ function seniority(lines, role) {
         continue
       if (+m[1] > years && +m[1] < 26) {
         years = +m[1]
-        yearsText = (m[0] + m[2]).slice(0, 60).trim()
+        yearsText = (m[0] + m[2])
+          .replace(/^(\d+)\)/, '$1')
+          .replace(/^(.{0,60})(?:\s.*)?$/, '$1')
+          .trim()
       }
     }
   }
@@ -377,6 +420,26 @@ function seniority(lines, role) {
   }
 }
 
+// ---- Interview rounds that the ad names
+const aboutRounds = (line) =>
+  /\b(?:interview (?:process|steps?|stages?|loop|rounds?)|you[’']ll (?:interview|meet) with|(?:one|two|three|four|\d) .{0,30}(?:rounds?|interviews)\b|rounds? (?:is|are|has|with)\b|(?:our|the) process (?:is|has|includes|takes)|recruiter (?:call|screen))/i.test(
+    line,
+  ) && !/\b(?:funding|seed|investors?|conduct(?:ing)?|run|running|train)\b/i.test(line)
+function roundsIn(lines) {
+  const out = new Map()
+  for (const entry of lines) {
+    const { text, section, heading } = entry
+    if (heading || !(section === 'process' || (section !== 'skip' && aboutRounds(text)))) continue
+    for (const r of adRounds) {
+      const m = r.re.exec(text)
+      if (!m || out.has(r.id)) continue
+      if (/\b(?:no|without|never)\b[^,.;]{0,25}$/i.test(text.slice(0, m.index))) continue
+      out.set(r.id, { id: r.id, word: m[0], line: text, at: lines.indexOf(entry) * 1000 + m.index })
+    }
+  }
+  return [...out.values()].sort((a, b) => a.at - b.at).map((r, at) => ({ ...r, at }))
+}
+
 const rank = { must: 3, nice: 2, mentioned: 1 }
 const jobWords =
   /\b(?:experience|responsibilit\w+|requirements?|qualifications?|candidates?|salary|apply|applicants?|hiring|role|position|full[- ]time|part[- ]time|you[’']ll|you will|team|benefits|years|remote|hybrid|job|skills|join us|looking for|employment|stakeholders?)\b/gi
@@ -387,9 +450,11 @@ export function readAd(ad) {
   const lines = sentences(text)
   const hits = new Map()
   for (const { text: line, section, heading } of lines) {
-    if (section === 'skip') continue
+    // How they interview says which rounds come, and not what the job needs.
+    // A work permit or a background check counts anywhere, also in the small print.
+    const small = section === 'skip' || section === 'process' || aboutRounds(line)
     for (const f of scan(line)) {
-      if (denied(line, f)) continue
+      if (small ? !f.w.targets.includes('clearance') : denied(line, f)) continue
       const said = optional(line, f)
       const level = /\bdifference between\b/i.test(line)
         ? 'mentioned'
@@ -415,13 +480,23 @@ export function readAd(ad) {
       }
     }
   }
+  const role = findRole(
+    lines,
+    [...hits.values()].filter((f) => skillById[f.id]),
+  )
+  // Some words mean something else in other jobs, such as “root cause” in a warehouse.
+  for (const [id, re, roles, other] of corrections) {
+    const hit = hits.get(id)
+    if (!hit || !roles.split(' ').includes(role.role) || !hit.words.every((w) => re.test(w))) continue
+    hits.delete(id)
+    if (other && !hits.has(other)) hits.set(other, { ...hit, id: other })
+  }
   const order = (a, b) => rank[b.level] - rank[a.level] || b.count - a.count
   const found = [...hits.values()]
   const taught = found.filter((f) => skillById[f.id]).sort(order)
   const missing = found.filter((f) => gapById[f.id]).sort(order)
   const words = text.split(/\s+/).filter(Boolean).length
   const signals = new Set((text.match(jobWords) || []).map((w) => w.toLowerCase())).size
-  const role = findRole(lines, taught)
   const named = role.sure
   const kind = !words
     ? 'empty'
@@ -437,6 +512,7 @@ export function readAd(ad) {
           kind,
           skills: [],
           gaps: [],
+          rounds: [],
           role: '',
           roleWhy: '',
           sure: false,
@@ -450,6 +526,7 @@ export function readAd(ad) {
             kind,
             skills: taught,
             gaps: missing,
+            rounds: roundsIn(lines),
             role: role.role,
             roleWhy: role.why,
             sure: role.sure,
@@ -475,16 +552,56 @@ export function chosenSkills(plan) {
     .map((id) => ({ ...skillById[id], level: found[id]?.level || 'must', added: !found[id] }))
     .sort((a, b) => rank[b.level] - rank[a.level])
 }
-export function roundsFor(plan) {
+// Every round with the reason it’s in the plan. The learner’s own choice counts most: a round that was
+// added or removed by hand is kept next to the skills, as “round-coding” or “no-round-coding”.
+export const allRounds = ['coding', 'assist', 'design', 'behavioral', 'role']
+export function roundChoices(plan) {
   const base = roleRounds[plan.role] || { rounds: ['behavioral', 'role'] }
   const wanted = chosenSkills(plan)
-  const rounds = [...base.rounds]
-  let coding = base.patterns ? { patterns: base.patterns, level: base.level } : null
-  if (!coding && wanted.some((s) => s.coding && s.level === 'must')) coding = lightCoding
-  if (coding && !rounds.includes('coding')) rounds.push('coding')
-  if (!rounds.includes('design') && wanted.some((s) => s.design && s.level === 'must'))
-    rounds.push('design')
-  return { rounds, coding: coding && { patterns: coding.patterns.split(' '), level: coding.level } }
+  const by = {}
+  const named = readAd(plan.ad).rounds
+  for (const r of named) {
+    const { kind } = roundById[r.id]
+    if (kind && !by[kind]) by[kind] = { why: 'ad', word: r.word, line: r.line, at: r.at }
+  }
+  const usual = (kind) => (by[kind] ||= { why: 'role' })
+  for (const kind of base.rounds) usual(kind)
+  // An ad that lists its rounds is right about them. Only guess from the skills when it doesn’t.
+  const needs = (kind, name) => {
+    if (named.length > 2) return
+    const s = wanted.find((s) => s[name] && s.level === 'must')
+    if (s) by[kind] ||= { why: 'skill', word: s.name }
+  }
+  needs('coding', 'coding')
+  needs('design', 'design')
+  if (plan.role === 'ux') needs('coding', 'code')
+  const own = new Set(plan.skills || [])
+  if (own.has('round-coding') || (by.coding && !own.has('no-round-coding'))) usual('assist')
+  return allRounds.map((kind) => {
+    const on = own.has('round-' + kind) || (!!by[kind] && !own.has('no-round-' + kind))
+    return { kind, on, usual: !!by[kind], why: own.has('round-' + kind) ? 'you' : '', ...by[kind] }
+  })
+}
+export function roundsFor(plan) {
+  const base = roleRounds[plan.role] || { rounds: ['behavioral', 'role'] }
+  const found = Object.fromEntries(roundChoices(plan).map((r) => [r.kind, r]))
+  const place = (kind) => {
+    const at = base.rounds.indexOf(kind)
+    return found[kind].why === 'ad' ? found[kind].at : 20 + (at < 0 ? 5 : at)
+  }
+  // Rounds that the ad names come first, then the usual order for the role.
+  const list = allRounds.filter((k) => found[k].on).sort((a, b) => place(a) - place(b))
+  const rounds = list.filter((k) => k !== 'assist')
+  const coding = !found.coding.on
+    ? null
+    : base.patterns
+      ? { patterns: base.patterns, level: base.level }
+      : lightCoding
+  return {
+    rounds,
+    assist: found.assist.on,
+    coding: coding && { patterns: coding.patterns.split(' '), level: coding.level },
+  }
 }
 // Lessons in groups: 1 what the role and the ad test, 2 more depth on the same skills, 3 the rest of the path.
 export function studyList(plan) {
@@ -504,6 +621,7 @@ export function studyList(plan) {
   add(1, 'For every interview', everyone.slice(0, 1))
   add(1, 'Core for this role', role?.skills.map(([, id]) => id) || [])
   if (coding) add(1, 'For coding rounds', coders)
+  for (const r of readAd(plan.ad).rounds) add(1, 'The ad names this round', roundById[r.id].lessons)
   for (const s of musts) add(1, 'The ad asks for ' + s.name, firsts(s, 1))
   if (rounds.includes('design')) {
     const systems = ['backend', 'manager'].includes(plan.role) ? unitLessons('scale').slice(0, 3) : []
@@ -658,10 +776,18 @@ export function buildPlan(plan, state, today, { problems = bank } = {}) {
   const budget = [15, 30, 60, 90].includes(plan.minutes) ? plan.minutes : 30
   const p = progress(state, today)
   const manual = new Set(plan.done || [])
-  const { rounds, coding } = roundsFor(plan)
+  const { rounds, coding, assist } = roundsFor(plan)
   const study = studyList(plan)
   const practice = problemList(plan, problems)
-  const base = { date, away, minutes: budget, role: plan.role, rounds, coding: !!coding }
+  const base = {
+    date,
+    away,
+    started: plan.started,
+    minutes: budget,
+    role: plan.role,
+    rounds,
+    coding: !!coding,
+  }
   if (date && away < 0) return { ...base, mode: 'past', days: [], next: null, left: null }
 
   const length = date ? Math.min(away, horizon) : 28
@@ -712,7 +838,7 @@ export function buildPlan(plan, state, today, { problems = bank } = {}) {
     if (n >= now && n < last && !(date && n === last - 1)) mocks.add(n)
   }
   if (plan.started === today && length > 2) mocks.delete(now)
-  const kinds = coding ? [...rounds, 'assist'] : rounds
+  const kinds = assist ? [...rounds, 'assist'] : rounds
   const runs = Object.fromEntries(kinds.map((k) => [k, p.runs(k).filter((r) => r.at < p.cutoff)]))
   const nextMock = () => kinds.reduce((a, b) => (runs[b].length < runs[a].length ? b : a))
 
@@ -805,7 +931,7 @@ export function buildPlan(plan, state, today, { problems = bank } = {}) {
           5,
           '#learn/loop-recruiter',
         )
-      if (mocks.has(n)) {
+      if (mocks.has(n) && kinds.length) {
         kind = 'mock'
         const k = nextMock()
         const round = nextRound(k, plan.role, runs[k], coding?.level)
@@ -1106,7 +1232,13 @@ export function readiness(plan, state, today, { problems = bank } = {}) {
 
 // ---- Calendar file (RFC 5545)
 const clean = (s) =>
-  String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+  String(s)
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ')
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r?\n/g, '\\n')
 // Lines may be 75 bytes long. Never cut a character in half.
 export function fold(line) {
   const size = (c) => new TextEncoder().encode(c).length
@@ -1136,14 +1268,15 @@ export function calendar(result, { company = '', time = '', now = Date.now(), da
     'VERSION:2.0',
     'PRODID:-//Local Waypoint//Interview plan//EN',
     'CALSCALE:GREGORIAN',
-    'METHOD:PUBLISH',
     'X-WR-CALNAME:Interview plan',
   ]
   const timed = /^([01]\d|2[0-3]):[0-5]\d$/.test(time)
+  // The name stays the same when the file is saved again, so a calendar can update its entries.
+  // The interview has one name for the whole plan, so it moves along with a new date.
   const event = (iso, name, title, text, minutes) => {
     lines.push(
       'BEGIN:VEVENT',
-      `UID:${name}-${iso}@local-waypoint`,
+      `UID:${name}-${result.started}@local-waypoint`,
       'DTSTAMP:' + utc(now),
       'SEQUENCE:' + Math.floor(now / 60000),
     )
@@ -1164,15 +1297,16 @@ export function calendar(result, { company = '', time = '', now = Date.now(), da
   for (const d of result.days.slice(0, days)) {
     const items = d.items.filter((x) => !x.done)
     if (!items.length) continue
+    const minutes = items.reduce((t, x) => t + x.minutes, 0)
     event(
       d.date,
-      'plan',
-      `${kindTitle[d.kind]} (${d.minutes} min)`,
+      'plan-' + d.date,
+      `${kindTitle[d.kind]} (${minutes} min)`,
       items.map((x) => `- ${x.title} (${x.minutes} min)`).join('\n'),
-      Math.max(10, d.minutes),
+      Math.max(10, minutes),
     )
   }
-  if (result.date && result.away <= days)
+  if (result.date)
     event(
       result.date,
       'interview',

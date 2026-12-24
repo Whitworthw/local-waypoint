@@ -9,6 +9,17 @@ const { lessonById, lessons, byUnit } = require('../course/catalog.js')
 const { roles } = require('../course/careers-data.js')
 const { readAd, buildPlan, readiness, calendar, dayNumber, isoDay, startOf } = engine
 
+// The best of three, because other programs may be using the same computer.
+const fastest = (run) =>
+  Math.min(
+    ...[1, 2, 3].map(() => {
+      readAd('')
+      const from = performance.now()
+      run()
+      return performance.now() - from
+    }),
+  )
+
 const ads = {
   frontend: {
     text: `Senior Front-End Engineer
@@ -378,6 +389,464 @@ for (const [name, ad] of Object.entries(ads)) {
 // Words that only explain something else don’t become a must.
 assert.equal(readAd(ads.recruiter.text).skills.find((s) => s.id === 'javascript').level, 'mentioned')
 
+// Ads in the style of 2026 and 2027, with headings in their own words and the interview rounds named.
+// Lists are ids separated by spaces. `plan` is the order in which the plan practices the rounds.
+const recent = {
+  frontend: {
+    text: `Front-End Engineer II, Checkout
+Copperleaf Market
+Remote (US time zones) | Full-time | $138,000 – $165,000
+
+Copperleaf is the ordering platform behind 3,000 independent grocery stores. Our checkout handles the Friday rush, so small things matter: a button that jumps, a label a screen reader skips, an extra 200 ms.
+
+What you'll be doing
+- Own the checkout and cart in our Next.js app, from the first sketch to the numbers a month later
+- Pair with our designer Imani on empty states, errors and slow connections
+- Keep Largest Contentful Paint and INP healthy on cheap phones
+- Use AI coding agents where they help, and read every line before it ships
+
+What we're looking for
+- 3+ years building production web apps with React and TypeScript
+- You can explain what the browser does between a click and a painted frame
+- Comfort with REST or GraphQL APIs and with state that lives in more than one place
+- You write tests that fail for the right reason (we use Vitest and Playwright)
+- WCAG 2.2 is something you've worked with, not only heard of
+
+Nice to have
+- Experience with payments or subscriptions
+- Some Node.js
+
+How we interview
+1. A 30 minute call with our recruiter
+2. A 60 minute live coding round. You may use an AI assistant, and we'll talk about what you accept and reject
+3. A front-end system design conversation
+4. Two behavioral conversations with people you'd work with
+
+Copperleaf is an equal opportunity employer.`,
+    role: 'frontend',
+    level: 'mid',
+    years: 3,
+    must: 'react typescript accessibility testing apis',
+    nice: 'node',
+    mentioned: 'nextjs web-performance ai-tools',
+    gaps: 'graphql',
+    no: 'cms system-design',
+    rounds: 'recruiter coding assist design behavioral',
+    plan: 'coding design behavioral role',
+  },
+  fullstack: {
+    text: `Full Stack Software Engineer
+
+About Lanternfish
+We make scheduling software for physical therapy clinics. 28 people, profitable, five years old.
+
+The job
+You'll take features from a rough idea to production. Our app is TypeScript everywhere: React on the front, Node and Postgres on the back, deployed on AWS with Terraform. Most weeks you'll touch all of it.
+
+You'll fit in well if you have
+* 4 or more years of professional software development experience
+* Solid knowledge of TypeScript, React and relational databases
+* An eye for security. We store health data and follow HIPAA
+* Shipped something you had to support yourself
+
+Bonus points
+* Redis, background jobs or webhooks
+* You've mentored someone
+
+Interview process: intro call, take-home exercise (max. 3 hours, paid), system design session, team conversation.
+
+Pay: $150k-$180k plus equity. We don't sponsor visas at this time.`,
+    role: 'backend',
+    level: 'mid',
+    years: 4,
+    must: 'typescript react databases security',
+    nice: 'jobs coaching',
+    mentioned: 'node sql',
+    gaps: 'cloud terraform streams clearance',
+    no: 'system-design demos',
+    rounds: 'recruiter takehome design behavioral',
+    plan: 'design behavioral coding role',
+  },
+  backend: {
+    text: `Sr. Backend Engineer - Ledger Platform (Java / Kotlin)
+Location: Toronto, ON (hybrid, 2 days) 
+Req ID: 20418
+
+Join the group that keeps every balance correct at Pinegate Pay.
+
+Responsibilities:
+• Design, build and operate event-driven microservices handling 40k transactions per second
+• Model data in PostgreSQL and DynamoDB, and defend those choices in design reviews
+• Improve our on-call: better alerts, fewer pages, clear runbooks
+• Mentor engineers through design docs and code review
+
+Qualifications:
+• 6+ years of backend development in Java, Kotlin or Go
+• Expertise with Kafka and idempotent processing
+• Hands-on experience with Kubernetes on GCP
+• Strong grasp of concurrency, consistency and failure modes in distributed systems
+• Bachelor's degree in Computer Science or equivalent practical experience
+
+Preferred:
+• Experience with payments, ledgers or reconciliation
+• Datadog, OpenTelemetry
+
+The interview loop has two algorithm rounds in CoderPad, one system design round and one leadership round.`,
+    role: 'backend',
+    level: 'senior',
+    years: 6,
+    must: 'system-design jobs',
+    nice: 'reliability',
+    mentioned: 'databases coaching git',
+    gaps: 'java kotlin go streams containers cloud nosql degree',
+    no: 'portfolio algorithms leadership',
+    rounds: 'coding design behavioral',
+    plan: 'coding design behavioral role',
+  },
+  python: {
+    text: `Data Engineer (Python)
+
+Thistle Energy forecasts demand for 90 small utilities. Our models are only as good as the data behind them, and that's where you come in.
+
+In this role, you'll:
+- Build and maintain pipelines with Python, Airflow and dbt that load meter readings every 15 minutes
+- Write SQL that other people can read, and tests that catch bad data before a customer does
+- Work with data scientists to bring notebooks into production
+- Tune queries and costs in Snowflake
+
+You bring:
+- 3-5 years as a data engineer or software engineer working mostly in Python
+- Advanced SQL, including window functions and incremental models
+- Experience with pandas, pytest and Git
+- Good habits around data quality, lineage and documentation
+
+We'd love to see:
+- Spark or Kafka
+- Knowledge of the energy industry
+
+Our process: a recruiter screen, a SQL and Python exercise on CodeSignal, a pipeline design interview, and a values interview.`,
+    role: 'backend',
+    level: 'mid',
+    years: 3,
+    must: 'python sql testing git data-quality',
+    gaps: 'data-pipelines warehouse streams',
+    no: 'forecasting system-design',
+    rounds: 'recruiter coding sql design behavioral',
+    plan: 'role coding design behavioral',
+  },
+  analytics: {
+    text: `Senior Product Analyst
+Brightwater Learning (Hybrid – Chicago)
+
+Your mission: help our product squads make better bets.
+
+What you will do
+– Define success metrics with product managers before a feature ships
+– Design and read A/B tests, and say so when a result is inconclusive
+– Build self-serve dashboards in Looker, so fewer questions land on your desk
+– Present findings to executives who have ten minutes
+
+What you will need
+– 5+ years in product analytics or data analytics
+– Expert SQL; Python or R for deeper analysis
+– Solid statistics: confidence intervals, power, common traps
+– A history of changing a decision with data
+
+Interview steps: SQL live exercise, case study presentation, stakeholder interview, hiring manager.
+
+Compensation: $125,000 - $150,000 base + bonus.`,
+    role: 'data',
+    level: 'senior',
+    years: 5,
+    must: 'sql python experiments data-analysis',
+    mentioned: 'metrics stakeholders demos',
+    gaps: 'bi-tools',
+    no: 'hiring',
+    rounds: 'sql portfolio case behavioral',
+    plan: 'role behavioral',
+  },
+  product: {
+    text: `Product Designer (Mobile)
+
+Who we are
+Juniper Loop helps families split the work at home. Two million people open our app every week, on iOS and Android.
+
+What you'll own
+• The whole flow, from messy research to polished UI
+• Prototypes in Figma, and in code when Figma isn't enough
+• Weekly usability tests with parents and caregivers
+• Critique: you give it kindly and take it well
+
+What we hope you have
+• 4+ years designing consumer products
+• A portfolio that shows how you think, with the dead ends left in
+• Strong interaction design and typography
+• You've worked inside a design system and know when to bend it
+• Comfortable using AI prototyping tools, and honest about their limits
+
+The process
+Portfolio review → app critique → whiteboard exercise → meet the team`,
+    role: 'ux',
+    level: 'mid',
+    years: 4,
+    must: 'portfolio motion design-systems ai-tools',
+    mentioned: 'prototyping ux-research',
+    gaps: 'design-tools',
+    no: 'swift kotlin',
+    rounds: 'portfolio case behavioral',
+    plan: 'role behavioral',
+  },
+  systems: {
+    text: `Staff Design Systems Engineer
+Kestrel Health | Remote, Canada & US
+
+Kestrel's design system, Perch, serves 14 product teams. You'll be its technical lead.
+
+Key Responsibilities
+- Set the direction for tokens, component APIs and versioning
+- Build accessible components in React and Web Components with TypeScript
+- Run office hours, write the docs and help teams migrate
+- Keep Figma libraries and code in step together with design
+
+Minimum Qualifications
+- 8+ years in front-end development, 3+ on a shared component library
+- Deep understanding of ARIA patterns, keyboard behavior and CSS architecture
+- Storybook, visual regression testing and semantic versioning
+- Proven ability to influence without authority
+
+Preferred Qualifications
+- Healthcare experience
+- Experience with multi-brand theming`,
+    role: 'frontend',
+    level: 'lead',
+    years: 8,
+    must: 'design-systems accessibility css stakeholders testing',
+    mentioned: 'react typescript apis',
+    gaps: 'design-tools',
+    plan: 'coding behavioral design role',
+  },
+  hr: {
+    text: `People Partner / HRBP – Engineering & Product
+Marrow & Pike, Boston MA
+
+You'll be the first person our engineering leaders call: about a new org chart, a tense team, or a manager who's out of their depth.
+
+What you'll do
+• Coach managers on feedback, performance conversations and growth
+• Lead compensation reviews and calibration twice a year
+• Look into complaints fairly and document what you find
+• Use engagement survey data and attrition numbers to spot trouble early
+• Support reorganizations, from the first draft to the last hard conversation
+
+What you'll need
+• 6+ years of HR experience, at least 3 as an HR business partner to a technology group
+• Sound knowledge of Massachusetts and federal employment law
+• Experience in Workday
+• Judgment, warmth and discretion
+
+SPHR or SHRM-SCP a plus. You'll interview with a recruiter, two engineering directors and the CPO. One round is a role play.`,
+    role: 'hr',
+    level: 'senior',
+    years: 6,
+    must: 'employee-relations privacy',
+    mentioned: 'coaching people-management people-programs people-data change',
+    gaps: 'employment-law hr-systems certificates',
+    rounds: 'recruiter behavioral case',
+    plan: 'behavioral role',
+  },
+  recruiter: {
+    text: `Senior GTM Recruiter
+Fernwheel (Series B, 180 people)
+
+We need a full-cycle recruiter to hire account executives and sales engineers across North America.
+
+What the work looks like
+- Run intake meetings and push back on wish lists
+- Build pipeline yourself: 60% of our hires come from outbound sourcing
+- Own the offer stage, from pre-close to signature
+- Bring weekly funnel data to sales leadership and explain it plainly
+- Keep scorecards honest and debriefs short
+
+You have
+- 5+ years of recruiting, in-house or at an agency
+- Hired for quota-carrying roles
+- Worked in Ashby, Greenhouse or Lever, plus LinkedIn Recruiter
+- Used AI sourcing tools with care about bias and local rules
+
+Compensation: OTE $140-160k.`,
+    role: 'hr',
+    level: 'senior',
+    years: 5,
+    must: 'hiring recruiting-funnel ai-tools',
+    gaps: 'hr-systems',
+    no: 'ci-cd web-analytics stakeholders metrics',
+    plan: 'behavioral role',
+  },
+  operations: {
+    text: `Operations Manager, Last-Mile Delivery
+Shift: Tue-Sat, on site in Reno, NV
+
+About the job
+You run the building between 5 a.m. and 2 p.m. 60 people, 11,000 parcels, one clock.
+
+Duties
+* Lead shift huddles, set staffing and rebalance work through the day
+* Track throughput, on-time delivery and safety incidents, and act on them the same day
+* Find the root cause of repeat problems and fix the process, not the person
+* Manage relationships with three carriers and a temp agency
+* Own the site's labor budget
+
+Requirements
+* 3 years leading teams in a warehouse, logistics or manufacturing setting
+* Comfortable with Excel (lookups, pivot tables) and a WMS
+* Lean or Six Sigma training preferred
+* Able to stand for long periods and lift up to 50 lbs
+* High school diploma or GED
+
+Benefits
+* Medical, dental and vision from day one, 401(k) with match`,
+    role: 'operations',
+    level: 'mid',
+    years: 3,
+    must: 'people-management forecasting',
+    nice: 'process',
+    mentioned: 'service-levels vendors finance incidents',
+    gaps: 'spreadsheets erp safety',
+    no: 'debugging privacy',
+    plan: 'behavioral role',
+  },
+  program: {
+    text: `Senior Program Manager, Product Launches
+
+The team
+Our Portfolio Office sits between hardware, firmware, app and support at Osier Home, maker of smart heating controls.
+
+What you will be responsible for
+- One integrated plan across four teams and two contract manufacturers
+- A weekly status that leaders can read in a minute
+- Risks: finding them early, giving each an owner, escalating without drama
+- Launch readiness reviews and go/no-go decisions
+- Better habits: lighter meetings, clearer decisions
+
+Your background
+- 7+ years managing complex, cross-functional programs
+- You've shipped physical products or regulated software
+- Fluent in Jira, Smartsheet and spreadsheets
+- PMP or PgMP desirable
+- Excellent written and verbal communication`,
+    role: 'program',
+    level: 'senior',
+    years: 7,
+    must: 'program-planning stakeholders agile writing',
+    mentioned: 'risk',
+    gaps: 'spreadsheets certificates',
+    no: 'portfolio attribution',
+    plan: 'behavioral role',
+  },
+  manager: {
+    text: `Engineering Manager – Growth & Identity
+Tamarind (San Francisco, 3 days in the office)
+
+You'll manage two teams, 11 engineers in total, who own sign-up, login and billing.
+
+You will
+• Hire, coach and retain a diverse group of engineers
+• Turn company OKRs into quarterly roadmaps with product and design
+• Stay close enough to the code to ask good questions in design reviews
+• Run a calm on-call rotation and blameless post-incident reviews
+• Handle under-performance early and fairly
+
+You have
+• 4+ years managing software engineers, including a manager or tech lead
+• 5+ years of hands-on engineering, ideally with Python, React and AWS
+• Led teams through a reorg or a big migration
+• Changed how a team works with AI tools, and measured whether it helped
+
+Interviews: people management, system design, project retrospective, cross-functional partner, and a coding round that's lighter than for engineers.`,
+    role: 'manager',
+    level: '',
+    years: 5,
+    must: 'people-management change ai-tools',
+    nice: 'python react',
+    mentioned: 'hiring goals prioritization reliability incidents',
+    gaps: 'cloud',
+    no: 'portfolio',
+    rounds: 'coding design portfolio case behavioral',
+    plan: 'role design behavioral coding',
+  },
+  legal: {
+    text: `JOB ANNOUNCEMENT NO. 27-0091
+
+POSITION TITLE: BUSINESS SYSTEMS ANALYST III          GRADE: 11
+AGENCY: Department of Public Works, County of Alder Falls
+CLOSING DATE: February 26, 2027       APPOINTMENT: Permanent, exempt
+
+NOTICE TO APPLICANTS: This position is subject to the collective bargaining agreement between the County and Local 512. Applicants must be authorized to work in the United States. The County participates in E-Verify. Selected candidates must pass a criminal history check and a drug screen in accordance with County Code 4.12.080 and applicable federal and state law.
+
+GENERAL DESCRIPTION OF DUTIES | Under general supervision, the incumbent gathers and documents business requirements, maps current and future processes, writes user stories and acceptance criteria, coordinates user acceptance testing, and prepares reports for division management using SQL and Power BI. Performs related duties as assigned.
+
+KNOWLEDGE, SKILLS AND ABILITIES | Knowledge of: requirements elicitation techniques; relational databases; principles of project management. Ability to: communicate clearly orally and in writing; facilitate workshops with staff at all levels; analyze data and draw sound conclusions.
+
+MINIMUM QUALIFICATIONS | A bachelor's degree in business administration, information systems or a related field AND four (4) years of progressively responsible experience as a business analyst; OR an equivalent combination of education and experience.
+
+SELECTION PROCESS | Application review, written exercise (90 minutes), structured panel interview.
+
+EQUAL EMPLOYMENT OPPORTUNITY: The County does not discriminate on the basis of race, color, religion, sex, sexual orientation, gender identity, national origin, age, disability, genetic information, marital status, veteran status or any other status protected by law. The County complies with the Americans with Disabilities Act (ADA), the Family and Medical Leave Act (FMLA) and the Age Discrimination in Employment Act. Reasonable accommodation requests must be made in writing to Human Resources at least five business days before the examination. Your privacy: information you submit is handled under the California Consumer Privacy Act (CCPA) where applicable. False statements may lead to disqualification or dismissal. We maintain a drug-free workplace and a secure web portal with encryption and single sign-on.`,
+    role: 'data',
+    level: 'mid',
+    years: 4,
+    must: 'databases customer-discovery data-analysis program-planning',
+    mentioned: 'sql agile process',
+    gaps: 'bi-tools degree clearance',
+    no: 'privacy security',
+    rounds: 'takehome behavioral',
+    plan: 'behavioral role',
+  },
+}
+for (const [name, ad] of Object.entries(recent)) {
+  const got = readAd(ad.text)
+  const by = Object.fromEntries([...got.skills, ...got.gaps].map((x) => [x.id, x]))
+  const ids = (key) => (ad[key] || '').split(' ').filter(Boolean)
+  const note = name + '\n' + JSON.stringify(Object.values(by).map((x) => [x.id, x.level, ...x.words]))
+  assert.deepEqual([got.kind, got.role, got.level, got.years], ['ok', ad.role, ad.level, ad.years], note)
+  for (const level of ['must', 'nice', 'mentioned'])
+    for (const id of ids(level)) assert.equal(by[id]?.level, level, id + ' in ' + note)
+  for (const id of ids('gaps'))
+    assert.ok(
+      got.gaps.some((g) => g.id === id),
+      id + ' missing in ' + note,
+    )
+  for (const id of ids('no')) assert.ok(!by[id], id + ' is wrong in ' + note)
+  assert.deepEqual(got.rounds.map((r) => r.id).sort(), ids('rounds').sort(), name + ' rounds')
+  for (const r of got.rounds) assert.ok(ad.text.includes(r.word) && ad.text.includes(r.line), r.word)
+  const plan = { role: got.role, ad: ad.text, skills: got.skills.map((x) => x.id) }
+  assert.deepEqual(engine.roundsFor(plan).rounds, ids('plan'), name + ' plan')
+}
+// An ad that says nothing leads to no guesses.
+{
+  const got = readAd(`Founding Something at a stealth startup 🚀
+
+We're three people with a big idea, a little funding and a lot of coffee. We're looking for someone who can wear many hats: talk to users in the morning, ship in the afternoon, and fix the invoice printer at night.
+
+You're curious, fast and kind. You don't need a job description. Titles are made up anyway.
+
+Remote ok. Equity for sure. Salary we'll figure out. Send us something you made.`)
+  assert.deepEqual([got.kind, got.role, got.level, got.rounds, got.gaps], ['short', '', '', [], []])
+}
+// The learner’s own choice of rounds beats the ad and the role.
+{
+  const plan = { role: 'frontend', ad: recent.frontend.text, skills: ['react'] }
+  const rounds = (...own) => engine.roundsFor({ ...plan, skills: [...plan.skills, ...own] })
+  assert.equal(rounds().assist, true)
+  assert.deepEqual(rounds('no-round-design').rounds, ['coding', 'behavioral', 'role'])
+  assert.equal(rounds('no-round-coding').coding, null)
+  assert.equal(engine.roundsFor({ role: 'hr', skills: [] }).coding, null)
+  assert.equal(engine.roundsFor({ role: 'hr', skills: ['round-coding'] }).coding.level, 1)
+  assert.equal(engine.roundsFor({ role: 'frontend', skills: ['no-round-coding'] }).assist, false)
+  const none = engine.allRounds.map((k) => 'no-round-' + k)
+  assert.deepEqual(rounds(...none).rounds, [])
+}
+
 // Texts that say little or nothing.
 assert.equal(readAd('').kind, 'empty')
 assert.equal(readAd('   \n ').kind, 'empty')
@@ -477,9 +946,8 @@ for (const text of [
   'React '.repeat(2000),
   '\u0000\ufffd🎉 job role team'.repeat(300),
 ]) {
-  const from = performance.now()
-  readAd(text)
-  assert.ok(performance.now() - from < 1500, text.slice(0, 20) + ' took ' + (performance.now() - from))
+  const took = fastest(() => readAd(text + ' '))
+  assert.ok(took < 1500, text.slice(0, 20) + ' took ' + took)
 }
 
 // The word lists point at real things.
@@ -536,7 +1004,8 @@ const make = (patch) => clean('plan', { role: 'frontend', minutes: 30, started: 
 const build = (plan, state, day) => buildPlan(plan, state, day, opts)
 const budgetOk = (d, minutes) => d.minutes <= minutes + 2 || d.items.some((x) => x.kind === 'mock')
 
-for (const role of roles)
+// Other time zones only need one role.
+for (const role of process.env.PLAN_ZONE ? roles.slice(0, 1) : roles)
   for (const minutes of [15, 30, 60, 90])
     for (const [date, today] of [
       ['2027-01-05', '2027-01-04'],
@@ -727,13 +1196,116 @@ assert.equal(engine.validDay('2027-02-29'), false)
 
 // The whole plan is made quickly enough to do it on every visit.
 {
-  const from = performance.now()
-  build(make({ date: '2027-07-03', role: 'backend', minutes: 90 }), blank(), '2027-01-04')
-  assert.ok(performance.now() - from < 400, 'slow: ' + (performance.now() - from))
+  const plan = make({ date: '2027-07-03', role: 'backend', minutes: 90 })
+  const took = fastest(() => build(plan, blank(), '2027-01-04'))
+  assert.ok(took < 400, 'slow: ' + took)
 }
 
 // ---- Calendar file
 const unfold = (ics) => ics.replace(/\r\n /g, '')
+// Read a file the way RFC 5545 describes it, and refuse everything else.
+function strict(ics) {
+  assert.ok(ics.endsWith('\r\n') && !/\r(?!\n)|(?<!\r)\n/.test(ics), 'line ends')
+  const raw = ics.split('\r\n').slice(0, -1)
+  for (const l of raw) assert.ok(l && Buffer.byteLength(l) <= 75 && Buffer.from(l).toString() === l, l)
+  const rows = unfold(ics).split('\r\n').slice(0, -1)
+  const events = []
+  let open = null
+  const head = {}
+  for (const row of rows) {
+    const [, name, param, value] = /^([A-Z-]+)((?:;[A-Z]+=[A-Z]+)*):(.*)$/u.exec(row) || assert.fail(row)
+    assert.ok(!/[\u0000-\u0008\u000a-\u001f\u007f]/.test(value), 'control character in ' + row)
+    if (name === 'BEGIN' && value === 'VEVENT') open = {}
+    else if (name === 'END' && value === 'VEVENT') {
+      events.push(open)
+      open = null
+    } else if (name !== 'BEGIN' && name !== 'END') {
+      const target = open || head
+      assert.ok(!(name in target), name + ' twice')
+      target[name] = value
+      if (open) target[name + 'param'] = param
+    }
+  }
+  assert.deepEqual([rows[0], rows.at(-1), open], ['BEGIN:VCALENDAR', 'END:VCALENDAR', null])
+  assert.ok(head.VERSION === '2.0' && head.PRODID)
+  assert.equal(new Set(events.map((e) => e.UID)).size, events.length)
+  for (const e of events) {
+    assert.match(e.DTSTAMP, /^\d{8}T\d{6}Z$/)
+    assert.match(e.SEQUENCE, /^\d{1,9}$/)
+    assert.ok(e.UID && e.SUMMARY)
+    const day = e.DTSTARTparam === ';VALUE=DATE'
+    assert.equal(e.DTENDparam, e.DTSTARTparam)
+    for (const v of [e.DTSTART, e.DTEND]) assert.match(v, day ? /^\d{8}$/ : /^\d{8}T\d{6}Z$/)
+    assert.ok(e.DTEND > e.DTSTART)
+    for (const t of [e.SUMMARY, e.DESCRIPTION])
+      assert.ok(!/(?<!\\)(?:\\\\)*[,;]|\\(?![\\;,nN])/.test(t.replace(/\\[\\;,nN]/g, '')), t)
+  }
+  return events
+}
+{
+  // Clock changes, the end of a year and a leap day, with and without a time, and an awful company name.
+  const company = 'A\\B; C, “Größe” \r\n\t\u0007👩🏽‍💻 ' + '日本語'.repeat(40)
+  for (const [from, to] of [
+    ['2026-12-28', '2027-01-05'],
+    ['2027-03-10', '2027-03-31'],
+    ['2027-10-29', '2027-11-09'],
+    ['2028-02-26', '2028-03-02'],
+  ])
+    for (const time of ['', '00:00', '02:30', '23:45']) {
+      const p = build(make({ date: to, started: from }), blank(), from)
+      const events = strict(calendar(p, { company, time }))
+      assert.equal(events.length, dayNumber(to) - dayNumber(from) + 1)
+      assert.ok(!('METHOD' in events[0]))
+    }
+  // The interview is in the short file too, and it keeps its name when the date moves.
+  const interview = (date) =>
+    strict(calendar(build(make({ date }), blank(), '2027-01-04'), { days: 14 })).find(
+      (e) => e.SUMMARY.startsWith('Interview:') || e.SUMMARY === 'Interview',
+    )
+  assert.equal(interview('2027-02-20').DTSTART, '20270220')
+  assert.equal(interview('2027-02-20').UID, interview('2027-03-01').UID)
+}
+// Every link in a plan leads to something that exists, and long plans use every part of the app.
+{
+  const { problemById } = require('../course/bank/index.js')
+  const works = (href) => {
+    const [page, a, b] = href.slice(1).split('/')
+    if (page === 'learn') return !!lessonById[a]
+    if (page === 'problems') return !a || !!problemById[a]
+    if (page === 'quick') return !a || a === 'check' || (a === 'test' && !!byUnit[b])
+    if (page === 'room') return a === 'coding' ? /^[123]$/.test(b) : lessonById[a]?.mode === 'round'
+    return ['stories', 'assist'].includes(href.slice(1))
+  }
+  const all = Object.fromEntries(
+    Object.values({ ...ads, ...recent }).map((ad) => [ad.text, readAd(ad.text)]),
+  )
+  for (const [ad, r] of Object.entries(process.env.PLAN_ZONE ? {} : all)) {
+    const plan = make({
+      role: r.role,
+      ad,
+      skills: r.skills.map((x) => x.id),
+      date: '2027-04-04',
+      minutes: 60,
+    })
+    const p = buildPlan(plan, blank(), '2027-01-04')
+    const items = p.days.flatMap((d) => d.items)
+    for (const x of items) assert.ok(x.href ? works(x.href) : x.manual, x.id + ' ' + x.href)
+    for (const x of readiness(plan, blank(), '2027-01-04')) assert.ok(works(x.next[1]), x.next[1])
+    const pages = new Set(items.map((x) => x.href.slice(1).split('/')[0]))
+    for (const page of ['learn', 'quick', 'room', 'stories']) assert.ok(pages.has(page), page)
+    assert.equal(pages.has('problems') && pages.has('assist'), p.coding, r.role)
+    const units = new Set(items.filter((x) => x.lesson).map((x) => lessonById[x.lesson].unit))
+    if (r.skills.some((x) => x.id === 'python')) assert.ok(units.has('pyprep'))
+    if (r.role === 'backend')
+      assert.ok(units.has('scale') && items.some((x) => /^#room\/scale-/.test(x.href)))
+    for (const x of r.rounds)
+      for (const id of engine.roundById[x.id].lessons)
+        assert.ok(
+          items.some((y) => y.lesson === id),
+          id + ' for ' + x.id,
+        )
+  }
+}
 {
   const p = build(make({ date: '2027-03-20', minutes: 30 }), blank(), '2027-03-08')
   const now = Date.UTC(2027, 2, 8, 15)
@@ -782,5 +1354,5 @@ for (let n = dayNumber('2026-12-22'); n < dayNumber('2028-01-10'); n++) {
   assert.equal(engine.weekday(n), new Date(from + 12 * HOUR).getDay())
 }
 console.log(
-  `PASS plan: ${Object.keys(ads).length + 2} job ads, ${roles.length} roles, dates, readiness and calendar`,
+  `PASS plan: ${Object.keys(ads).length + Object.keys(recent).length + 3} job ads, ${roles.length} roles, dates, readiness and calendar`,
 )

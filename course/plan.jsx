@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, CalendarPlus, Check, ChevronRight, Plus, Printer, X } from 'lucide-react'
 import { download, durationText, extras, keep, lessonById, put, records, state } from './progress'
 import { roleById, roles } from './careers-data.js'
-import { gaps, skills } from './plan-data.js'
+import { gaps, roundNames, skills } from './plan-data.js'
 import {
   buildPlan,
   calendar,
@@ -15,6 +15,8 @@ import {
   localDay,
   readAd,
   readiness,
+  roundById,
+  roundChoices,
   skillById,
   startOf,
   validDay,
@@ -22,6 +24,7 @@ import {
 
 const count = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many)
 const short = { weekday: 'short', month: 'short', day: 'numeric' }
+const listText = new Intl.ListFormat('en-US')
 const levelText = { must: 'Must have', nice: 'Nice to have', mentioned: 'Part of the work' }
 
 // Today, also when the page stays open past midnight.
@@ -97,6 +100,7 @@ export function PlanCard() {
 }
 
 // ---- Setup: an ad if there is one, then three choices.
+const isRound = (id) => /^(?:no-)?round-/.test(id)
 const found = (r) => r.skills.map((x) => x.id)
 function Setup({ today, ready }) {
   const saved = extras.plan
@@ -130,7 +134,7 @@ function Setup({ today, ready }) {
         'This doesn’t look like a job ad. Paste the part with the tasks and requirements, or continue without one.',
       )
     // Reading the same ad again keeps what you removed or added.
-    if (ad !== saved.ad || !result) setChosen(found(r))
+    if (ad !== saved.ad || !result) setChosen([...found(r), ...chosen.filter(isRound)])
     setResult(r)
     if (r.role) setRole(r.role)
     go(2)
@@ -138,7 +142,7 @@ function Setup({ today, ready }) {
   const skip = () => {
     setAd('')
     setResult(null)
-    setChosen([])
+    setChosen(chosen.filter(isRound))
     go(2)
   }
   const save = (e) => {
@@ -192,6 +196,11 @@ function Setup({ today, ready }) {
             aria-describedby="planPrivate"
           />
           <small id="planPrivate">The ad stays on this computer. Nothing is sent anywhere.</small>
+          {ad.length >= 12000 && (
+            <small role="status">
+              That’s the most that fits. Check that the requirements are in the text above.
+            </small>
+          )}
           {message}
           <div className="row wrapButtons">
             <button className="btn primary">
@@ -223,7 +232,7 @@ function Setup({ today, ready }) {
       <h1 tabIndex={-1} ref={heading}>
         {ready ? 'Change your plan' : 'Three quick choices'}
       </h1>
-      <div className={'planColumns' + (result ? '' : ' single')}>
+      <div className={'planColumns' + (result || ready ? '' : ' single')}>
         <form className="panel padded planForm" onSubmit={save}>
           <label htmlFor="planRole">Role</label>
           <select id="planRole" value={role} onChange={(e) => setRole(e.target.value)}>
@@ -240,10 +249,15 @@ function Setup({ today, ready }) {
               </optgroup>
             ))}
           </select>
+          {result && !result.role && (
+            <small>The ad doesn’t make the role clear, so pick one yourself.</small>
+          )}
           {result?.role && (
             <small>
               {role === result.role
-                ? `From the ad: “${result.roleWhy}”. Change it if that’s wrong.`
+                ? result.sure
+                  ? `From the ad: “${result.roleWhy}”. Change it if that’s wrong.`
+                  : 'A guess from the skills in the ad. Change it if that’s wrong.'
                 : `The ad sounds more like ${roleById[result.role].name.toLowerCase()}. Your choice counts.`}
             </small>
           )}
@@ -301,7 +315,13 @@ function Setup({ today, ready }) {
             </button>
           )}
         </form>
-        {result && <AdSkills {...{ result, chosen, setChosen }} />}
+        {(result || ready) && (
+          <div className="planAd">
+            {result && <AdSkills {...{ result, chosen, setChosen }} />}
+            {role && <Rounds {...{ ad, role, chosen, setChosen, result }} />}
+            {result && <Untaught list={result.gaps} />}
+          </div>
+        )}
       </div>
     </main>
   )
@@ -317,65 +337,115 @@ function AdSkills({ result, chosen, setChosen }) {
     .filter(Boolean)
     .join(', ')
   return (
-    <section className="planAd" aria-label="What the ad asks for">
-      <div className="panel padded">
-        <h2>What the ad asks for</h2>
-        <p className="muted" role="status">
-          {listed.length
-            ? `${kept} skills in your plan. Remove what doesn’t matter to you.`
-            : 'No skill from this app was found. Add the ones you know it needs.'}
-          {result.kind === 'short' && ' The ad says little, so check this list yourself.'}
+    <section className="panel padded" aria-label="What the ad asks for">
+      <h2>What the ad asks for</h2>
+      <p className="muted" role="status">
+        {listed.length
+          ? `${count(kept, 'skill')} in your plan. Remove what doesn’t matter to you.`
+          : 'No skill from this app was found. Add the ones you know it needs.'}
+        {result.kind === 'short' && ' The ad says little, so check this list yourself.'}
+      </p>
+      {level && (
+        <p className="planLevel">
+          <b>{level}</b>
+          {result.levelWhy && <small>From “{result.levelWhy}”</small>}
         </p>
-        {level && (
-          <p className="planLevel">
-            <b>{level}</b>
-            {result.levelWhy && <small>From “{result.levelWhy}”</small>}
-          </p>
-        )}
-        {['must', 'mentioned', 'nice'].map((l) => {
-          const list = result.skills.filter((x) => x.level === l)
-          return (
-            list.length > 0 && (
-              <div key={l}>
-                <h3>{levelText[l]}</h3>
-                <ul className="planSkills">
-                  {list.map((x) => (
-                    <SkillRow key={x.id} hit={x} on={chosen.includes(x.id)} toggle={toggle} />
-                  ))}
-                </ul>
-              </div>
-            )
+      )}
+      {['must', 'mentioned', 'nice'].map((l) => {
+        const list = result.skills.filter((x) => x.level === l)
+        return (
+          list.length > 0 && (
+            <div key={l}>
+              <h3>{levelText[l]}</h3>
+              <ul className="planSkills">
+                {list.map((x) => (
+                  <SkillRow key={x.id} hit={x} on={chosen.includes(x.id)} toggle={toggle} />
+                ))}
+              </ul>
+            </div>
           )
-        })}
-        {added.length > 0 && (
-          <div>
-            <h3>Added by you</h3>
-            <ul className="planSkills">
-              {added.map((id) => (
-                <SkillRow key={id} hit={{ id, words: [], lines: [] }} on toggle={toggle} />
-              ))}
-            </ul>
-          </div>
-        )}
-        <label className="planAdd">
-          Add a skill
-          <select value="" onChange={(e) => e.target.value && toggle(e.target.value)}>
-            <option value="">Pick one</option>
-            {groups.map((g) => (
-              <optgroup key={g} label={g}>
-                {others
-                  .filter((x) => x.group === g)
-                  .map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.name}
-                    </option>
-                  ))}
-              </optgroup>
+        )
+      })}
+      {added.length > 0 && (
+        <div>
+          <h3>Added by you</h3>
+          <ul className="planSkills">
+            {added.map((id) => (
+              <SkillRow key={id} hit={{ id, words: [], lines: [] }} on toggle={toggle} />
             ))}
-          </select>
-        </label>
-      </div>
-      <Untaught list={result.gaps} />
+          </ul>
+        </div>
+      )}
+      <label className="planAdd">
+        Add a skill
+        <select value="" onChange={(e) => e.target.value && toggle(e.target.value)}>
+          <option value="">Pick one</option>
+          {groups.map((g) => (
+            <optgroup key={g} label={g}>
+              {others
+                .filter((x) => x.group === g)
+                .map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+    </section>
+  )
+}
+// The rounds that the plan practices, each with its reason and a switch.
+function Rounds({ ad, role, chosen, setChosen, result }) {
+  const list = roundChoices({ ad, role, skills: chosen })
+  const last = list.filter((r) => r.on && r.kind !== 'assist').length === 1
+  const others = (result?.rounds || []).filter((r) => !roundById[r.id].kind)
+  const toggle = (r) => {
+    const rest = chosen.filter((id) => !id.endsWith('round-' + r.kind))
+    if (r.on === r.usual) rest.push((r.on ? 'no-' : '') + 'round-' + r.kind)
+    setChosen(rest)
+  }
+  const reason = (r) =>
+    r.why === 'ad'
+      ? `From the ad: “${r.word}”`
+      : r.why === 'skill'
+        ? `A guess, because the ad asks for ${r.word}`
+        : r.why === 'you'
+          ? 'Added by you'
+          : r.why === 'role'
+            ? r.kind === 'assist'
+              ? 'More coding interviews allow one now'
+              : 'Common for this role'
+            : 'Not in your plan'
+  return (
+    <section className="panel padded" aria-label="Rounds to practice">
+      <h2>Rounds to practice</h2>
+      <p className="muted">Turn off what you know won’t come up.</p>
+      <ul className="planRounds">
+        {list.map((r) => (
+          <li key={r.kind} className={r.on ? '' : 'off'}>
+            <label className="row">
+              <input
+                type="checkbox"
+                checked={r.on}
+                disabled={r.on && last && r.kind !== 'assist'}
+                onChange={() => toggle(r)}
+              />
+              <span className="grow">
+                <strong>{roundNames[r.kind]}</strong>
+                <small>{reason(r)}</small>
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {others.length > 0 && (
+        <p className="muted">
+          The ad also names: {listText.format(others.map((r) => roundById[r.id].name.toLowerCase()))}. A
+          lesson for each is in the plan.
+        </p>
+      )}
     </section>
   )
 }
@@ -431,7 +501,6 @@ function Untaught({ list }) {
 }
 
 // ---- The plan
-const listText = new Intl.ListFormat('en-US')
 const kindTag = { light: 'Light day', calm: 'Calm day' }
 function Item({ x, today = false }) {
   const tick = () => {
