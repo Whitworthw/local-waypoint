@@ -1,7 +1,26 @@
 // The parts of Python’s standard library that interview code uses.
 import * as C from './python-core.js'
-import { B, big, enumerate, filter, functions, int, isFloat, lastKw, map, max2, options, reversed, sortList, sum, truncate, zip } from './python-lib.js'
+import {
+  B,
+  big,
+  enumerate,
+  filter,
+  functions,
+  int,
+  isFloat,
+  lastKw,
+  map,
+  max2,
+  options,
+  reversed,
+  sortList,
+  sum,
+  truncate,
+  zip,
+} from './python-lib.js'
 import { methods } from './python-text.js'
+import { translate } from './python-re.js'
+import { install } from './python-data.js'
 
 const {
   T,
@@ -42,6 +61,7 @@ const {
   same,
   sameItems,
   setitem,
+  state,
   str,
   toFloat,
   truthy,
@@ -64,7 +84,8 @@ const module = (name, table, values = {}, more = '') => {
   modules[name] = m
   return m
 }
-const hide = (o, k, value) => Object.defineProperty(o, k, { value, writable: true, configurable: true, enumerable: false })
+const hide = (o, k, value) =>
+  Object.defineProperty(o, k, { value, writable: true, configurable: true, enumerable: false })
 const wrapper = (f, from) => {
   f.wrap$ = true
   f.wrapped = from
@@ -182,7 +203,7 @@ export class Deque {
     }
   }
   back$() {
-    return iter(this.list().reverse())
+    return new Iter(iter(this.list().reverse()).next, 'collections._deque_reverse_iterator')
   }
   eq$(b) {
     return b instanceof Deque && sameItems(this.list(), b.list())
@@ -224,14 +245,23 @@ export class Deque {
 hide(Deque.prototype, 'unhashable$', true)
 const initDeque = function (items, max = null) {
   if (max !== null) {
-    max = idx(max)
+    max = idx(max, () => 'an integer is required')
     if (max < 0) throw valueError('maxlen must be non-negative')
   }
   this.max = max
   if (items !== undefined) for (const v of it(items)) this.push(v)
   return null
 }
-const init = (js, f, names) => hide(js.prototype, '$__init__', Object.assign(f, { self: true, bi: true, cname: '__init__' }, names === 'kw' ? { kw: true } : { names }))
+const init = (js, f, names) =>
+  hide(
+    js.prototype,
+    '$__init__',
+    Object.assign(
+      f,
+      { self: true, bi: true, cname: '__init__' },
+      names === 'kw' ? { kw: true } : { names },
+    ),
+  )
 init(Deque, initDeque, ['iterable', 'maxlen'])
 const make = (js, names) =>
   Object.assign(
@@ -243,6 +273,7 @@ const make = (js, names) =>
     names === 'kw' ? { kw: true } : { names },
   )
 const deque = defineType('deque', make(Deque, ['iterable', 'maxlen']), Deque)
+deque.long$ = 'collections.deque'
 methods(Deque.prototype, 'deque', {
   'append 1'(v) {
     this.push(v)
@@ -284,7 +315,8 @@ methods(Deque.prototype, 'deque', {
     return i
   },
   'insert 2'(i, v) {
-    if (this.max !== null && this.n >= this.max) throw err('IndexError', 'deque already at its maximum size')
+    if (this.max !== null && this.n >= this.max)
+      throw err('IndexError', 'deque already at its maximum size')
     const all = this.list()
     all.$insert(i, v)
     this.fill(all)
@@ -339,7 +371,8 @@ init(
   function (...a) {
     const kw = lastKw(a)
     const f = a.shift() ?? null
-    if (f !== null && typeof f !== 'function' && !f?.$__call__) throw typeError('first argument must be callable or None')
+    if (f !== null && typeof f !== 'function' && !f?.$__call__)
+      throw typeError('first argument must be callable or None')
     this.$default_factory = f
     updateDict(this, a[0], kw)
     return null
@@ -382,6 +415,18 @@ methods(OrderedDict.prototype, 'OrderedDict', {
   },
 })
 defineType('OrderedDict', make(OrderedDict, 'kw'), OrderedDict, T.dict)
+defaultdict.long$ = 'collections.defaultdict'
+T.OrderedDict.long$ = 'collections.OrderedDict'
+hide(
+  Dict.prototype,
+  '$fromkeys',
+  C.classMethod((c, keys, v = null) => {
+    if (keys === undefined) throw typeError('fromkeys expected at least 1 argument, got 0')
+    const d = callable(c)()
+    for (const k of it(keys)) setitem(d, k, v)
+    return d
+  }),
+)
 class Counter extends Dict {
   miss(k) {
     if (this.$__missing__) return this.$__missing__(k)
@@ -430,7 +475,8 @@ class Counter extends Dict {
   }
   eq$(b) {
     if (!(b instanceof Counter)) return super.eq$(b)
-    for (const k of new Set([...this.m.keys(), ...b.m.keys()])) if (!same(this.m.get(k) ?? 0, b.m.get(k) ?? 0)) return false
+    for (const k of new Set([...this.m.keys(), ...b.m.keys()]))
+      if (!same(this.m.get(k) ?? 0, b.m.get(k) ?? 0)) return false
     return true
   }
   cmp$(op, b) {
@@ -452,6 +498,12 @@ class Counter extends Dict {
     return `${this.cls.cname}({${list.map((t) => repr(t.a[0]) + ': ' + repr(t.a[1])).join(', ')}})`
   }
 }
+const counted = (name, a) => {
+  if (a.length > 1)
+    throw typeError(
+      `Counter.${name}() takes from 1 to 2 positional arguments but ${a.length + 1} were given`,
+    )
+}
 function tally(c, src, kw, sign = 1) {
   const change = (k, n) => c.put(k, sign > 0 ? add(c.get(k) ?? 0, n) : C.sub(c.get(k) ?? 0, n))
   if (src === null) src = undefined
@@ -460,7 +512,12 @@ function tally(c, src, kw, sign = 1) {
     const { m } = c
     if (sign > 0)
       for (const k of it(src)) {
-        const h = key(k)
+        let h
+        try {
+          h = key(k)
+        } catch (e) {
+          throw e.unhashable ? typeError(`unhashable type: '${e.unhashable}'`) : e
+        }
         const n = m.get(h)
         if (n === undefined) c.put(k, 1)
         else m.set(h, typeof n === 'number' ? n + 1 : add(n, 1))
@@ -474,6 +531,7 @@ init(
   Counter,
   function (...a) {
     const kw = lastKw(a)
+    counted('__init__', a)
     return tally(this, a[0], kw)
   },
   'kw',
@@ -507,38 +565,79 @@ hide(Counter.prototype, '$__neg__', function () {
   return new Counter().op$('-', this)
 })
 defineType('Counter', make(Counter, 'kw'), Counter, T.dict)
+T.Counter.$fromkeys = () => {
+  throw err('NotImplementedError', 'Counter.fromkeys() is undefined.  Use Counter(iterable) instead.')
+}
 
-const fieldNames = (names) => (typeof names === 'string' ? names.replaceAll(',', ' ').split(/\s+/).filter(Boolean) : Array.from(it(names), str))
+const fieldNames = (names) =>
+  typeof names === 'string'
+    ? names.replaceAll(',', ' ').split(/\s+/).filter(Boolean)
+    : Array.from(it(names), str)
+const reserved = new Set(
+  'False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(
+    ' ',
+  ),
+)
 function namedtuple(name, fields, ...more) {
   const kw = lastKw(more)
   const o = options('namedtuple', kw, { rename: false, defaults: null, module: null })
   fields = fieldNames(fields)
   const seen = new Set()
-  for (const f of fields) {
-    if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(f)) throw valueError(`Type names and field names must be valid identifiers: ${repr(f)}`)
+  const bad = (f) => !/^[\p{L}_][\p{L}\p{N}_]*$/u.test(f) || reserved.has(f)
+  if (truthy(o.rename))
+    fields = fields.map((f, i) => {
+      const odd = bad(f) || f[0] === '_' || seen.has(f)
+      seen.add(f)
+      return odd ? '_' + i : f
+    })
+  seen.clear()
+  for (const f of truthy(o.rename) ? [] : fields) {
+    if (reserved.has(f)) throw valueError(`Type names and field names cannot be a keyword: ${repr(f)}`)
+    if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(f))
+      throw valueError(`Type names and field names must be valid identifiers: ${repr(f)}`)
     if (f[0] === '_') throw valueError(`Field names cannot start with an underscore: ${repr(f)}`)
     if (seen.has(f)) throw valueError(`Encountered duplicate field name: ${repr(f)}`)
     seen.add(f)
   }
-  return named(name, fields, o.defaults === null ? [] : [...it(o.defaults)])
+  const defaults = o.defaults === null ? [] : [...it(o.defaults)]
+  if (defaults.length > fields.length) throw typeError('Got more default values than field names')
+  return named(name, fields, defaults)
 }
 function named(name, fields, defaults) {
   const K = function () {}
-  const meta = { name: '__new__', qual: name + '.__new__', names: ['_cls', ...fields], defaults: defaults.length, only: [], self: true }
+  const meta = {
+    name: '__new__',
+    qual: name + '.__new__',
+    names: ['_cls', ...fields],
+    defaults: defaults.length,
+    only: [],
+    self: true,
+  }
   const X = (...a) => C.construct(X, a)
   C.cls(X, K, name, name, [T.tuple])
   X.nt$ = fields
-  hide(X.proto, '$__new__', Object.assign((cls, ...a) => {
-    const t = Reflect.construct(Tuple, [[]], cls.K)
-    t.a = bind(meta, defaults, a)
-    return t
-  }, { kw: true, cname: '__new__', bi: true }))
-  hide(X.proto, '$__init__', Object.assign(() => null, { kw: true, self: true, bi: true, silent: true }))
+  hide(
+    X.proto,
+    '$__new__',
+    Object.assign(
+      (cls, ...a) => {
+        const t = Reflect.construct(Tuple, [[]], cls.K)
+        t.a = bind(meta, defaults, a)
+        return t
+      },
+      { kw: true, cname: '__new__', bi: true },
+    ),
+  )
+  hide(
+    X.proto,
+    '$__init__',
+    Object.assign(() => null, { kw: true, self: true, bi: true, silent: true }),
+  )
   fields.forEach((f, i) =>
     Object.defineProperty(X.proto, '$' + f, {
       configurable: true,
       get() {
-        return this.a[i]
+        return this.a ? this.a[i] : `_tuplegetter(${i}, 'Alias for field number ${i}')`
       },
     }),
   )
@@ -567,8 +666,22 @@ function named(name, fields, defaults) {
     ),
   )
   hide(X.proto, '$_fields', new Tuple(fields))
-  hide(X.proto, '$_field_defaults', dictOf(fields.slice(fields.length - defaults.length).map((f, i) => [f, defaults[i]])))
-  hide(X.proto, '$_make', C.classMethod((c, items) => c(...it(items))))
+  hide(
+    X.proto,
+    '$_field_defaults',
+    dictOf(fields.slice(fields.length - defaults.length).map((f, i) => [f, defaults[i]])),
+  )
+  hide(
+    X.proto,
+    '$_make',
+    C.classMethod((c, items) => {
+      const all = [...it(items)]
+      if (all.length !== fields.length)
+        throw typeError(`Expected ${fields.length} arguments, got ${all.length}`)
+      return c(...all)
+    }),
+  )
+  hide(X.proto, '$__match_args__', new Tuple(fields))
   return X
 }
 hide(Tuple.prototype, 'nt$', false)
@@ -580,10 +693,42 @@ const typed = (check) => {
   t.typing$ = true
   return t
 }
+// Used as a base class these are plain classes, and the methods of the class count.
+const abstractBase = (name, needs, mixins = {}) => {
+  const X = C.cls(
+    function () {},
+    function () {},
+    name,
+    name,
+    [],
+  )
+  X.ns = {}
+  X.names = []
+  for (const k of needs) {
+    const f = Object.assign(
+      function () {
+        return null
+      },
+      { abstract: true, self: true, cname: k },
+    )
+    X.ns[k] = f
+    X.names.push(k)
+    hide(X.proto, '$' + k, f)
+  }
+  for (const k in mixins)
+    hide(X.proto, '$' + k, Object.assign(mixins[k], { self: true, bi: true, cname: k }))
+  X.abc$ = true
+  return X
+}
 const has = (k) => (v) => v !== null && v !== undefined && Boolean(attrs(v, k))
 const attrs = (v, k) => attr(v, k, null)
 const abc = {
-  Iterable: typed((v) => typeof v === 'string' || Array.isArray(v) || Boolean(v?.[Symbol.iterator] && (!(v instanceof Obj) || v.$__iter__))),
+  Iterable: typed(
+    (v) =>
+      typeof v === 'string' ||
+      Array.isArray(v) ||
+      Boolean(v?.[Symbol.iterator] && (!(v instanceof Obj) || v.$__iter__)),
+  ),
   Iterator: typed((v) => v instanceof Iter || v instanceof C.Gen || Boolean(v?.$__next__)),
   Generator: typed((v) => v instanceof C.Gen),
   Callable: typed((v) => typeof v === 'function' || Boolean(v?.$__call__)),
@@ -598,14 +743,105 @@ const abc = {
   Sized: typed(has('__len__')),
   Container: typed(has('__contains__')),
   Collection: typed(has('__len__')),
-  Sequence: typed((v) => typeof v === 'string' || Array.isArray(v) || v instanceof Tuple || v instanceof C.Range || v instanceof Deque),
+  Sequence: typed(
+    (v) =>
+      typeof v === 'string' ||
+      Array.isArray(v) ||
+      v instanceof Tuple ||
+      v instanceof C.Range ||
+      v instanceof Deque,
+  ),
   MutableSequence: typed((v) => Array.isArray(v) || v instanceof Deque),
   Mapping: typed((v) => v instanceof Dict),
   MutableMapping: typed((v) => v instanceof Dict),
   Set: typed((v) => v instanceof C.PySet),
   MutableSet: typed((v) => v instanceof C.PySet && !(v instanceof C.FrozenSet)),
 }
-module('collections.abc', {}, abc, 'Awaitable Coroutine AsyncIterable AsyncIterator Buffer ByteString KeysView ItemsView ValuesView MappingView Reversible')
+for (const n in abc) {
+  const t = abc[n]
+  t.cname = n
+  t.repr$ = () => `<class 'collections.abc.${n}'>`
+  t.item$ = (i) => new C.Alias(t, i, 'collections.abc.' + n)
+}
+{
+  const own = (f) =>
+    function (...a) {
+      return f(this, ...a)
+    }
+  const base = (n, needs, mixins) =>
+    Object.defineProperty(abc[n], 'asBase$', { value: abstractBase(n, needs, mixins) })
+  const self = { __iter__: own((o) => o) }
+  const contains = own((o, v) => {
+    for (const x of it(o)) if (same(x, v)) return true
+    return false
+  })
+  base('Iterable', ['__iter__'])
+  base('Iterator', ['__next__'], self)
+  base('Callable', ['__call__'])
+  base('Hashable', ['__hash__'])
+  base('Sized', ['__len__'])
+  base('Container', ['__contains__'])
+  base('Collection', ['__contains__', '__iter__', '__len__'])
+  base('Sequence', ['__getitem__', '__len__'], {
+    __contains__: contains,
+    index: own((o, v) => [...it(o)].$index(v)),
+    count: own((o, v) => [...it(o)].$count(v)),
+  })
+  const mapping = {
+    __contains__: own((o, k) => {
+      try {
+        getitem(o, k)
+        return true
+      } catch (e) {
+        if (e instanceof Exc && C.matches(e, T.KeyError)) return false
+        throw e
+      }
+    }),
+    get: own((o, k, or = null) => (truthy(contains.call(o, k)) ? getitem(o, k) : or)),
+    keys: own((o) => dictOf([...it(o)].map((k) => [k, null])).$keys()),
+    items: own((o) => dictOf([...it(o)].map((k) => [k, getitem(o, k)])).$items()),
+    values: own((o) => dictOf([...it(o)].map((k) => [k, getitem(o, k)])).$values()),
+    __eq__: own((o, b) =>
+      attr(b, 'items', null)
+        ? C.eq(
+            dictOf([...it(o)].map((k) => [k, getitem(o, k)])),
+            b instanceof Dict ? b : dictOf([...it(b)].map((k) => [k, getitem(b, k)])),
+          )
+        : C.NotImplemented,
+    ),
+  }
+  base('Mapping', ['__getitem__', '__iter__', '__len__'], mapping)
+  base('MutableMapping', ['__getitem__', '__setitem__', '__delitem__', '__iter__', '__len__'], {
+    ...mapping,
+    pop: own((o, k, or) => {
+      if (!contains.call(o, k)) {
+        if (or !== undefined) return or
+        throw err('KeyError', k)
+      }
+      const v = getitem(o, k)
+      delitem(o, k)
+      return v
+    }),
+    setdefault: own((o, k, or = null) => {
+      if (contains.call(o, k)) return getitem(o, k)
+      setitem(o, k, or)
+      return or
+    }),
+    update: own((o, ...a) => {
+      const kw = lastKw(a)
+      const d = new Dict()
+      updateDict(d, a[0], kw)
+      for (const [k, v] of d.entries()) setitem(o, k, v)
+      return null
+    }),
+  })
+}
+module(
+  'collections.abc',
+  {},
+  abc,
+  'Awaitable Coroutine AsyncIterable AsyncIterator Buffer ByteString KeysView ItemsView ValuesView MappingView Reversible',
+)
 module(
   'collections',
   { 'namedtuple 2 2 kw': namedtuple },
@@ -616,7 +852,12 @@ for (const n of ['deque', 'defaultdict', 'OrderedDict', 'Counter']) T[n].from$ =
 
 // ---------- heapq (the same steps as CPython, so the lists look the same too) ----------
 const needList = (h, name) => {
-  if (!Array.isArray(h)) throw typeError(name === 'heapify' ? `heapify() argument must be list, not ${nameOf(h)}` : `${name}() argument 1 must be list, not ${nameOf(h)}`)
+  if (!Array.isArray(h))
+    throw typeError(
+      name === 'heapify'
+        ? `heapify() argument must be list, not ${nameOf(h)}`
+        : `${name}() argument 1 must be list, not ${nameOf(h)}`,
+    )
 }
 const greater = (a, b) => less(b, a)
 function siftDown(h, start, i, before) {
@@ -640,7 +881,8 @@ function siftUp(h, i, before) {
     if (right < end) {
       const a = h[child]
       const b = h[right]
-      if (!(typeof a === 'number' && typeof b === 'number' && before === less ? a < b : before(a, b))) child = right
+      if (!(typeof a === 'number' && typeof b === 'number' && before === less ? a < b : before(a, b)))
+        child = right
     }
     h[i] = h[child]
     i = child
@@ -688,10 +930,42 @@ const heap = (before, tail) => ({
     return top
   },
 })
-const extremes = (reverse) => (n, items, by = null) => {
-  const list = sortList([...it(items)], by, reverse)
-  return list.slice(0, Math.max(0, idx(n)))
+// Sorted inputs may be endless, so take one value at a time.
+function* merge(all, by, reverse) {
+  const heads = []
+  const before = (x, y) =>
+    reverse
+      ? less(y.k, x.k) || (!less(x.k, y.k) && x.at < y.at)
+      : less(x.k, y.k) || (!less(y.k, x.k) && x.at < y.at)
+  const f = by === null ? (v) => v : callable(by)
+  let at = 0
+  for (const x of all) {
+    const i = starts(x)
+    const r = i.next()
+    if (!r.done) heads.push({ i, v: r.value, k: f(r.value), at: at++ })
+  }
+  for (let i = (heads.length >> 1) - 1; i >= 0; i--) siftUp(heads, i, before)
+  while (heads.length) {
+    const top = heads[0]
+    yield top.v
+    const r = top.i.next()
+    if (r.done) {
+      const last = heads.pop()
+      if (!heads.length) return
+      heads[0] = last
+    } else {
+      top.v = r.value
+      top.k = f(r.value)
+    }
+    siftUp(heads, 0, before)
+  }
 }
+const extremes =
+  (reverse) =>
+  (n, items, by = null) => {
+    const list = sortList([...it(items)], by, reverse)
+    return list.slice(0, Math.max(0, idx(n)))
+  }
 module('heapq', {
   ...heap(less, ''),
   ...heap(greater, '_max'),
@@ -700,32 +974,35 @@ module('heapq', {
   'merge 0 * kw'(...a) {
     const kw = lastKw(a)
     const o = options('merge', kw, { key: null, reverse: false })
-    // A stable sort of sorted lists gives the same order as merging them.
-    return iter(sortList(a.flatMap((x) => [...it(x)]), o.key, truthy(o.reverse)))
+    return new C.Gen(merge(a, o.key, truthy(o.reverse)), 'merge')
   },
 })
 
 // ---------- bisect ----------
-const bisect = (right) => (a, x, lo = 0, hi = null, by = null) => {
-  lo = idx(lo)
-  if (lo < 0) throw valueError('lo must be non-negative')
-  hi = hi === null ? len(a) : idx(hi)
-  const f = by === null ? null : callable(by)
-  const direct = Array.isArray(a)
-  while (lo < hi) {
-    const mid = Math.floor((lo + hi) / 2)
-    let v = direct && mid < a.length ? a[mid] : getitem(a, mid)
-    if (f) v = f(v)
-    if (right ? less(x, v) : !less(v, x)) hi = mid
-    else lo = mid + 1
+const bisect =
+  (right) =>
+  (a, x, lo = 0, hi = null, by = null) => {
+    lo = idx(lo)
+    if (lo < 0) throw valueError('lo cannot be negative')
+    hi = hi === null ? len(a) : idx(hi)
+    const f = by === null ? null : callable(by)
+    const direct = Array.isArray(a)
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2)
+      let v = direct && mid < a.length ? a[mid] : getitem(a, mid)
+      if (f) v = f(v)
+      if (right ? less(x, v) : !less(v, x)) hi = mid
+      else lo = mid + 1
+    }
+    return lo
   }
-  return lo
-}
-const insort = (right) => (a, x, lo, hi, by = null) => {
-  const i = bisect(right)(a, by === null ? x : callable(by)(x), lo, hi, by)
-  C.callMethodKw(a, 'insert', [i, x], new Map())
-  return null
-}
+const insort =
+  (right) =>
+  (a, x, lo, hi, by = null) => {
+    const i = bisect(right)(a, by === null ? x : callable(by)(x), lo, hi, by)
+    C.callMethodKw(a, 'insert', [i, x], new Map())
+    return null
+  }
 module('bisect', {
   'bisect_left 2 5 a x lo hi key': bisect(false),
   'bisect_right 2 5 a x lo hi key': bisect(true),
@@ -793,11 +1070,19 @@ function logBig(v, base) {
     if (n > 1000) {
       const cut = BigInt(n - 60)
       const x = Number(v >> cut)
-      return base === 2 ? Math.log2(x) + (n - 60) : base === 10 ? Math.log10(x) + (n - 60) * Math.log10(2) : Math.log(x) + (n - 60) * Math.LN2
+      return base === 2
+        ? Math.log2(x) + (n - 60)
+        : base === 10
+          ? Math.log10(x) + (n - 60) * Math.log10(2)
+          : Math.log(x) + (n - 60) * Math.LN2
     }
   }
   const x = real(v)
-  if (!(x > 0) && x === x) throw valueError('expected a positive input' + (typeof v === 'bigint' || Number.isInteger(v) || typeof v === 'boolean' ? '' : `, got ${fmt(x)}`))
+  if (!(x > 0) && x === x)
+    throw valueError(
+      'expected a positive input' +
+        (typeof v === 'bigint' || Number.isInteger(v) || typeof v === 'boolean' ? '' : `, got ${fmt(x)}`),
+    )
   return base === 2 ? Math.log2(x) : base === 10 ? Math.log10(x) : Math.log(x)
 }
 const falling = (n, k) => {
@@ -810,22 +1095,74 @@ const countable = (v, name) => {
   if (v < 0) throw valueError(`${name} must be a non-negative integer`)
   return BigInt(v)
 }
-const products = (name) => (n, k = null) => {
-  n = countable(n, 'n')
-  if (k === null) return norm(falling(n, n))
-  k = countable(k, 'k')
-  if (k > n) return 0
-  if (name === 'perm') return norm(falling(n, k))
-  if (k > n - k) k = n - k
-  return norm(falling(n, k) / falling(k, k))
+const products =
+  (name) =>
+  (n, k = null) => {
+    n = countable(n, 'n')
+    if (k === null) return norm(falling(n, n))
+    k = countable(k, 'k')
+    if (k > n) return 0
+    if (name === 'perm') return norm(falling(n, k))
+    if (k > n - k) k = n - k
+    return norm(falling(n, k) / falling(k, k))
+  }
+// a * a = high + low, exactly.
+const square = (a) => {
+  const high = a * a
+  const c = 134217729 * a
+  const x = c - (c - a)
+  const y = a - x
+  return [high, x * x - high + 2 * x * y + y * y]
 }
+// The same steps as CPython, so the last digit is the same.
 const hypot = (...a) => {
-  const x = a.map(real)
-  const top = Math.max(0, ...x.map(Math.abs))
-  if (!top || !Number.isFinite(top)) return flt(top)
-  if (x.length === 2) return flt(Math.hypot(x[0], x[1]))
-  return flt(Math.hypot(...x))
+  const x = a.map((v) => Math.abs(real(v)))
+  const top = Math.max(0, ...x)
+  if (x.includes(Infinity)) return Infinity
+  if (top !== top) return NaN
+  if (!top || x.length < 2) return flt(top)
+  const e = exponentOf(top)
+  if (e < -1021) return flt(Math.hypot(...x))
+  let sum = 1
+  let one = 0
+  let two = 0
+  const include = ([high, low], sign) => {
+    const s = sum + sign * high
+    two += sum - s + sign * high
+    one += sign * low
+    sum = s
+  }
+  for (const v of x) include(square(scaled(v, -e)), 1)
+  let h = Math.sqrt(sum - 1 + (one + two))
+  include(square(h), -1)
+  h += (sum - 1 + (one + two)) / (2 * h)
+  return flt(scaled(h, e))
 }
+// The power of two in frexp: x = m * 2 ** e with 0.5 <= m < 1.
+const bitView = new DataView(new ArrayBuffer(8))
+function exponentOf(x) {
+  bitView.setFloat64(0, x)
+  const e = (bitView.getUint16(0) >> 4) & 2047
+  return e ? e - 1022 : exponentOf(x * 18014398509481984) - 54
+}
+const scaled = (x, e) => {
+  while (e > 1000) {
+    x *= 2 ** 1000
+    e -= 1000
+  }
+  while (e < -1000) {
+    x *= 2 ** -1000
+    e += 1000
+  }
+  return x * 2 ** e
+}
+const beside = (x, up) => {
+  if (!x) return up ? 5e-324 : -5e-324
+  bitView.setFloat64(0, x)
+  bitView.setBigInt64(0, bitView.getBigInt64(0) + (x > 0 === up ? 1n : -1n))
+  return bitView.getFloat64(0)
+}
+const finite = (x) => (Number.isFinite(x) ? 'math domain error' : `expected a finite input, got ${fmt(x)}`)
 // Exact sum of floats, rounded once.
 function fsum(items) {
   const parts = []
@@ -868,7 +1205,8 @@ function fsum(items) {
 }
 const roundTo = (f, name, dunder) => (v) => {
   if (v?.[dunder]) return v[dunder]()
-  if (typeof v === 'number' || typeof v === 'bigint' || typeof v === 'boolean' || v instanceof Float) return truncate(v, f)
+  if (typeof v === 'number' || typeof v === 'bigint' || typeof v === 'boolean' || v instanceof Float)
+    return truncate(v, f)
   if (name === 'trunc') throw typeError(`type ${nameOf(v)} doesn't define __trunc__ method`)
   throw typeError(`must be real number, not ${nameOf(v)}`)
 }
@@ -901,12 +1239,52 @@ module(
       if (x === 1 || y === 0) return new Float(1)
       const r = x ** y
       if (r !== r && x === x && y === y) throw valueError('math domain error')
-      if (!Number.isFinite(r) && Number.isFinite(x) && Number.isFinite(y)) throw x ? err('OverflowError', 'math range error') : valueError('math domain error')
+      if (!Number.isFinite(r) && Number.isFinite(x) && Number.isFinite(y))
+        throw x ? err('OverflowError', 'math range error') : valueError('math domain error')
       return flt(r)
     },
-    'sin 1': float1(Math.sin),
-    'cos 1': float1(Math.cos),
-    'tan 1': float1(Math.tan),
+    'sin 1': float1(Math.sin, finite),
+    'cos 1': float1(Math.cos, finite),
+    'tan 1': float1(Math.tan, finite),
+    'asinh 1': float1(Math.asinh),
+    'acosh 1': float1(Math.acosh, (x) => `expected argument value not less than 1, got ${fmt(x)}`),
+    'atanh 1': float1(
+      (x) => (Math.abs(x) === 1 ? NaN : Math.atanh(x)),
+      (x) => `expected a number between -1 and 1, got ${fmt(x)}`,
+    ),
+    'frexp 1'(v) {
+      const x = real(v)
+      if (!x || !Number.isFinite(x)) return new Tuple([flt(x), 0])
+      const e = exponentOf(x)
+      return new Tuple([flt(scaled(x, -e)), e])
+    },
+    'ldexp 2'(v, e) {
+      const x = real(v)
+      const r = scaled(x, idx(e))
+      if (!Number.isFinite(r) && Number.isFinite(x)) throw err('OverflowError', 'math range error')
+      return flt(r)
+    },
+    'nextafter 2'(a, b) {
+      const [x, y] = [real(a), real(b)]
+      return flt(x === y ? y : x !== x || y !== y ? NaN : beside(x, y > x))
+    },
+    'ulp 1'(v) {
+      const x = Math.abs(real(v))
+      if (!Number.isFinite(x)) return x
+      const y = beside(x, true)
+      return flt(Number.isFinite(y) ? y - x : x - beside(x, false))
+    },
+    'remainder 2'(a, b) {
+      const [x, y] = [real(a), Math.abs(real(b))]
+      if (x !== x || y !== y) return NaN
+      if (!y || !Number.isFinite(x)) throw valueError('math domain error')
+      if (y === Infinity) return flt(x)
+      const z = Math.abs(x)
+      const m = z % y
+      const c = y - m
+      const r = m < c ? m : m > c ? -c : m - 2 * ((0.5 * (z - m)) % y)
+      return flt(x < 0 ? -r : r)
+    },
     'asin 1': float1(Math.asin, (x) => `expected a number in range from -1 up to 1, got ${fmt(x)}`),
     'acos 1': float1(Math.acos, (x) => `expected a number in range from -1 up to 1, got ${fmt(x)}`),
     'atan 1': float1(Math.atan),
@@ -944,7 +1322,9 @@ module(
       const [x, y] = [real(a), real(b)]
       if (x === y) return true
       if (!Number.isFinite(x) || !Number.isFinite(y)) return false
-      return Math.abs(x - y) <= Math.max(real(o.rel_tol) * Math.max(Math.abs(x), Math.abs(y)), real(o.abs_tol))
+      return (
+        Math.abs(x - y) <= Math.max(real(o.rel_tol) * Math.max(Math.abs(x), Math.abs(y)), real(o.abs_tol))
+      )
     },
     'gcd 0 *': (...a) => a.map(whole).reduce(gcd, 0),
     'lcm 0 *': (...a) =>
@@ -971,17 +1351,35 @@ module(
     'sumprod 2': (a, b) => sum(map(C.mul, a, b)),
   },
   { pi: Math.PI, e: Math.E, tau: 2 * Math.PI, inf: Infinity, nan: NaN },
-  'acosh asinh atanh erf erfc fma fmax fmin frexp gamma lgamma ldexp nextafter remainder ulp isnormal issubnormal signbit integer',
+  'erf erfc fma fmax fmin gamma lgamma isnormal issubnormal signbit integer',
 )
 
 // ---------- itertools ----------
-const many = (f) => new Iter(f)
+const many = (f, name) => new Iter(f, name)
 function lazy(make) {
   const i = make()
   return new Iter(() => {
     const r = i.next()
     return r.done ? DONE : r
   })
+}
+// Iterators know which function made them.
+modules.math.$isclose.count = (n) =>
+  n < 2
+    ? `isclose() missing required argument '${'ab'[n]}' (pos ${n + 1})`
+    : `isclose() takes exactly 2 positional arguments (${n} given)`
+const itertools = (table) => {
+  const out = {}
+  for (const spec in table) {
+    const name = 'itertools.' + spec.split(' ')[0]
+    const f = table[spec]
+    out[spec] = Object.assign((...a) => {
+      const r = f(...a)
+      if (r instanceof Iter) r.name$ = name
+      return r
+    }, f)
+  }
+  return out
 }
 const count = (v, message) => {
   v = idx(v)
@@ -1039,243 +1437,260 @@ const chain = (...a) =>
     for (const x of a) yield* C.yieldFrom(x)
   })
 chain.$from_iterable = Object.assign(
-  (a) =>
-    lazy(function* () {
-      for (const x of it(a)) yield* C.yieldFrom(x)
-    }),
+  (a) => {
+    const all = iter(a)
+    const i = lazy(function* () {
+      for (const x of it(all)) yield* C.yieldFrom(x)
+    })
+    i.name$ = 'itertools.chain'
+    return i
+  },
   { bi: true, cname: 'from_iterable' },
 )
-module('itertools', {
-  'chain 0 *': chain,
-  'count 0 2 start step'(n = 0, step = 1) {
-    return many(() => {
-      const value = n
-      n = add(n, step)
-      return ok(value)
-    })
-  },
-  'cycle 1'(a) {
-    const i = starts(a)
-    const seen = []
-    let at = -1
-    return many(() => {
-      if (at < 0) {
-        const r = i.next()
-        if (!r.done) {
-          seen.push(r.value)
-          return r
-        }
-      }
-      return seen.length ? ok(seen[(at = (at + 1) % seen.length)]) : DONE
-    })
-  },
-  'repeat 1 2 object times'(v, n) {
-    let left = n === undefined ? Infinity : idx(n)
-    return many(() => (left-- > 0 ? ok(v) : DONE))
-  },
-  'accumulate 1 3 kw'(a, ...more) {
-    const kw = lastKw(more)
-    const o = options('accumulate', kw, { func: more[0] ?? null, initial: null })
-    const f = o.func === null ? add : callable(o.func)
-    return lazy(function* () {
-      let total = o.initial === null ? undefined : o.initial
-      if (total !== undefined) yield total
-      for (const v of it(a)) yield (total = total === undefined ? v : f(total, v))
-    })
-  },
-  'product 0 * kw'(...a) {
-    const kw = lastKw(a)
-    const n = count(options('product', kw, { repeat: 1 }).repeat, 'repeat argument cannot be negative')
-    const pools = a.map((x) => [...it(x)])
-    const all = []
-    for (let i = 0; i < n; i++) all.push(...pools)
-    return lazy(() => product(all))
-  },
-  'permutations 1 2 iterable r'(a, r = null) {
-    a = [...it(a)]
-    r = r === null ? a.length : count(r, 'r must be non-negative')
-    return lazy(() => permutations(a, r))
-  },
-  'combinations 2 2 iterable r'(a, r) {
-    a = [...it(a)]
-    r = count(r, 'r must be non-negative')
-    return lazy(() => combinations(a, r, false))
-  },
-  'combinations_with_replacement 2 2 iterable r'(a, r) {
-    a = [...it(a)]
-    r = count(r, 'r must be non-negative')
-    return lazy(() => combinations(a, r, true))
-  },
-  'islice 2 4'(a, from, to, step = null) {
-    if (to === undefined) {
-      to = from
-      from = null
-    }
-    const check = (v, message) => {
-      if (v === null) return v
-      if (typeof v !== 'number' || !Number.isInteger(v) || v < 0) throw valueError(message)
-      return v
-    }
-    to = check(to, 'Stop argument for islice() must be None or an integer: 0 <= x <= sys.maxsize.')
-    from = check(from, 'Indices for islice() must be None or an integer: 0 <= x <= sys.maxsize.') ?? 0
-    step = check(step, 'Step for islice() must be a positive integer or None.') ?? 1
-    if (!step) throw valueError('Step for islice() must be a positive integer or None.')
-    const i = starts(a)
-    let at = 0
-    let want = from
-    return many(() => {
-      if (to !== null && want >= to) {
-        for (; at < to && !i.next().done; at++);
-        return DONE
-      }
-      for (;;) {
-        const r = i.next()
-        if (r.done) return DONE
-        if (at++ === want) {
-          want += step
-          return r
-        }
-      }
-    })
-  },
-  'takewhile 2'(f, a) {
-    const i = starts(a)
-    let over = false
-    return many(() => {
-      const r = over ? DONE : i.next()
-      if (r.done || !truthy(callable(f)(r.value))) {
-        over = true
-        return DONE
-      }
-      return r
-    })
-  },
-  'dropwhile 2'(f, a) {
-    const i = starts(a)
-    let begun = false
-    return many(() => {
-      for (;;) {
-        const r = i.next()
-        if (r.done) return DONE
-        if (begun || !truthy(callable(f)(r.value))) {
-          begun = true
-          return r
-        }
-      }
-    })
-  },
-  'filterfalse 2'(f, a) {
-    const g = f === null ? truthy : callable(f)
-    return filter((v) => !truthy(g(v)), a)
-  },
-  'starmap 2'(f, a) {
-    return map((v) => callable(f)(...it(v)), a)
-  },
-  'compress 2'(a, b) {
-    const i = zip(a, b)
-    return many(() => {
-      for (;;) {
-        const r = i.next()
-        if (r.done) return DONE
-        if (truthy(r.value.a[1])) return ok(r.value.a[0])
-      }
-    })
-  },
-  'pairwise 1'(a) {
-    const i = starts(a)
-    let prior
-    return many(() => {
-      if (prior === undefined) {
-        const r = i.next()
-        if (r.done) return DONE
-        prior = r.value
-      }
-      const r = i.next()
-      if (r.done) return DONE
-      const value = new Tuple([prior, r.value])
-      prior = r.value
-      return ok(value)
-    })
-  },
-  'batched 2 2 kw'(a, n) {
-    if (n < 1) throw valueError('n must be at least one')
-    const i = starts(a)
-    return many(() => {
-      const out = []
-      while (out.length < n) {
-        const r = i.next()
-        if (r.done) break
-        out.push(r.value)
-      }
-      return out.length ? ok(new Tuple(out)) : DONE
-    })
-  },
-  'zip_longest 0 * kw'(...a) {
-    const kw = lastKw(a)
-    const { fillvalue } = options('zip_longest', kw, { fillvalue: null })
-    const all = a.map(starts)
-    return many(() => {
-      let live = 0
-      const out = all.map((i) => {
-        const r = i.next()
-        if (r.done) return fillvalue
-        live++
-        return r.value
+module(
+  'itertools',
+  itertools({
+    'chain 0 *': chain,
+    'count 0 2 start step'(n = 0, step = 1) {
+      for (const v of [n, step])
+        if (typeof v !== 'number' && typeof v !== 'bigint' && !(v instanceof Float) && !v?.$__add__)
+          throw typeError('a number is required')
+      const i = many(() => {
+        const value = n
+        n = add(n, step)
+        return ok(value)
       })
-      return live ? ok(new Tuple(out)) : DONE
-    })
-  },
-  'tee 1 2'(a, n = 2) {
-    const i = starts(a)
-    const seen = []
-    return new Tuple(
-      Array.from({ length: n }, () => {
-        let at = 0
-        return many(() => {
-          if (at === seen.length) {
-            const r = i.next()
-            if (r.done) return DONE
+      i.repr$ = () => `count(${repr(n)}${step === 1 ? '' : ', ' + repr(step)})`
+      return i
+    },
+    'cycle 1'(a) {
+      const i = starts(a)
+      const seen = []
+      let at = -1
+      return many(() => {
+        if (at < 0) {
+          const r = i.next()
+          if (!r.done) {
             seen.push(r.value)
+            return r
           }
-          return ok(seen[at++])
+        }
+        return seen.length ? ok(seen[(at = (at + 1) % seen.length)]) : DONE
+      })
+    },
+    'repeat 1 2 object times'(v, n) {
+      let left = n === undefined ? Infinity : idx(n)
+      const i = many(() => (left-- > 0 ? ok(v) : DONE))
+      i.repr$ = () => `repeat(${repr(v)}${left === Infinity ? '' : ', ' + Math.max(0, left)})`
+      return i
+    },
+    'accumulate 1 3 kw'(a, ...more) {
+      const kw = lastKw(more)
+      const o = options('accumulate', kw, { func: more[0] ?? null, initial: null })
+      const f = o.func === null ? add : callable(o.func)
+      return lazy(function* () {
+        let total = o.initial === null ? undefined : o.initial
+        if (total !== undefined) yield total
+        for (const v of it(a)) yield (total = total === undefined ? v : f(total, v))
+      })
+    },
+    'product 0 * kw'(...a) {
+      const kw = lastKw(a)
+      const n = count(options('product', kw, { repeat: 1 }).repeat, 'repeat argument cannot be negative')
+      const pools = a.map((x) => [...it(x)])
+      const all = []
+      for (let i = 0; i < n; i++) all.push(...pools)
+      return lazy(() => product(all))
+    },
+    'permutations 1 2 iterable r'(a, r = null) {
+      a = [...it(a)]
+      if (r !== null && typeof r !== 'number') throw typeError('Expected int as r')
+      r = r === null ? a.length : count(r, 'r must be non-negative')
+      return lazy(() => permutations(a, r))
+    },
+    'combinations 2 2 iterable r'(a, r) {
+      a = [...it(a)]
+      r = count(r, 'r cannot be negative')
+      return lazy(() => combinations(a, r, false))
+    },
+    'combinations_with_replacement 2 2 iterable r'(a, r) {
+      a = [...it(a)]
+      r = count(r, 'r must be non-negative')
+      return lazy(() => combinations(a, r, true))
+    },
+    'islice 2 4'(a, from, to, step = null) {
+      if (to === undefined) {
+        to = from
+        from = null
+      }
+      const check = (v, message) => {
+        if (v === null) return v
+        if (typeof v !== 'number' || !Number.isInteger(v) || v < 0) throw valueError(message)
+        return v
+      }
+      to = check(to, 'Stop argument for islice() must be None or an integer: 0 <= x <= sys.maxsize.')
+      from = check(from, 'Indices for islice() must be None or an integer: 0 <= x <= sys.maxsize.') ?? 0
+      step = check(step, 'Step for islice() must be a positive integer or None.') ?? 1
+      if (!step) throw valueError('Step for islice() must be a positive integer or None.')
+      const i = starts(a)
+      let at = 0
+      let want = from
+      return many(() => {
+        if (to !== null && want >= to) {
+          for (; at < to && !i.next().done; at++);
+          return DONE
+        }
+        for (;;) {
+          const r = i.next()
+          if (r.done) return DONE
+          if (at++ === want) {
+            want += step
+            return r
+          }
+        }
+      })
+    },
+    'takewhile 2'(f, a) {
+      const i = starts(a)
+      let over = false
+      return many(() => {
+        const r = over ? DONE : i.next()
+        if (r.done || !truthy(callable(f)(r.value))) {
+          over = true
+          return DONE
+        }
+        return r
+      })
+    },
+    'dropwhile 2'(f, a) {
+      const i = starts(a)
+      let begun = false
+      return many(() => {
+        for (;;) {
+          const r = i.next()
+          if (r.done) return DONE
+          if (begun || !truthy(callable(f)(r.value))) {
+            begun = true
+            return r
+          }
+        }
+      })
+    },
+    'filterfalse 2'(f, a) {
+      const g = f === null ? truthy : callable(f)
+      return filter((v) => !truthy(g(v)), a)
+    },
+    'starmap 2'(f, a) {
+      return map((v) => callable(f)(...it(v)), a)
+    },
+    'compress 2'(a, b) {
+      const i = zip(a, b)
+      return many(() => {
+        for (;;) {
+          const r = i.next()
+          if (r.done) return DONE
+          if (truthy(r.value.a[1])) return ok(r.value.a[0])
+        }
+      })
+    },
+    'pairwise 1'(a) {
+      const i = starts(a)
+      let prior
+      return many(() => {
+        if (prior === undefined) {
+          const r = i.next()
+          if (r.done) return DONE
+          prior = r.value
+        }
+        const r = i.next()
+        if (r.done) return DONE
+        const value = new Tuple([prior, r.value])
+        prior = r.value
+        return ok(value)
+      })
+    },
+    'batched 2 2 kw'(a, n, kw) {
+      if (idx(n) < 1) throw valueError('n must be at least one')
+      const strict = truthy(options('batched', kw instanceof KW ? kw.m : null, { strict: false }).strict)
+      const i = starts(a)
+      return many(() => {
+        const out = []
+        while (out.length < n) {
+          const r = i.next()
+          if (r.done) break
+          out.push(r.value)
+        }
+        if (strict && out.length && out.length < n) throw valueError('batched(): incomplete batch')
+        return out.length ? ok(new Tuple(out)) : DONE
+      })
+    },
+    'zip_longest 0 * kw'(...a) {
+      const kw = lastKw(a)
+      const { fillvalue } = options('zip_longest', kw, { fillvalue: null })
+      const all = a.map(starts)
+      return many(() => {
+        let live = 0
+        const out = all.map((i) => {
+          const r = i.next()
+          if (r.done) return fillvalue
+          live++
+          return r.value
         })
-      }),
-    )
-  },
-  'groupby 1 2 iterable key'(a, by = null) {
-    const i = starts(a)
-    const f = by === null ? (x) => x : callable(by)
-    let now
-    let k
-    let run = 0
-    const step = () => {
-      const r = i.next()
-      now = r.done ? null : { v: r.value, k: f(r.value) }
-    }
-    let begun = false
-    return many(() => {
-      if (!begun) {
-        begun = true
-        step()
-      } else while (now && same(now.k, k)) step()
-      if (!now) return DONE
-      k = now.k
-      const mine = k
-      const id = ++run
-      return ok(
-        new Tuple([
-          k,
-          many(() => {
-            if (id !== run || !now || !same(now.k, mine)) return DONE
-            const value = now.v
-            step()
-            return ok(value)
-          }),
-        ]),
+        return live ? ok(new Tuple(out)) : DONE
+      })
+    },
+    'tee 1 2'(a, n = 2) {
+      const i = starts(a)
+      const seen = []
+      return new Tuple(
+        Array.from({ length: n }, () => {
+          let at = 0
+          return many(() => {
+            if (at === seen.length) {
+              const r = i.next()
+              if (r.done) return DONE
+              seen.push(r.value)
+            }
+            return ok(seen[at++])
+          }, 'itertools._tee')
+        }),
       )
-    })
-  },
-})
+    },
+    'groupby 1 2 iterable key'(a, by = null) {
+      const i = starts(a)
+      const f = by === null ? (x) => x : (x) => callable(by)(x)
+      let now
+      let k
+      let run = 0
+      const step = () => {
+        const r = i.next()
+        now = r.done ? null : { v: r.value, k: f(r.value) }
+      }
+      let begun = false
+      return many(() => {
+        if (!begun) {
+          begun = true
+          step()
+        } else while (now && same(now.k, k)) step()
+        if (!now) return DONE
+        k = now.k
+        const mine = k
+        const id = ++run
+        return ok(
+          new Tuple([
+            k,
+            many(() => {
+              if (id !== run || !now || !same(now.k, mine)) return DONE
+              const value = now.v
+              step()
+              return ok(value)
+            }, 'itertools._grouper'),
+          ]),
+        )
+      })
+    },
+  }),
+)
 
 // ---------- functools ----------
 const argsKey = (a, kw) => {
@@ -1291,7 +1706,8 @@ const hashed = (a, kw) => {
   try {
     return argsKey(a, kw)
   } catch (e) {
-    if (e instanceof Exc && /unhashable/.test(str(e))) throw typeError(str(e).replace(/^.*\((unhashable type: '.*')\)$/, '$1'))
+    if (e instanceof Exc && /unhashable/.test(str(e)))
+      throw typeError(str(e).replace(/^.*\((unhashable type: '.*')\)$/, '$1'))
     throw e
   }
 }
@@ -1353,7 +1769,12 @@ function memo(f, max) {
     return null
   })
   extra('cache_info', () => CacheInfo(hits, misses, max, seen.size))
-  extra('cache_parameters', () => dictOf([['maxsize', max], ['typed', false]]))
+  extra('cache_parameters', () =>
+    dictOf([
+      ['maxsize', max],
+      ['typed', false],
+    ]),
+  )
   g.$__wrapped__ = f
   return g
 }
@@ -1372,7 +1793,8 @@ class CmpKey {
   }
 }
 defineType('KeyWrapper', () => null, CmpKey)
-T.KeyWrapper.cname = 'functools.KeyWrapper'
+T.KeyWrapper.long$ = 'functools.KeyWrapper'
+T.KeyWrapper.from$ = 'functools'
 class Partial extends Obj {
   constructor(f, a, kw) {
     super()
@@ -1382,15 +1804,27 @@ class Partial extends Obj {
   }
 }
 defineType('partial', () => null, Partial)
-hide(Partial.prototype, '$__call__', Object.assign(function (...a) {
-  const kw = lastKw(a)
-  const all = new Map(this.$keywords.entries())
-  if (kw) for (const [k, v] of kw) all.set(k, v)
-  return callKw(this.$func, [...this.$args.a, ...a], all)
-}, { self: true, kw: true, bi: true, cname: '__call__' }))
+T.partial.long$ = 'functools.partial'
+hide(
+  Partial.prototype,
+  '$__call__',
+  Object.assign(
+    function (...a) {
+      const kw = lastKw(a)
+      const all = new Map(this.$keywords.entries())
+      if (kw) for (const [k, v] of kw) all.set(k, v)
+      return callKw(this.$func, [...this.$args.a, ...a], all)
+    },
+    { self: true, kw: true, bi: true, cname: '__call__' },
+  ),
+)
 hide(Partial.prototype, '$__init__', undefined)
 hide(Partial.prototype, 'repr$', function () {
-  const all = [repr(this.$func), ...this.$args.a.map(repr), ...Array.from(this.$keywords.entries(), ([k, v]) => k + '=' + repr(v))]
+  const all = [
+    repr(this.$func),
+    ...this.$args.a.map(repr),
+    ...Array.from(this.$keywords.entries(), ([k, v]) => k + '=' + repr(v)),
+  ]
   return `functools.partial(${all.join(', ')})`
 })
 const copyMeta = (g, f) => {
@@ -1404,21 +1838,35 @@ const copyMeta = (g, f) => {
   g.$__doc__ = from.doc ?? null
   return g
 }
+const wrapped = (f) => {
+  if (typeof f !== 'function' && !f?.$__call__) throw typeError('the first argument must be callable')
+  return f
+}
 const ordering = { __lt__: '<', __gt__: '>', __le__: '<=', __ge__: '>=' }
 module(
   'functools',
   {
-    'cache 1': (f) => memo(f, null),
+    'cache 1': (f) => memo(wrapped(f), null),
     'lru_cache 0 2 maxsize typed'(max = 128, typed = false) {
-      if (typeof max === 'function') return memo(max, 128)
+      if (typeof max === 'function' || max?.$__call__) return memo(max, 128)
+      if (max !== null && typeof max !== 'number')
+        throw typeError('Expected first argument to be an integer, a callable, or None')
       if (truthy(typed)) throw unsupported('lru_cache(typed=True) isn’t supported here')
       if (max !== null) max = Math.max(0, idx(max))
-      return (f) => memo(f, max)
+      return (f) => memo(wrapped(f), max)
     },
     'reduce 2 3'(f, a, first) {
-      const g = callable(f)
+      let items
+      try {
+        items = it(a)
+      } catch (e) {
+        if (e instanceof Exc && /not iterable/.test(str(e)))
+          throw typeError('reduce() arg 2 must support iteration')
+        throw e
+      }
+      const g = (x, y) => callable(f)(x, y)
       let r = first
-      for (const v of it(a)) r = r === undefined ? v : g(r, v)
+      for (const v of items) r = r === undefined ? v : g(r, v)
       if (r === undefined) throw typeError('reduce() of empty iterable with no initial value')
       return r
     },
@@ -1428,7 +1876,7 @@ module(
     },
     'partial 1 * kw'(f, ...a) {
       const kw = lastKw(a)
-      callable(f)
+      wrapped(f)
       return new Partial(f, a, kw || [])
     },
     'wraps 1'(f) {
@@ -1438,7 +1886,13 @@ module(
     'total_ordering 1'(X) {
       const has = Object.keys(ordering).filter((k) => X.proto['$' + k])
       if (!has.length) throw valueError('must define at least one ordering operation: < > <= >=')
-      const root = has.includes('__lt__') ? '__lt__' : has.includes('__le__') ? '__le__' : has.includes('__gt__') ? '__gt__' : '__ge__'
+      const root = has.includes('__lt__')
+        ? '__lt__'
+        : has.includes('__le__')
+          ? '__le__'
+          : has.includes('__gt__')
+            ? '__gt__'
+            : '__ge__'
       const ask = (a, b) => a['$' + root](b)
       const no = C.NotImplemented
       const strict = root === '__lt__' || root === '__gt__'
@@ -1474,19 +1928,44 @@ module(
   'partialmethod singledispatch singledispatchmethod recursive_repr Placeholder',
 )
 
+modules.functools.$reduce.count = (n) =>
+  n < 2
+    ? `reduce() takes at least 2 positional arguments (${n} given)`
+    : `reduce() takes at most 3 arguments (${n} given)`
 // ---------- operator ----------
 const op = (sign) => (a, b) => operate(sign, a, b)
 const inplace = (sign) => (a, b) => C.aug(sign, a, b)
-const getter = (get) => (...names) => {
-  if (!names.length) throw typeError('expected 1 argument, got 0')
-  return names.length === 1 ? (o) => get(o, names[0]) : (o) => new Tuple(names.map((n) => get(o, n)))
+const getter =
+  (get, name) =>
+  (...names) => {
+    if (!names.length) throw typeError(name + ' expected 1 argument, got 0')
+    if (name === 'attrgetter' && names.some((n) => typeof n !== 'string'))
+      throw typeError('attribute name must be a string')
+    const f = names.length === 1 ? (o) => get(o, names[0]) : (o) => new Tuple(names.map((n) => get(o, n)))
+    f.repr$ = () => `operator.${name}(${names.map(repr).join(', ')})`
+    return f
+  }
+const signs = {
+  add: '+',
+  sub: '-',
+  mul: '*',
+  truediv: '/',
+  floordiv: '//',
+  mod: '%',
+  pow: '**',
+  and_: '&',
+  or_: '|',
+  xor: '^',
+  lshift: '<<',
+  rshift: '>>',
 }
-const signs = { add: '+', sub: '-', mul: '*', truediv: '/', floordiv: '//', mod: '%', pow: '**', and_: '&', or_: '|', xor: '^', lshift: '<<', rshift: '>>' }
 module(
   'operator',
   {
     ...Object.fromEntries(Object.entries(signs).map(([k, s]) => [k + ' 2', op(s)])),
-    ...Object.fromEntries(Object.entries(signs).map(([k, s]) => ['i' + k.replace('_', '') + ' 2', inplace(s)])),
+    ...Object.fromEntries(
+      Object.entries(signs).map(([k, s]) => ['i' + k.replace('_', '') + ' 2', inplace(s)]),
+    ),
     'eq 2': (a, b) => C.eq(a, b),
     'ne 2': (a, b) => C.ne(a, b),
     'lt 2': (a, b) => C.lt(a, b),
@@ -1510,8 +1989,8 @@ module(
     'countOf 2': (a, b) => [...it(a)].filter((x) => same(x, b)).length,
     'indexOf 2': (a, b) => [...it(a)].$index(b),
     'index 1': (a) => whole(a),
-    'itemgetter 0 *': getter(getitem),
-    'attrgetter 0 *': getter((o, name) => name.split('.').reduce((x, n) => attr(x, n), o)),
+    'itemgetter 0 *': getter(getitem, 'itemgetter'),
+    'attrgetter 0 *': getter((o, name) => name.split('.').reduce((x, n) => attr(x, n), o), 'attrgetter'),
     'methodcaller 1 * kw'(name, ...a) {
       const kw = lastKw(a) || new Map()
       return (o) => C.callMethodKw(o, name, a, kw)
@@ -1525,7 +2004,13 @@ module(
 const lower = 'abcdefghijklmnopqrstuvwxyz'
 module(
   'string',
-  { 'capwords 1 2': (s, sep = null) => s.$split(sep).map((w) => w.$capitalize()).join(sep ?? ' ') },
+  {
+    'capwords 1 2': (s, sep = null) =>
+      s
+        .$split(sep)
+        .map((w) => w.$capitalize())
+        .join(sep ?? ' '),
+  },
   {
     ascii_lowercase: lower,
     ascii_uppercase: lower.toUpperCase(),
@@ -1561,39 +2046,105 @@ module(
     'intern 1': (s) => s,
     'set_int_max_str_digits 1': () => null,
   },
-  { maxsize: 9223372036854775807n, stdout: stream, stderr: stream, version_info: new Tuple([3, 15, 0]), version: '3.15 (Local Waypoint)', argv: [''], platform: 'browser', modules: new Dict() },
+  {
+    maxsize: 9223372036854775807n,
+    stdout: stream,
+    stderr: stream,
+    version_info: new Tuple([3, 15, 0]),
+    version: '3.15 (Local Waypoint)',
+    argv: [''],
+    platform: 'browser',
+    modules: new Dict(),
+  },
   'stdin path exc_info byteorder float_info getrefcount int_info',
 )
+const listed = (v) => (v instanceof Tuple ? v.a : [v])
 class Hint {
-  constructor(name) {
+  constructor(name, origin) {
     this.name = name
-    this.typing$ = true
+    if (origin) this.origin = origin
+  }
+  get asBase$() {
+    return this.origin
+  }
+  get check$() {
+    if (this.origin) return (v) => typeOf(v).mro.includes(this.origin)
+    if (this.name === 'Any') throw typeError('typing.Any cannot be used with isinstance()')
+    throw typeError('isinstance() arg 2 must be a type, a tuple of types, or a union')
   }
   repr$() {
-    return 'typing.' + this.name
+    return this.variable ? '~' + this.name : 'typing.' + this.name
   }
-  item$() {
-    return this
+  item$(i) {
+    if (this.name === 'Generic' || this.name === 'Protocol') return this
+    if (this.name === 'Union') return C.union(listed(i))
+    if (this.name === 'Optional') return C.union([i, null])
+    if (this.name === 'Any') throw typeError('typing.Any is not subscriptable')
+    if (this.origin) return new C.Alias(this.origin, i, 'typing.' + this.name)
+    const all = new C.Alias(this, i, 'typing.' + this.name)
+    if (this.name === 'Literal') all.repr$ = () => `typing.Literal[${listed(i).map(repr).join(', ')}]`
+    return all
   }
-  op$() {
-    return this
-  }
-  rop$() {
-    return this
+  $__call__() {
+    if (this.origin)
+      throw typeError(`Type ${this.name} cannot be instantiated; use ${this.origin.cname}() instead`)
+    throw typeError(`Cannot instantiate typing.${this.name}`)
   }
 }
 hide(Hint.prototype, 'typing$', true)
 const hints = {}
-for (const n of 'Any Union Optional Literal ClassVar Final Annotated Self Never NoReturn Type TypeAlias Concatenate Required NotRequired LiteralString Text AnyStr'.split(' ')) hints[n] = new Hint(n)
+for (const n of 'Any Union Optional Literal ClassVar Final Annotated Self Never NoReturn Type TypeAlias Concatenate Required NotRequired LiteralString Text AnyStr'.split(
+  ' ',
+))
+  hints[n] = new Hint(n)
 for (const n of ['Protocol', 'Generic']) {
   hints[n] = new Hint(n)
   hide(hints[n], 'skip$', true)
+  if (n === 'Protocol') hide(hints[n], 'protocol$', true)
 }
-for (const [n, t] of Object.entries({ List: 'list', Dict: 'dict', Set: 'set', FrozenSet: 'frozenset', Tuple: 'tuple', DefaultDict: 'defaultdict', OrderedDict: 'OrderedDict', Counter: 'Counter', Deque: 'deque' }))
-  hints[n] = T[t]
-for (const n of ['Iterable', 'Iterator', 'Generator', 'Callable', 'Hashable', 'Sized', 'Container', 'Collection', 'Sequence', 'MutableSequence', 'Mapping', 'MutableMapping', 'MutableSet']) hints[n] = abc[n]
-hints.AbstractSet = abc.Set
-const typeVar = (name) => new Hint(name)
+for (const [n, t] of Object.entries({
+  List: 'list',
+  Dict: 'dict',
+  Set: 'set',
+  FrozenSet: 'frozenset',
+  Tuple: 'tuple',
+  DefaultDict: 'defaultdict',
+  OrderedDict: 'OrderedDict',
+  Counter: 'Counter',
+  Deque: 'deque',
+}))
+  hints[n] = new Hint(n, T[t])
+hints.Text = T.str
+const inTyping = (n) => {
+  const t = Object.assign((...a) => abc[n](...a), abc[n])
+  t.repr$ = () => 'typing.' + n
+  t.item$ = (i) => {
+    const all = new C.Alias(t, i, 'typing.' + n)
+    if (n === 'Callable' && i instanceof Tuple && Array.isArray(i.a[0]))
+      all.repr$ = () => `typing.Callable[${i.a.map(C.typeText).join(', ')}]`
+    return all
+  }
+  if (abc[n].asBase$) Object.defineProperty(t, 'asBase$', { value: abc[n].asBase$ })
+  return t
+}
+for (const n of [
+  'Iterable',
+  'Iterator',
+  'Generator',
+  'Callable',
+  'Hashable',
+  'Sized',
+  'Container',
+  'Collection',
+  'Sequence',
+  'MutableSequence',
+  'Mapping',
+  'MutableMapping',
+  'MutableSet',
+])
+  hints[n] = inTyping(n)
+hints.AbstractSet = inTyping('Set')
+const typeVar = (name) => Object.assign(new Hint(name), { variable: true })
 module(
   'typing',
   {
@@ -1606,26 +2157,71 @@ module(
     'override 1': (f) => f,
     'runtime_checkable 1': (f) => f,
     'no_type_check 1': (f) => f,
-    'get_type_hints 1': () => new Dict(),
+    'get_type_hints 1': () => {
+      throw unsupported('typing.get_type_hints isn’t supported here')
+    },
+    'get_args 1': (t) => (t instanceof C.Union ? new Tuple(t.a) : (t?.$__args__ ?? new Tuple([]))),
+    'get_origin 1': (t) => (t instanceof C.Union ? T.Union : (t?.$__origin__ ?? null)),
   },
   hints,
-  'TypedDict SupportsInt SupportsFloat SupportsIndex SupportsAbs ForwardRef get_args get_origin TYPE_CHECKING assert_never Awaitable Coroutine IO Pattern Match',
+  'SupportsInt SupportsFloat SupportsIndex SupportsAbs ForwardRef TYPE_CHECKING assert_never Awaitable Coroutine IO Pattern Match',
 )
 modules.typing.$TYPE_CHECKING = false
-modules.typing.$NamedTuple = Object.assign((name, fields) => named(name, Array.from(it(fields), (f) => f.a[0]), []), { bi: true, cname: 'NamedTuple' })
-const NamedBase = C.cls(function () {}, function () {}, 'NamedTuple', 'NamedTuple', [])
+modules.typing.$NamedTuple = Object.assign(
+  (name, fields) =>
+    named(
+      name,
+      Array.from(it(fields), (f) => f.a[0]),
+      [],
+    ),
+  { bi: true, cname: 'NamedTuple' },
+)
+const NamedBase = C.cls(
+  function () {},
+  function () {},
+  'NamedTuple',
+  'NamedTuple',
+  [],
+)
 NamedBase.factory$ = 'named'
 modules.typing.$NamedTuple.asBase$ = NamedBase
+// class Movie(TypedDict): calling it makes a plain dict.
+const TypedBase = C.cls(
+  function () {},
+  function () {},
+  'TypedDict',
+  'TypedDict',
+  [],
+)
+TypedBase.factory$ = 'named'
+modules.typing.$TypedDict = Object.assign((name) => typedDict(name), {
+  bi: true,
+  cname: 'TypedDict',
+  asBase$: TypedBase,
+})
+const typedDict = (name) => {
+  const f = Object.assign((...a) => T.dict(...a), { kw: true, bi: true, cname: name, asBase$: TypedBase })
+  f.repr$ = () => `<class '__main__.${name}'>`
+  return f
+}
 module('__future__', {}, { annotations: null, division: null, print_function: null })
-const later = (f) => (...a) => f(...a)
-module('time', {
-  'time 0': () => flt(Date.now() / 1000),
-  'perf_counter 0': () => flt((globalThis.performance?.now() ?? Date.now()) / 1000),
-  'monotonic 0': () => flt((globalThis.performance?.now() ?? Date.now()) / 1000),
-  'process_time 0': () => flt((globalThis.performance?.now() ?? Date.now()) / 1000),
-  'time_ns 0': () => norm(BigInt(Date.now()) * 1000000n),
-  'perf_counter_ns 0': () => Math.round((globalThis.performance?.now() ?? Date.now()) * 1e6),
-}, {}, 'sleep strftime localtime gmtime ctime mktime')
+const later =
+  (f) =>
+  (...a) =>
+    f(...a)
+module(
+  'time',
+  {
+    'time 0': () => flt(Date.now() / 1000),
+    'perf_counter 0': () => flt((globalThis.performance?.now() ?? Date.now()) / 1000),
+    'monotonic 0': () => flt((globalThis.performance?.now() ?? Date.now()) / 1000),
+    'process_time 0': () => flt((globalThis.performance?.now() ?? Date.now()) / 1000),
+    'time_ns 0': () => norm(BigInt(Date.now()) * 1000000n),
+    'perf_counter_ns 0': () => Math.round((globalThis.performance?.now() ?? Date.now()) * 1e6),
+  },
+  {},
+  'sleep strftime localtime gmtime ctime mktime',
+)
 void later
 
 // ---------- abc ----------
@@ -1633,11 +2229,22 @@ const abstract = (f) => {
   f.abstract = true
   return f
 }
-const ABC = C.cls(function () {}, function () {}, 'ABC', 'ABC', [])
+const ABC = C.cls(
+  function () {},
+  function () {},
+  'ABC',
+  'ABC',
+  [],
+)
 ABC.abc$ = true
 ABC.ns = {}
 ABC.names = []
-module('abc', { 'abstractmethod 1': abstract, 'abstractproperty 1': (f) => abstract(C.property(f)) }, { ABC, ABCMeta: T.ABCMeta }, 'abstractclassmethod abstractstaticmethod get_cache_token update_abstractmethods')
+module(
+  'abc',
+  { 'abstractmethod 1': abstract, 'abstractproperty 1': (f) => abstract(C.property(f)) },
+  { ABC, ABCMeta: T.ABCMeta },
+  'abstractclassmethod abstractstaticmethod get_cache_token update_abstractmethods',
+)
 
 // ---------- copy ----------
 function copy(v) {
@@ -1688,12 +2295,25 @@ function deepcopy(v, seen = new Map()) {
     return done(v.cls.user ? Reflect.construct(Tuple, [a], v.cls.K) : new Tuple(a))
   }
   if (v instanceof Dict) {
-    const d = done(v.cls.user ? Object.assign(Object.create(Object.getPrototypeOf(v)), v, { m: new Map(), o: null }) : v.fresh$())
+    const d = done(
+      v.cls.user
+        ? Object.assign(Object.create(Object.getPrototypeOf(v)), v, { m: new Map(), o: null })
+        : v.fresh$(),
+    )
     for (const [k, x] of v.entries()) d.put(deepcopy(k, seen), deepcopy(x, seen))
     if (v.cls.user) for (const k of Object.keys(v)) if (k[0] === '$') d[k] = deepcopy(v[k], seen)
     return d
   }
-  if (v instanceof C.PySet) return done(keepClass(v, C.setOf(Array.from(v, (x) => deepcopy(x, seen)), v instanceof C.FrozenSet ? C.FrozenSet : C.PySet)))
+  if (v instanceof C.PySet)
+    return done(
+      keepClass(
+        v,
+        C.setOf(
+          Array.from(v, (x) => deepcopy(x, seen)),
+          v instanceof C.FrozenSet ? C.FrozenSet : C.PySet,
+        ),
+      ),
+    )
   if (v instanceof Deque) {
     const d = done(keepClass(v, v.fresh$([])))
     for (const x of v.list()) d.push(deepcopy(x, seen))
@@ -1708,7 +2328,11 @@ function deepcopy(v, seen = new Map()) {
   if (v instanceof Iter || v instanceof C.Gen) throw typeError(`cannot pickle '${nameOf(v)}' object`)
   return v
 }
-module('copy', { 'copy 1': copy, 'deepcopy 1 2': deepcopy, 'replace 1 1 kw': (o, kw) => o.$__replace__(kw) }, {})
+module(
+  'copy',
+  { 'copy 1 1 x': copy, 'deepcopy 1 2 x memo': deepcopy, 'replace 1 1 kw': (o, kw) => o.$__replace__(kw) },
+  {},
+)
 
 // ---------- random (the Mersenne Twister, so a seed gives the same numbers as in CPython) ----------
 class Twister {
@@ -1800,10 +2424,15 @@ const randomTable = (get) => {
     if (b === undefined) {
       b = a
       a = 0
+      if (whole(b) <= 0) throw valueError('empty range for randrange()')
     }
     ;[a, b, step] = [whole(a), whole(b), whole(step)]
-    const n = step > 0 ? C.floordiv(C.sub(C.add(b, step), C.add(a, 1)), step) : C.floordiv(C.add(C.sub(C.add(b, step), a), 1), step)
     if (!step) throw valueError('zero step for randrange()')
+    const n =
+      step > 0
+        ? C.floordiv(C.sub(C.add(b, step), C.add(a, 1)), step)
+        : C.floordiv(C.add(C.sub(C.add(b, step), a), 1), step)
+
     if (n <= 0) throw valueError(`empty range in randrange(${a}, ${b}${step === 1 ? '' : ', ' + step})`)
     return C.add(a, C.mul(step, get().below(n)))
   }
@@ -1814,21 +2443,20 @@ const randomTable = (get) => {
   }
   return {
     'seed 0 1'(v = null) {
-      if (isFloat(v) || typeof v === 'string') throw unsupported('random.seed needs a whole number here')
-      get().seed(v === null ? randomSeed() : big(whole(v)))
+      get().seed(seedFrom(v))
       return null
     },
     'random 0': () => flt(get().random()),
-    'randint 2'(a, b) {
+    'randint 2 2 a b'(a, b) {
       ;[a, b] = [whole(a), whole(b)]
       if (b < a) throw valueError(`empty range in randint(${a}, ${b})`)
       return range(a, C.add(b, 1))
     },
-    'randrange 1 3': range,
+    'randrange 1 3 start stop step': range,
     'getrandbits 1': (k) => get().bits(idx(k)),
-    'choice 1': pick,
-    'uniform 2': (a, b) => add(a, C.mul(C.sub(b, a), flt(get().random()))),
-    'shuffle 1'(a) {
+    'choice 1 1 seq': pick,
+    'uniform 2 2 a b': (a, b) => add(a, C.mul(C.sub(b, a), flt(get().random()))),
+    'shuffle 1 1 x'(a) {
       for (let i = len(a) - 1; i > 0; i--) {
         const j = get().below(i + 1)
         const x = getitem(a, i)
@@ -1837,8 +2465,14 @@ const randomTable = (get) => {
       }
       return null
     },
-    'sample 2 2 population k'(a, k) {
-      if (a instanceof C.PySet || a instanceof Dict) throw typeError('Population must be a sequence.  For dicts or sets, use sorted(d).')
+    'sample 1 2 kw'(a, k, kw) {
+      if (k instanceof KW) [kw, k] = [k, undefined]
+      const o = options('sample', kw instanceof KW ? kw.m : null, { counts: null, k: k ?? null })
+      if (o.counts !== null) a = [...it(a)].flatMap((v, i) => new Array(getitem(o.counts, i)).fill(v))
+      k = o.k
+      if (k === null) throw typeError("Random.sample() missing 1 required positional argument: 'k'")
+      if (a instanceof C.PySet || a instanceof Dict)
+        throw typeError('Population must be a sequence.  For dicts or sets, use sorted(d).')
       const n = len(a)
       k = idx(k)
       if (k < 0 || k > n) throw valueError('Sample larger than population or is negative')
@@ -1869,14 +2503,16 @@ const randomTable = (get) => {
       const n = len(a)
       const k = idx(o.k)
       if (o.weights === null && o.cum_weights === null) {
-        if (!n && k) throw err('IndexError', 'Cannot choose from an empty sequence')
         return Array.from({ length: k }, () => getitem(a, Math.floor(get().random() * n)))
       }
-      const sums = o.cum_weights === null ? [...modules.itertools.$accumulate(o.weights)] : [...it(o.cum_weights)]
+      const sums =
+        o.cum_weights === null ? [...modules.itertools.$accumulate(o.weights)] : [...it(o.cum_weights)]
       if (sums.length !== n) throw valueError('The number of weights does not match the population')
       const total = toFloat(sums[n - 1])
       if (total <= 0) throw valueError('Total of weights must be greater than zero')
-      return Array.from({ length: k }, () => getitem(a, bisect(true)(sums, get().random() * total, 0, n - 1)))
+      return Array.from({ length: k }, () =>
+        getitem(a, bisect(true)(sums, get().random() * total, 0, n - 1)),
+      )
     },
     'gauss 0 2 mu sigma'(mu = new Float(0), sigma = new Float(1)) {
       const t = get()
@@ -1890,16 +2526,54 @@ const randomTable = (get) => {
       }
       return add(mu, C.mul(flt(z), sigma))
     },
+    'normalvariate 0 2 mu sigma'(mu = new Float(0), sigma = new Float(1)) {
+      const t = get()
+      for (;;) {
+        const u = t.random()
+        const v = 1 - t.random()
+        const z = (1.7155277699214135 * (u - 0.5)) / v
+        if ((z * z) / 4 <= -Math.log(v)) return add(mu, C.mul(flt(z), sigma))
+      }
+    },
+    'expovariate 0 1 lambd': (rate = new Float(1)) => C.div(flt(-Math.log(1 - get().random())), rate),
+    'triangular 0 3 low high mode'(low = new Float(0), high = new Float(1), mode = null) {
+      let u = get().random()
+      const [a, b] = [toFloat(low), toFloat(high)]
+      if (a === b) return low
+      let c = mode === null ? 0.5 : (toFloat(mode) - a) / (b - a)
+      let [x, y] = [a, b]
+      if (u > c) {
+        u = 1 - u
+        c = 1 - c
+        ;[x, y] = [y, x]
+      }
+      return flt(x + (y - x) * Math.sqrt(u * c))
+    },
   }
+}
+const seedFrom = (v) => {
+  if (v === null) return randomSeed()
+  if (typeof v === 'string') throw unsupported('random.seed with text isn’t supported here. Use a number.')
+  if (isFloat(v)) return BigInt.asUintN(64, big(B.hash(v)))
+  return big(whole(v))
 }
 let shared
 const twister = () => (shared ??= new Twister(randomSeed()))
-module('random', randomTable(twister), {}, 'SystemRandom betavariate binomialvariate expovariate gammavariate getstate setstate lognormvariate normalvariate paretovariate randbytes triangular vonmisesvariate weibullvariate')
-defineType('Random', (seed = null) => {
-  const r = new Random()
-  if (seed !== null) r.t.seed(big(whole(seed)))
-  return r
-}, Random)
+module(
+  'random',
+  randomTable(twister),
+  {},
+  'SystemRandom betavariate binomialvariate gammavariate getstate setstate lognormvariate paretovariate randbytes vonmisesvariate weibullvariate',
+)
+defineType(
+  'Random',
+  (seed = null) => {
+    const r = new Random()
+    if (seed !== null) r.t.seed(seedFrom(seed))
+    return r
+  },
+  Random,
+)
 modules.random.$Random = T.Random
 {
   const names = randomTable(() => null)
@@ -1911,102 +2585,212 @@ modules.random.$Random = T.Random
     })
 }
 
-// ---------- re (the patterns that JavaScript reads the same way) ----------
-function pattern(p, flags) {
-  if (p instanceof Pattern) return p
+// ---------- re ----------
+const PatternError = C.done(
+  C.cls(
+    function () {},
+    function () {},
+    'PatternError',
+    'PatternError',
+    [T.Exception],
+  ),
+)
+PatternError.from$ = 're'
+PatternError.user = false
+const patternError = (p) => (message, at) => {
+  let where = ''
+  if (at !== undefined) {
+    where = ` at position ${at}`
+    const before = Array.from(p).slice(0, at).join('')
+    if (p.includes('\n'))
+      where += ` (line ${before.split('\n').length}, column ${at - Array.from(before.slice(0, before.lastIndexOf('\n') + 1)).length + 1})`
+  }
+  const e = err(PatternError, message + where)
+  e.$msg = message
+  e.$pattern = p
+  e.$pos = at ?? null
+  throw e
+}
+const compiled = new Map()
+const flagNumber = (f) => (typeof f === 'number' ? f : idx(f))
+function pattern(p, flags = 0) {
+  flags = flagNumber(flags)
+  if (p instanceof Pattern) {
+    if (flags) throw valueError('cannot process flags argument with a compiled pattern')
+    return p
+  }
   if (typeof p !== 'string') throw typeError('first argument must be string or compiled pattern')
-  let f = 'du'
-  let s = p
-  const inline = /^\(\?([aimsux]+)\)/.exec(s)
-  if (inline) {
-    s = s.slice(inline[0].length)
-    for (const c of inline[1]) flags |= { i: 2, m: 8, s: 16, x: 64 }[c] || 0
-  }
-  if (flags & 2) f += 'i'
-  if (flags & 8) f += 'm'
-  if (flags & 16) f += 's'
-  if (flags & 64) throw unsupported('re.VERBOSE isn’t supported here')
-  if (/\(\?\(|\(\?>|[*+?}]\+/.test(s.replace(/\\./g, '').replace(/\[[^\]]*\]/g, ''))) throw unsupported('this regular expression isn’t supported here')
-  let out = ''
-  let inside = false
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i]
-    if (c === '\\') {
-      const d = s[++i]
-      if (d === undefined) throw err(PatternError, `bad escape (end of pattern) at position ${i - 1}`)
-      if (d === 'A') out += '(?<![\\s\\S])'
-      else if (d === 'Z' || d === 'z') out += '(?![\\s\\S])'
-      else if (d === 'd') out += '\\p{Nd}'
-      else if (d === 'D') out += '\\P{Nd}'
-      else if (d === 'w') out += inside ? '\\p{L}\\p{N}_' : '[\\p{L}\\p{N}_]'
-      else if (d === 'W') {
-        if (inside) throw unsupported('\\W inside [ ] isn’t supported here')
-        out += '[^\\p{L}\\p{N}_]'
-      } else if (/[bBsSnrtfv0-9]/.test(d) || d === 'x' || d === 'u') out += '\\' + d
-      else if (/[a-zA-Z]/.test(d)) throw err(PatternError, `bad escape \\${d} at position ${i - 1}`)
-      else if (/[\^$\\.*+?()[\]{}|/]/.test(d) || (d === '-' && inside)) out += '\\' + d
-      else out += d
-    } else if (c === '[' && !inside) {
-      inside = true
-      out += c
-      if (s[i + 1] === '^') out += s[++i]
-      if (s[i + 1] === ']') {
-        out += '\\]'
-        i++
-      }
-    } else if (c === '[') out += '\\['
-    else if (c === ']' && inside) {
-      inside = false
-      out += c
-    } else if (inside && /[(){}/|]/.test(c)) out += '\\' + c
-    else if (c === '(' && s.startsWith('(?P<', i)) {
-      out += '(?<'
-      i += 3
-    } else if (c === '(' && s.startsWith('(?P=', i)) {
-      const end = s.indexOf(')', i)
-      out += `\\k<${s.slice(i + 4, end)}>`
-      i = end
-    } else if (c === '$' && !inside && !(flags & 8)) out += '(?=\\n?(?![\\s\\S]))'
-    else if (c === '{' && !/^\{(\d+(,\d*)?|,\d+)\}/.test(s.slice(i))) out += '\\{'
-    else if (c === '{' && s[i + 1] === ',') out += '{0'
-    else if (c === '}' && !/\{\d*,?\d*$/.test(s.slice(0, i))) out += '\\}'
-    else if (c === ']') out += '\\]'
-    else out += c
-  }
-  let re
-  try {
-    re = new RegExp(out, f + 'g')
-  } catch (e) {
-    throw err(PatternError, String(e.message).replace(/^Invalid regular expression: .*: /, ''))
-  }
-  const x = new Pattern()
-  x.re = re
-  x.$pattern = p
-  x.$flags = flags | 32
-  x.$groups = new RegExp(out + '|', f).exec('').length - 1
+  const id = flags + ':' + p
+  let x = compiled.get(id)
+  if (x) return x
+  x = new Pattern(p, flags)
+  if (compiled.size > 500) compiled.clear()
+  compiled.set(id, x)
   return x
 }
+const plainText = /^[\0-\x7f]*$/
 class Pattern {
+  constructor(p, flags) {
+    this.$pattern = p
+    this.made = {}
+    let t = null
+    try {
+      t = this.read(flags, {})
+    } catch (e) {
+      if (!e.again) throw e
+      t = this.read((flags = e.again), {})
+    }
+    this.given = flags
+    this.names = t.names
+    this.all = t.groups
+    this.$flags = t.flags | (t.flags & 256 ? 0 : 32)
+    this.$groups = t.groups.length - 1
+    this.regex(false, 'g')
+  }
+  read(flags, o) {
+    return translate(this.$pattern, flags, {
+      ...o,
+      quote: repr,
+      fail: patternError(this.$pattern),
+      refuse: (m) => {
+        throw unsupported(m)
+      },
+    })
+  }
+  // kind: g to search, y at one place, f for the whole text, n for anything but an empty match at one place.
+  regex(wide, kind) {
+    const id = kind + wide
+    if (this.made[id]) return this.made[id]
+    const { src, flags } = this.read(this.given, { wide, shift: kind === 'n' ? 1 : 0 })
+    const full =
+      kind === 'n' ? `(?=([\\s\\S]*))(?:${src})(?!\\1)` : kind === 'f' ? `(?:${src})(?![\\s\\S])` : src
+    try {
+      return (this.made[id] = new RegExp(full, (kind === 'g' ? 'g' : 'y') + (flags & 2 ? 'iu' : 'u')))
+    } catch {
+      throw unsupported('this regular expression isn’t supported here')
+    }
+  }
+  run(s, kind, at, wide) {
+    const re = this.regex(wide, kind)
+    re.lastIndex = at
+    const r = re.exec(s)
+    if (r && kind === 'n') r.splice(1, 1)
+    if (r) r.kind = kind
+    return r
+  }
+  look(s, from, to) {
+    subject(s)
+    const place = (v) => {
+      const n = Math.max(0, idx(v))
+      return state.astral ? Array.from(s).slice(0, n).join('').length : Math.min(n, s.length)
+    }
+    return [to === undefined ? s : s.slice(0, place(to)), from === undefined ? 0 : place(from)]
+  }
+  one(s, kind, from, to) {
+    const [text, at] = this.look(s, from, to)
+    if (at > text.length) return null
+    const r = this.run(text, kind, at, !plainText.test(text))
+    return r && new Match(this, r, s, text, at)
+  }
+  *each(s, from, to) {
+    let [text, at] = this.look(s, from, to)
+    const begin = at
+    const wide = !plainText.test(text)
+    let again = false
+    while (at <= text.length) {
+      let r = null
+      if (again) {
+        r = this.run(text, 'n', at, wide)
+        if (!r) at += text.codePointAt(at) > 0xffff ? 2 : 1
+        if (at > text.length) return
+      }
+      r ??= this.run(text, 'g', at, wide)
+      if (!r) return
+      again = r[0] === ''
+      at = r.index + r[0].length
+      r.whole = text
+      r.begin = begin
+      yield r
+    }
+  }
   repr$() {
-    return `re.compile(${repr(this.$pattern)})`
+    const names = [
+      [2, 'IGNORECASE'],
+      [4, 'LOCALE'],
+      [8, 'MULTILINE'],
+      [16, 'DOTALL'],
+      [64, 'VERBOSE'],
+      [128, 'DEBUG'],
+      [256, 'ASCII'],
+    ]
+    const on = names.filter(([n]) => this.$flags & n).map(([, n]) => 're.' + n)
+    return `re.compile(${repr(this.$pattern)}${on.length ? ', ' + on.join('|') : ''})`
+  }
+  get $groupindex() {
+    return dictOf(Object.entries(this.names))
   }
 }
+
+const count16 = (s) => (state.astral ? Array.from(s).length : s.length)
 class Match {
-  repr$() {
-    return `<re.Match object; span=(${this.r.index}, ${this.r.index + this.r[0].length}), match=${repr(this.r[0])}>`
+  constructor(p, r, s, text, begin) {
+    this.r = r
+    this.text = text
+    this.$re = p
+    this.$string = s
+    this.begin = begin
   }
-  at(g) {
-    if (typeof g === 'string') {
-      if (!this.r.groups || !(g in this.r.groups)) throw err('IndexError', 'no such group')
-      return this.r.groups[g] ?? null
-    }
+  get $pos() {
+    return count16(this.text.slice(0, this.begin))
+  }
+  get $endpos() {
+    return count16(this.text)
+  }
+  get $lastindex() {
+    let best = null
+    for (let i = 1; i < this.r.length; i++)
+      if (this.r[i] !== undefined && (best === null || this.$re.all[i].end > this.$re.all[best].end))
+        best = i
+    return best
+  }
+  get $lastgroup() {
+    const i = this.$lastindex
+    return i === null ? null : (this.$re.all[i].name ?? null)
+  }
+  repr$() {
+    const [a, b] = this.span(0)
+    return `<re.Match object; span=(${a}, ${b}), match=${repr(this.r[0])}>`
+  }
+  number(g) {
+    if (typeof g === 'string') g = this.$re.names[g] ?? -1
+    else
+      g =
+        typeof g === 'number' && Number.isInteger(g)
+          ? g
+          : g?.$__index__ || typeof g === 'boolean'
+            ? idx(g)
+            : -1
     if (g < 0 || g >= this.r.length) throw err('IndexError', 'no such group')
-    return this.r[g] ?? null
+    return g
+  }
+  at(g, or = null) {
+    return this.r[this.number(g)] ?? or
   }
   span(g) {
-    const s = typeof g === 'string' ? this.r.indices.groups[g] : this.r.indices[g]
-    if (g > this.r.length - 1) throw err('IndexError', 'no such group')
-    return s ? [...s] : [-1, -1]
+    g = this.number(g)
+    if (this.r[g] === undefined) return [-1, -1]
+    if (!g)
+      return [this.r.index, this.r.index + this.r[0].length].map((n) =>
+        state.astral ? count16(this.text.slice(0, n)) : n,
+      )
+    if (!this.places) {
+      const re = this.$re.regex(!plainText.test(this.text), this.r.kind)
+      const exact = new RegExp(re.source, re.flags.replace('g', 'y') + 'd')
+      exact.lastIndex = this.r.index
+      this.places = exact.exec(this.text).indices
+      if (this.r.kind === 'n') this.places.splice(1, 1)
+    }
+    return this.places[g].map((n) => (state.astral ? count16(this.text.slice(0, n)) : n))
   }
   item$(g) {
     return this.at(g)
@@ -2015,23 +2799,18 @@ class Match {
 defineType('Pattern', () => null, Pattern)
 defineType('Match', () => null, Match)
 T.Pattern.from$ = T.Match.from$ = 're'
-const matched = (r) => {
-  if (!r) return null
-  const m = new Match()
-  m.r = r
-  m.$string = r.input
-  return m
-}
+T.Pattern.long$ = 're.Pattern'
+T.Match.long$ = 're.Match'
 methods(Match.prototype, 'Match', {
   'group 0 *'(...g) {
     if (!g.length) return this.r[0]
     return g.length === 1 ? this.at(g[0]) : new Tuple(g.map((x) => this.at(x)))
   },
-  'groups 0 1': function (or = null) {
+  'groups 0 1 default': function (or = null) {
     return new Tuple([...this.r].slice(1).map((x) => x ?? or))
   },
-  'groupdict 0'() {
-    return dictOf(Object.entries(this.r.groups || {}).map(([k, v]) => [k, v ?? null]))
+  'groupdict 0 1 default'(or = null) {
+    return dictOf(Object.entries(this.$re.names).map(([k, i]) => [k, this.r[i] ?? or]))
   },
   'start 0 1'(g = 0) {
     return this.span(g)[0]
@@ -2042,89 +2821,141 @@ methods(Match.prototype, 'Match', {
   'span 0 1'(g = 0) {
     return new Tuple(this.span(g))
   },
+  'expand 1'(by) {
+    return template(this.$re, by)(this)
+  },
 })
 const subject = (s) => {
   if (typeof s !== 'string') throw typeError(`expected string or bytes-like object, got '${nameOf(s)}'`)
   return s
 }
-const group = (r) => (r.length === 1 ? r[0] : r.length === 2 ? r[1] ?? '' : new Tuple([...r].slice(1).map((x) => x ?? '')))
-function first(p, s, how) {
-  subject(s)
-  const source = how === 'full' ? `(?:${p.re.source})(?![\\s\\S])` : p.re.source
-  const re = new RegExp(source, p.re.flags.replace('g', how ? 'y' : 'g'))
-  return matched(re.exec(s))
+const group = (r) =>
+  r.length === 1 ? r[0] : r.length === 2 ? (r[1] ?? '') : new Tuple([...r].slice(1).map((x) => x ?? ''))
+// The text to put in, with \1 and \g<name>.
+function template(p, by) {
+  if (!by.includes('\\')) return () => by
+  const fail = patternError(by)
+  const parts = []
+  const number = (n, at) => {
+    if (n > p.$groups) fail(`invalid group reference ${n}`, at)
+    parts.push(n)
+  }
+  const rule = /\\(?:g(<([^>]*)(>?))?|(0[0-7]{0,2}|[1-3][0-7]{2}|[1-9]\d?)|([\s\S]?))/g
+  let last = 0
+  for (const m of by.matchAll(rule)) {
+    parts.push(by.slice(last, m.index))
+    last = m.index + m[0].length
+    const [all, angle, name, close, digits, c] = m
+    if (all[1] === 'g') {
+      if (!angle) fail('missing <', m.index + 2)
+      if (!close) fail(name ? 'missing >, unterminated name' : 'missing group name', m.index + 3)
+      if (!name) fail('missing group name', m.index + 3)
+      if (/^\d+$/.test(name)) number(+name, m.index + 3)
+      else if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(name))
+        fail(`bad character in group name ${repr(name)}`, m.index + 3)
+      else if (!(name in p.names)) throw err('IndexError', `unknown group name ${repr(name)}`)
+      else parts.push(p.names[name])
+    } else if (digits) {
+      if (digits[0] === '0' || digits.length === 3) parts.push(String.fromCharCode(parseInt(digits, 8)))
+      else number(+digits, m.index + 1)
+    } else if (!c) fail('bad escape (end of pattern)', m.index)
+    else if ('abfnrtv\\'.includes(c))
+      parts.push({ a: '\x07', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t', v: '\v', '\\': '\\' }[c])
+    else if (/[a-zA-Z]/.test(c)) fail(`bad escape \\${c}`, m.index)
+    else parts.push('\\' + c)
+  }
+  parts.push(by.slice(last))
+  return (m) => parts.map((x) => (typeof x === 'number' ? (m.r[x] ?? '') : x)).join('')
 }
 function substitute(p, by, s, n = 0) {
+  n = idx(n)
   subject(s)
-  let count = 0
+  const f = typeof by === 'function' || by?.$__call__ ? callable(by) : null
+  if (!f && typeof by !== 'string')
+    throw typeError(`decoding to str: need a bytes-like object, ${nameOf(by)} found`)
+  const put = f ?? template(p, by)
+  const out = []
   let last = 0
-  let out = ''
-  for (const r of s.matchAll(p.re)) {
-    if (n && count >= n) break
-    count++
-    out += s.slice(last, r.index)
-    if (typeof by === 'string')
-      out += by.replace(/\\(?:g<([^>]+)>|(\d{1,2})|([\s\S]))/g, (all, name, number, c) => {
-        if (c !== undefined) {
-          const e = { n: '\n', t: '\t', r: '\r', '\\': '\\' }[c]
-          if (e === undefined) {
-            if (/[a-zA-Z]/.test(c)) throw err(PatternError, `bad escape \\${c} at position 0`)
-            return all
-          }
-          return e
-        }
-        const g = number ?? name
-        const v = /^\d+$/.test(g) ? r[+g] : r.groups?.[g]
-        if (/^\d+$/.test(g) && +g >= r.length) throw err(PatternError, `invalid group reference ${g} at position 1`)
-        return v ?? ''
-      })
-    else out += callable(by)(matched(r))
+  let count = 0
+  for (const r of p.each(s)) {
+    if (last < r.index) out.push(s.slice(last, r.index))
+    const v = put(new Match(p, r, s, r.whole, r.begin))
+    if (v !== null) {
+      if (typeof v !== 'string')
+        throw typeError(`sequence item ${out.length}: expected str instance, ${nameOf(v)} found`)
+      out.push(v)
+    }
     last = r.index + r[0].length
+    if (++count === n) break
   }
-  return [out + s.slice(last), count]
+  out.push(s.slice(last))
+  return [out.join(''), count]
 }
+const matching = (kind) => (p, s, from, to) => p.one(s, kind, from, to)
 const reTable = {
-  'search 2 3 string': (p, s) => first(p, s, ''),
-  'match 2 3 string': (p, s) => first(p, s, 'start'),
-  'fullmatch 2 3 string': (p, s) => first(p, s, 'full'),
-  'findall 2 3 string': (p, s) => Array.from(subject(s).matchAll(p.re), group),
-  'finditer 2 3 string': (p, s) => iter(Array.from(subject(s).matchAll(p.re), matched)),
-  'split 2 4 string maxsplit'(p, s, n = 0) {
+  'search 2 4 string pos endpos': matching('g'),
+  'match 2 4 string pos endpos': matching('y'),
+  'fullmatch 2 4 string pos endpos': matching('f'),
+  'findall 2 4 string pos endpos': (p, s, from, to) => Array.from(p.each(s, from, to), group),
+  'finditer 2 4 string pos endpos'(p, s, from, to) {
     subject(s)
+    const all = p.each(s, from, to)
+    return new Iter(() => {
+      const r = all.next()
+      return r.done ? DONE : ok(new Match(p, r.value, s, r.value.whole, r.value.begin))
+    }, 'callable_iterator')
+  },
+  'split 2 3 string maxsplit'(p, s, n = 0) {
+    subject(s)
+    n = idx(n)
     const out = []
     let last = 0
-    for (const r of s.matchAll(p.re)) {
-      if (n && out.length >= n * (1 + r.length - 1)) break
-      out.push(s.slice(last, r.index), ...[...r].slice(1).map((x) => x ?? null))
-      last = r.index + r[0].length
-    }
+    let count = 0
+    if (n >= 0)
+      for (const r of p.each(s)) {
+        out.push(s.slice(last, r.index), ...[...r].slice(1).map((x) => x ?? null))
+        last = r.index + r[0].length
+        if (++count === n) break
+      }
     return [...out, s.slice(last)]
   },
-  'sub 3 5 repl string count': (p, by, s, n) => substitute(p, by, s, n)[0],
-  'subn 3 5 repl string count': (p, by, s, n) => new Tuple(substitute(p, by, s, n)),
+  'sub 3 4 repl string count': (p, by, s, n) => substitute(p, by, s, n)[0],
+  'subn 3 4 repl string count': (p, by, s, n) => new Tuple(substitute(p, by, s, n)),
 }
-const PatternError = C.done(C.cls(function () {}, function () {}, 'PatternError', 'PatternError', [T.Exception]))
-PatternError.from$ = 're'
 const reFunctions = {}
 for (const spec in reTable) {
   const f = reTable[spec]
   const [name, min, max, ...names] = spec.split(' ')
-  reFunctions[`${name} ${min} ${max} pattern ${names.join(' ')} flags`] = (p, ...a) => {
-    const flags = a.length > names.length ? a.pop() : 0
+  const own = names.filter((n) => !/pos$/.test(n))
+  reFunctions[`${name} ${min} ${own.length + 2} pattern ${own.join(' ')} flags`] = (p, ...a) => {
+    const flags = a.length > own.length ? a.pop() : 0
     return f(pattern(p, flags ?? 0), ...a)
   }
   methods(Pattern.prototype, 'Pattern', {
-    [`${name} ${min - 1} ${max - 2} ${names.join(' ')}`](...a) {
+    [`${name} ${min - 1} ${max - 1} ${names.join(' ')}`](...a) {
       return f(this, ...a)
     },
   })
 }
-module(
-  're',
-  { ...reFunctions, 'compile 1 2 pattern flags': (p, flags = 0) => pattern(p, flags), 'escape 1': (s) => s.replace(/[\s()[\]{}?*+\-|^$\\.&~#]/g, '\\$&'), 'purge 0': () => null },
-  { I: 2, IGNORECASE: 2, M: 8, MULTILINE: 8, S: 16, DOTALL: 16, A: 256, ASCII: 256, X: 64, VERBOSE: 64, error: PatternError, PatternError, Pattern: T.Pattern, Match: T.Match },
-  'template Scanner',
-)
+hide(Pattern.prototype, 'eq$', function (b) {
+  return b instanceof Pattern && b.$pattern === this.$pattern && b.$flags === this.$flags
+})
+hide(Pattern.prototype, 'key$', function () {
+  return '\0e' + this.$flags + ':' + this.$pattern
+})
+export const installRe = (flags) =>
+  module(
+    're',
+    {
+      ...reFunctions,
+      'compile 1 2 pattern flags': (p, f = 0) => pattern(p, f),
+      'escape 1 1 pattern': (s) =>
+        subject(s).replace(/[\s()[\]{}?*+\-|^$\\.&~#]/g, (c) => (c > '~' ? c : '\\' + c)),
+      'purge 0': () => (compiled.clear(), null),
+    },
+    { ...flags, error: PatternError, PatternError, Pattern: T.Pattern, Match: T.Match },
+    'template Scanner prefixmatch',
+  )
 
 // ---------- dataclasses ----------
 const MISSING = new (class MISSING_TYPE {})()
@@ -2135,10 +2966,19 @@ class Field {
 }
 const HashError = 'cannot use'
 void HashError
-T.FrozenInstanceError = C.done(C.cls(function () {}, function () {}, 'FrozenInstanceError', 'FrozenInstanceError', [T.AttributeError]))
+T.FrozenInstanceError = C.done(
+  C.cls(
+    function () {},
+    function () {},
+    'FrozenInstanceError',
+    'FrozenInstanceError',
+    [T.AttributeError],
+  ),
+)
 function dataclass(X, o) {
   const fields = new Map()
-  for (const b of [...X.mro].reverse()) for (const f of b.fields$?.values() || []) if (b !== X) fields.set(f.name, f)
+  for (const b of [...X.mro].reverse())
+    for (const f of b.fields$?.values() || []) if (b !== X) fields.set(f.name, f)
   const mine = new Map()
   for (const { name, kind } of X.notes) {
     if (kind === 'ClassVar') continue
@@ -2149,9 +2989,21 @@ function dataclass(X, o) {
       if (f.default === MISSING) {
         delete X.proto['$' + name]
       } else C.put(X, name, f.default)
-    } else f = new Field({ name, default: v === undefined ? MISSING : v, factory: MISSING, init: true, repr: true, compare: true, hash: null, kw: o.kw_only })
+    } else
+      f = new Field({
+        name,
+        default: v === undefined ? MISSING : v,
+        factory: MISSING,
+        init: true,
+        repr: true,
+        compare: true,
+        hash: null,
+        kw: o.kw_only,
+      })
     if (f.default !== MISSING && (Array.isArray(f.default) || f.default?.unhashable$))
-      throw valueError(`mutable default <class '${nameOf(f.default)}'> for field ${name} is not allowed: use default_factory`)
+      throw valueError(
+        `mutable default <class '${nameOf(f.default)}'> for field ${name} is not allowed: use default_factory`,
+      )
     mine.set(name, f)
     fields.set(name, f)
   }
@@ -2169,8 +3021,14 @@ function dataclass(X, o) {
   const has = (k) => k in X.ns
   const post = Boolean(X.proto.$__post_init__)
   if (o.init && !has('__init__')) {
-    const values = names.filter((f) => f.default !== MISSING || f.factory !== MISSING).map((f) => (f.factory !== MISSING ? MISSING : f.default))
-    values.only = Object.fromEntries(only.filter((f) => f.default !== MISSING || f.factory !== MISSING).map((f) => [f.name, f.factory !== MISSING ? MISSING : f.default]))
+    const values = names
+      .filter((f) => f.default !== MISSING || f.factory !== MISSING)
+      .map((f) => (f.factory !== MISSING ? MISSING : f.default))
+    values.only = Object.fromEntries(
+      only
+        .filter((f) => f.default !== MISSING || f.factory !== MISSING)
+        .map((f) => [f.name, f.factory !== MISSING ? MISSING : f.default]),
+    )
     const meta = {
       name: '__init__',
       qual: X.qual + '.__init__',
@@ -2182,23 +3040,47 @@ function dataclass(X, o) {
     const order = [...names, ...only]
     const rest = all.filter((f) => !f.init)
     const init = function (...a) {
-      if (a.length !== order.length || only.length || a[a.length - 1] instanceof KW) a = bind(meta, values, a)
+      if (a.length !== order.length || only.length || a[a.length - 1] instanceof KW)
+        a = bind(meta, values, a)
       for (let i = 0; i < order.length; i++) {
         const v = a[i]
-        this['$' + order[i].name] = v === MISSING || v === undefined ? (order[i].factory !== MISSING ? callable(order[i].factory)() : order[i].default) : v
+        this['$' + order[i].name] =
+          v === MISSING || v === undefined
+            ? order[i].factory !== MISSING
+              ? callable(order[i].factory)()
+              : order[i].default
+            : v
       }
       for (const f of rest) if (f.factory !== MISSING) this['$' + f.name] = callable(f.factory)()
       if (post) this.$__post_init__()
       return null
     }
     // bind already ran for keyword calls
-    C.put(X, '__init__', Object.assign(init, { self: true, meta: { ...meta, only: [], extra: null, rest: null, dc: true }, kw: true, cname: '__init__', wrap$: true }))
+    C.put(
+      X,
+      '__init__',
+      Object.assign(init, {
+        self: true,
+        meta: { ...meta, only: [], extra: null, rest: null, dc: true },
+        kw: true,
+        cname: '__init__',
+        wrap$: true,
+      }),
+    )
   }
   const list = (o, k) => new Tuple(all.filter((f) => f[k]).map((f) => o['$' + f.name] ?? attr(o, f.name)))
   const add = (k, f) => C.put(X, k, Object.assign(f, { self: true, cname: k }))
   if (o.repr && !has('__repr__'))
     add('__repr__', function () {
-      return nested(this, () => `${this.cls.qual}(${all.filter((f) => f.repr).map((f) => f.name + '=' + repr(attr(this, f.name))).join(', ')})`, '...')
+      return nested(
+        this,
+        () =>
+          `${this.cls.qual}(${all
+            .filter((f) => f.repr)
+            .map((f) => f.name + '=' + repr(attr(this, f.name)))
+            .join(', ')})`,
+        '...',
+      )
     })
   if (o.eq && !has('__eq__')) {
     add('__eq__', function (b) {
@@ -2208,8 +3090,16 @@ function dataclass(X, o) {
     })
   }
   if (o.order)
-    for (const [k, f] of [['__lt__', C.lt], ['__le__', C.le], ['__gt__', C.gt], ['__ge__', C.ge]]) {
-      if (has(k)) throw typeError(`Cannot overwrite attribute ${k} in class ${X.cname}. Consider using functools.total_ordering`)
+    for (const [k, f] of [
+      ['__lt__', C.lt],
+      ['__le__', C.le],
+      ['__gt__', C.gt],
+      ['__ge__', C.ge],
+    ]) {
+      if (has(k))
+        throw typeError(
+          `Cannot overwrite attribute ${k} in class ${X.cname}. Consider using functools.total_ordering`,
+        )
       add(k, function (b) {
         return b?.cls === this.cls ? f(list(this, 'compare'), list(b, 'compare')) : C.NotImplemented
       })
@@ -2217,7 +3107,13 @@ function dataclass(X, o) {
   if (o.eq && !has('__hash__')) {
     if (o.frozen || o.unsafe_hash)
       add('__hash__', function () {
-        return B.hash(new Tuple(all.filter((f) => (f.hash === null ? f.compare : truthy(f.hash))).map((f) => attr(this, f.name))))
+        return B.hash(
+          new Tuple(
+            all
+              .filter((f) => (f.hash === null ? f.compare : truthy(f.hash)))
+              .map((f) => attr(this, f.name)),
+          ),
+        )
       })
     else hide(X.proto, '$__hash__', null)
   }
@@ -2226,19 +3122,41 @@ function dataclass(X, o) {
     hide(X.proto, 'frozen$', true)
     hide(X.proto, 'ok$', false)
   }
+  if (o.slots && X.mro.slice(1, -1).every((b) => b.slots)) {
+    X.slots = new Set(fields.keys())
+    hide(X.proto, 'slots$', X.slots)
+    hide(X.proto, 'ok$', false)
+  }
   return X
 }
-const dcOptions = { init: true, repr: true, eq: true, order: false, unsafe_hash: false, frozen: false, match_args: true, kw_only: false, slots: false, weakref_slot: false }
+const dcOptions = {
+  init: true,
+  repr: true,
+  eq: true,
+  order: false,
+  unsafe_hash: false,
+  frozen: false,
+  match_args: true,
+  kw_only: false,
+  slots: false,
+  weakref_slot: false,
+}
 const fieldsOf = (v) => {
   const X = typeof v === 'function' ? v : v?.cls
   if (!X?.fields$) throw typeError('must be called with a dataclass type or instance')
   return X.fields$
 }
+const instance = (v, name) => {
+  if (typeof v === 'function' || !v?.cls?.fields$)
+    throw typeError(`${name}() should be called on dataclass instances`)
+}
 const asValue = (v, dict) => {
-  if (v?.cls?.fields$ && typeof v === 'object') return dict([...v.cls.fields$.keys()].map((k) => [k, asValue(attr(v, k), dict)]))
+  if (v?.cls?.fields$ && typeof v === 'object')
+    return dict([...v.cls.fields$.keys()].map((k) => [k, asValue(attr(v, k), dict)]))
   if (Array.isArray(v)) return v.map((x) => asValue(x, dict))
   if (v instanceof Tuple) return new Tuple(v.a.map((x) => asValue(x, dict)))
-  if (v instanceof Dict) return dictOf([...v.entries()].map(([k, x]) => [asValue(k, dict), asValue(x, dict)]))
+  if (v instanceof Dict)
+    return dictOf([...v.entries()].map(([k, x]) => [asValue(k, dict), asValue(x, dict)]))
   return deepcopy(v)
 }
 module(
@@ -2251,22 +3169,45 @@ module(
       return a[0] ? dataclass(a[0], o) : (X) => dataclass(X, o)
     },
     'field 0 0 kw'(kw) {
-      const o = options('field', kw instanceof KW ? kw.m : null, { default: MISSING, default_factory: MISSING, init: true, repr: true, compare: true, hash: null, kw_only: false, metadata: null })
-      if (o.default !== MISSING && o.default_factory !== MISSING) throw valueError('cannot specify both default and default_factory')
-      return new Field({ default: o.default, factory: o.default_factory, init: truthy(o.init), repr: truthy(o.repr), compare: truthy(o.compare), hash: o.hash, kw: truthy(o.kw_only) })
+      const o = options('field', kw instanceof KW ? kw.m : null, {
+        default: MISSING,
+        default_factory: MISSING,
+        init: true,
+        repr: true,
+        compare: true,
+        hash: null,
+        kw_only: false,
+        metadata: null,
+      })
+      if (o.default !== MISSING && o.default_factory !== MISSING)
+        throw valueError('cannot specify both default and default_factory')
+      return new Field({
+        default: o.default,
+        factory: o.default_factory,
+        init: truthy(o.init),
+        repr: truthy(o.repr),
+        compare: truthy(o.compare),
+        hash: o.hash,
+        kw: truthy(o.kw_only),
+      })
     },
     'asdict 1'(v) {
-      fieldsOf(v)
+      instance(v, 'asdict')
       return asValue(v, dictOf)
     },
     'astuple 1'(v) {
-      fieldsOf(v)
+      instance(v, 'astuple')
       return asValue(v, (p) => new Tuple(p.map((x) => x[1])))
     },
     'is_dataclass 1': (v) => Boolean((typeof v === 'function' ? v : v?.cls)?.fields$),
-    'fields 1': (v) => new Tuple([...fieldsOf(v).values()].map((f) => new Module('field', { name: f.name, default: f.default }))),
+    'fields 1': (v) =>
+      new Tuple(
+        [...fieldsOf(v).values()].map((f) => new Module('field', { name: f.name, default: f.default })),
+      ),
     'replace 1 1 kw'(v, kw) {
-      const all = new Map([...fieldsOf(v).values()].filter((f) => f.init).map((f) => [f.name, attr(v, f.name)]))
+      const all = new Map(
+        [...fieldsOf(v).values()].filter((f) => f.init).map((f) => [f.name, attr(v, f.name)]),
+      )
       for (const [k, x] of kw instanceof KW ? kw.m : []) all.set(k, x)
       return callKw(v.cls, [], all)
     },
@@ -2278,7 +3219,13 @@ module(
 // ---------- enum ----------
 const Auto = class {}
 const enumBase = (name, more) => {
-  const X = C.cls(function () {}, function () {}, name, name, [])
+  const X = C.cls(
+    function () {},
+    function () {},
+    name,
+    name,
+    [],
+  )
   X.enum$ = more
   X.ns = {}
   X.names = []
@@ -2287,9 +3234,26 @@ const enumBase = (name, more) => {
 const Enum = enumBase('Enum', { int: false })
 const IntEnum = enumBase('IntEnum', { int: true })
 const StrEnum = enumBase('StrEnum', { text: true })
-const unmixed = (m) => () => {
-  throw unsupported(m)
+const Flag = enumBase('Flag', { flag: true })
+const IntFlag = enumBase('IntFlag', { flag: true, int: true })
+const bitsOf = (n) => (n === 0 ? [] : Array.from({ length: 31 }, (_, i) => 2 ** i).filter((b) => n & b))
+// class Color(str, Enum)
+const mixed = {
+  int: enumBase('Enum', { int: true, mixed: true }),
+  str: enumBase('Enum', { text: true, mixed: true }),
 }
+const line = (X, ...more) => (X.mro = [X, ...more, ...(X === Enum ? [] : [Enum]), T.object])
+line(IntEnum, T.int)
+line(StrEnum, T.str)
+line(Flag)
+line(IntFlag, T.int, Flag)
+line(mixed.int, T.int)
+line(mixed.str, T.str)
+C.onMix((bases) => {
+  const [a, b] = bases
+  if (bases.length === 2 && b === Enum && (a === T.int || a === T.str)) return [mixed[a.cname]]
+  return bases
+})
 C.onEnum((X) => {
   const members = (X.members$ = new Map())
   const values = new Map()
@@ -2299,31 +3263,68 @@ C.onEnum((X) => {
     const [v] = a
     if (v?.cls === G) return v
     for (const [x, e] of values) if (same(x, v)) return e
+    if (X.enum$.flag && typeof v === 'number' && Number.isInteger(v)) return combine(v)
     if (X.proto.$_missing_) {
       const r = attr(G, '_missing_')(v)
       if (r !== null) return r
     }
     throw valueError(`${repr(v)} is not a valid ${X.qual}`)
   }
+  // Several flags together are a value of their own, made when first needed.
+  const every = () => [...values.keys()].reduce((x, y) => x | y, 0)
+  const combine = (n) => {
+    const known = every()
+    if (n < 0) n = X.enum$.int && n < -known - 1 ? n >>> 0 : known & n
+    for (const [x, e] of values) if (x === n) return e
+    if (n & ~known && !X.enum$.int) {
+      const wide = Math.max(known, n).toString(2).length
+      const show = (x) => '0b0 ' + x.toString(2).padStart(wide, '0')
+      throw valueError(`${repr(G)} invalid value ${n}\n    given ${show(n)}\n  allowed ${show(known)}`)
+    }
+    const names = bitsOf(n).map((b) => [...values].find(([x]) => x === b)?.[1].$name)
+    const rest = n & ~known
+    const e = Object.create(G.proto)
+    e.$value = e.$_value_ = n
+    e.$name = e.$_name_ = n
+      ? [...names.filter(Boolean), ...(rest ? [G.hexRest$ ? '0x' + rest.toString(16) : rest] : [])].join(
+          '|',
+        )
+      : null
+    values.set(n, e)
+    return e
+  }
   for (const k of Object.keys(X)) G[k] = X[k]
   hide(G.proto, 'cls', G)
   G.mro = [G, ...X.mro.slice(1)]
   X.real = G
+  // Methods first, because __init__ of a class runs for each member above it.
+  const isMember = (k) => typeof X.ns[k] !== 'function' && !/^_/.test(k)
+  for (const k of X.names) if (!isMember(k)) C.put(G, k, X.ns[k])
   for (const k of X.names) {
+    if (!isMember(k)) continue
     let v = X.ns[k]
-    if (typeof v === 'function' || /^_/.test(k)) {
-      C.put(G, k, v)
-      continue
-    }
-    if (v instanceof Auto) v = X.enum$.text ? k.toLowerCase() : last + 1
+    if (v instanceof Auto)
+      v =
+        X.enum$.mixed && X.enum$.text
+          ? String(last + 1)
+          : X.enum$.text
+            ? k.toLowerCase()
+            : X.enum$.flag
+              ? last
+                ? 2 ** last.toString(2).length
+                : 1
+              : last + 1
     if (typeof v === 'number') last = Math.max(last, v)
     let e
     for (const [x, m] of values) if (same(x, v)) e = m
     if (!e) {
       e = Object.create(G.proto)
-      e.$value = e.$_value_ = v
-      e.$name = e.$_name_ = k
-      if (G.proto.$__init__ && X.ns.__init__) e.$__init__(...(v instanceof Tuple ? v.a : [v]))
+      e.$value = v
+      e.$name = k
+      hide(e, '$_value_', v)
+      hide(e, '$_name_', k)
+      if (typeof G.proto.$__init__ === 'function' && G.proto.$__init__ !== T.object.proto.$__init__)
+        e.$__init__(...(v instanceof Tuple ? v.a : [v]))
       values.set(v, e)
     }
     members.set(k, e)
@@ -2333,16 +3334,60 @@ C.onEnum((X) => {
     if (!(k in X.ns)) hide(G.proto, k.startsWith('$') ? k : k, f)
   }
   const { enum$: kind } = X
+  if (kind.flag) {
+    G.listed$ = [...values].filter(([n]) => bitsOf(n).length === 1).map(([, e]) => e)
+    const other = (f) =>
+      function (b) {
+        if (kind.int && typeof b === 'number') return combine(f(this.$value, b))
+        return b?.cls === G ? combine(f(this.$value, b.$value)) : C.NotImplemented
+      }
+    const ops = { __or__: (a, b) => a | b, __and__: (a, b) => a & b, __xor__: (a, b) => a ^ b }
+    for (const k in ops) {
+      hide(G.proto, '$' + k, Object.assign(other(ops[k]), { self: true, bi: true, cname: k }))
+      hide(G.proto, '$' + k.replace('__', '__r'), G.proto['$' + k])
+    }
+    const own = {
+      __invert__() {
+        return combine(~this.$value)
+      },
+      __bool__() {
+        return this.$value !== 0
+      },
+      __contains__(b) {
+        if (b?.cls !== G)
+          throw typeError(`unsupported operand type(s) for 'in': '${nameOf(b)}' and '${X.cname}'`)
+        return (b.$value & this.$value) === b.$value
+      },
+      __iter__() {
+        return iter(bitsOf(this.$value).map(combine))
+      },
+      __len__() {
+        return bitsOf(this.$value).length
+      },
+    }
+    for (const k in own) hide(G.proto, '$' + k, Object.assign(own[k], { self: true, bi: true, cname: k }))
+  }
   if (!X.names.includes('__str__'))
     add('str$', function () {
-      return kind.int ? String(this.$value) : kind.text ? this.$value : `${X.cname}.${this.$name}`
+      if (!kind.mixed && (kind.int || kind.text)) return String(this.$value)
+      return this.$name === null ? `${X.cname}(0)` : `${X.cname}.${this.$name}`
     })
   add('repr$', function () {
-    return `<${X.cname}.${this.$name}: ${repr(this.$value)}>`
+    return `<${X.cname}${this.$name === null ? '' : '.' + this.$name}: ${repr(this.$value)}>`
   })
   if (kind.int || kind.text) {
     const plain = (v) => (v?.cls?.enum$ ? v.$value : v)
-    const as = (k, f) => hide(G.proto, '$' + k, Object.assign(function (b) { return f(this.$value, plain(b)) }, { self: true, bi: true, cname: k }))
+    const as = (k, f) =>
+      hide(
+        G.proto,
+        '$' + k,
+        Object.assign(
+          function (b) {
+            return f(this.$value, plain(b))
+          },
+          { self: true, bi: true, cname: k },
+        ),
+      )
     as('__eq__', (a, b) => C.eq(a, b))
     as('__lt__', C.lt)
     as('__le__', C.le)
@@ -2352,14 +3397,34 @@ C.onEnum((X) => {
     as('__radd__', (a, b) => C.add(b, a))
     if (kind.int) {
       for (const [k, s] of Object.entries(signs)) {
+        if (kind.flag && '|&^'.includes(s)) continue
         as(`__${k.replace('_', '')}__`, op(s))
         as(`__r${k.replace('_', '')}__`, (a, b) => operate(s, b, a))
       }
       as('__index__', (a) => a)
       as('__int__', (a) => a)
       as('__float__', (a) => flt(toFloat(a)))
-      as('__bool__', (a) => a !== 0)
-    } else for (const k of ['__len__', '__iter__', '__contains__', '__getitem__']) as(k, unmixed(`${k} of a StrEnum isn’t supported here. Use .value.`))
+      if (!kind.flag) as('__bool__', (a) => a !== 0)
+    } else {
+      as('__len__', (a) => len(a))
+      as('__iter__', (a) => iter(a))
+      as('__contains__', (a, b) => contains(a, b))
+      as('__getitem__', (a, b) => getitem(a, b))
+      as('__mul__', C.mul)
+      as('__rmul__', C.mul)
+      as('__mod__', C.mod)
+      for (const p of Object.getOwnPropertyNames(String.prototype)) {
+        const f = String.prototype[p]
+        if (p[0] !== '$' || !f?.bi || p in X.proto || p.slice(1) in X.ns) continue
+        hide(
+          G.proto,
+          p,
+          Object.assign(function (...a) {
+            return f.apply(this.$value, a)
+          }, f),
+        )
+      }
+    }
     hide(G.proto, '$__hash__', undefined)
     hide(G.proto, 'key$', function () {
       return key(this.$value)
@@ -2368,10 +3433,70 @@ C.onEnum((X) => {
   if (X.ns.__eq__ && !X.ns.__hash__) hide(G.proto, '$__hash__', null)
   return G
 })
-module('enum', { 'auto 0': () => new Auto(), 'unique 1': (X) => X }, { Enum, IntEnum, StrEnum }, 'Flag IntFlag EnumMeta EnumType member nonmember verify CONTINUOUS')
+module(
+  'enum',
+  {
+    'auto 0': () => new Auto(),
+    'unique 1'(X) {
+      const twice = [...(X.members$ || [])].filter(([k, e]) => k !== e.$name)
+      if (twice.length)
+        throw valueError(
+          `duplicate values found in ${repr(X)}: ${twice.map(([k, e]) => `${k} -> ${e.$name}`).join(', ')}`,
+        )
+      return X
+    },
+  },
+  { Enum, IntEnum, StrEnum, Flag, IntFlag },
+  'EnumMeta EnumType member nonmember verify CONTINUOUS',
+)
 
+{
+  const X = C.cls(
+    function () {},
+    function () {},
+    'RegexFlag',
+    'RegexFlag',
+    [IntFlag],
+  )
+  X.hexRest$ = true
+  X.ns = {
+    NOFLAG: 0,
+    ASCII: 256,
+    A: 256,
+    IGNORECASE: 2,
+    I: 2,
+    LOCALE: 4,
+    L: 4,
+    UNICODE: 32,
+    U: 32,
+    MULTILINE: 8,
+    M: 8,
+    DOTALL: 16,
+    S: 16,
+    VERBOSE: 64,
+    X: 64,
+    DEBUG: 128,
+  }
+  const F = C.done(X)
+  F.from$ = 're'
+  F.user = false
+  const text = function () {
+    return this.$value
+      ? this.$name
+          .split('|')
+          .map((n) => (n[0] === '0' ? n : 're.' + n))
+          .join('|')
+      : 're.NOFLAG'
+  }
+  hide(F.proto, 'repr$', text)
+  hide(F.proto, 'str$', text)
+  installRe({ ...Object.fromEntries(F.members$), RegexFlag: F })
+}
+
+install(module, modules)
 // typing.NamedTuple as a base class
 export function finishNamed(X) {
+  if (X.bases.includes(TypedBase)) return typedDict(X.cname)
   const fields = X.notes.map((n) => n.name)
   const defaults = fields.filter((f) => f in X.ns).map((f) => X.ns[f])
   const N = named(X.cname, fields, defaults)
@@ -2390,7 +3515,13 @@ export function load(name) {
   const m = modules[name]
   if (m) return m
   if (known.includes(name.split('.')[0]) || modules[name.split('.')[0]])
-    throw err('ImportError', `the module '${name}' isn’t available here. These are: ${Object.keys(modules).filter((n) => n[0] !== '_').sort().join(', ')}`)
+    throw err(
+      'ImportError',
+      `the module '${name}' isn’t available here. These are: ${Object.keys(modules)
+        .filter((n) => n[0] !== '_')
+        .sort()
+        .join(', ')}`,
+    )
   const e = err('ModuleNotFoundError', `No module named '${name}'`)
   e.$name = name
   throw e
@@ -2400,9 +3531,12 @@ export function pull(name, what) {
   const v = m['$' + what]
   if (v !== undefined) return v
   if (m.known$.includes(what)) throw err('ImportError', `${name}.${what} isn’t supported here`)
-  throw err('ImportError', `cannot import name '${what}' from '${name}'`)
+  throw err('ImportError', `cannot import name '${what}' from '${name}' (unknown location)`)
 }
-export const exportsOf = (name) => Object.keys(modules[name] || {}).filter((k) => /^\$[^_]/.test(k)).map((k) => k.slice(1))
+export const exportsOf = (name) =>
+  Object.keys(modules[name] || {})
+    .filter((k) => /^\$[^_]/.test(k))
+    .map((k) => k.slice(1))
 void enumerate
 void int
 void max2

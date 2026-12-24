@@ -146,9 +146,17 @@ export function format(v, s) {
     throw typeError(`unsupported format string passed to ${nameOf(v)}.__format__`)
   }
   const m = spec.exec(s)
+  if (/\.(?!\d)/.test(s.replace(/^[\s\S]?[<>=^]/u, '')))
+    throw valueError('Format specifier missing precision')
   if (!m) throw valueError(`Invalid format specifier '${s}' for object of type '${nameOf(v)}'`)
-  let [, fill, align, sign = '-', , alternate, zero, width = '', sep, precision, , type = ''] = m
-  const p = { fill: fill ?? (zero ? '0' : ' '), align: align ?? (zero && !isText ? '=' : isText ? '<' : '>'), width: +width, sep, size: 3 }
+  let [, fill, align, sign = '-', noMinus, alternate, zero, width = '', sep, precision, , type = ''] = m
+  const p = {
+    fill: fill ?? (zero ? '0' : ' '),
+    align: align ?? (zero && !isText ? '=' : isText ? '<' : '>'),
+    width: +width,
+    sep,
+    size: 3,
+  }
   const code = () => valueError(`Unknown format code '${type}' for object of type '${nameOf(v)}'`)
   if (isText) {
     if (type && type !== 's') throw code()
@@ -166,6 +174,7 @@ export function format(v, s) {
   const whole = isBig || (typeof v === 'number' && Number.isInteger(v))
   if (whole && (type === '' || 'bcdoxXn'.includes(type))) {
     if (precision !== undefined) throw valueError('Precision not allowed in integer format specifier')
+    if (noMinus) throw valueError('Negative zero coercion (z) not allowed in integer format specifier')
     if (type === 'c') return place(String.fromCodePoint(Number(v)), '', { ...p, align: align ?? '<' })
     const negative = v < 0
     const base = { b: 2, o: 8, x: 16, X: 16 }[type] || 10
@@ -179,7 +188,7 @@ export function format(v, s) {
   if (!'eEfFgG%n'.includes(type)) throw code()
   let x = toFloat(v)
   if (type === '%') x *= 100
-  const negative = x < 0 || Object.is(x, -0)
+  let negative = x < 0 || Object.is(x, -0)
   x = Math.abs(x)
   const n = precision === undefined ? 6 : +precision
   let body
@@ -193,9 +202,11 @@ export function format(v, s) {
     // No type: like g, but always with a digit after the point.
     const [, e] = significant(x, n || 1)
     body = general(x, n, false)
-    if (!/[.e]/.test(body)) body = e >= (n || 1) - 1 && e >= 0 && n ? general(x, n, false).replace(/$/, '.0') : body + '.0'
+    if (!/[.e]/.test(body))
+      body = e >= (n || 1) - 1 && e >= 0 && n ? general(x, n, false).replace(/$/, '.0') : body + '.0'
     if (e === (n || 1) - 1 && e >= 0 && /^\d+\.0$/.test(body)) body = tidyExponent(x, n || 1)
   }
+  if (noMinus && !/[1-9]/.test(body.replace(/e.*/, ''))) negative = false
   if (type === '%') body += '%'
   if (type === 'E' || type === 'G' || type === 'F') body = body.toUpperCase()
   if (alternate && !body.includes('.') && Number.isFinite(x)) body = body.replace(/^\d+/, '$&.')
@@ -204,7 +215,11 @@ export function format(v, s) {
 }
 function tidyExponent(x, p) {
   const [d, e] = significant(x, p)
-  return (d[0] + (p > 1 ? '.' + d.slice(1) : '')).replace(/\.?0+$/, (z) => (d.length > 1 ? '' : z)) + 'e' + power(e)
+  return (
+    (d[0] + (p > 1 ? '.' + d.slice(1) : '')).replace(/\.?0+$/, (z) => (d.length > 1 ? '' : z)) +
+    'e' +
+    power(e)
+  )
 }
 hooks.format = (v, s) => {
   if (s) throw typeError(`unsupported format string passed to ${nameOf(v)}.__format__`)
@@ -213,12 +228,27 @@ hooks.format = (v, s) => {
 export const ascii = (v) =>
   repr(v).replace(/[^\0-\x7f]/gu, (c) => {
     const n = c.codePointAt(0)
-    return n > 0xffff ? '\\U' + n.toString(16).padStart(8, '0') : n > 0xff ? '\\u' + n.toString(16).padStart(4, '0') : '\\x' + n.toString(16).padStart(2, '0')
+    return n > 0xffff
+      ? '\\U' + n.toString(16).padStart(8, '0')
+      : n > 0xff
+        ? '\\u' + n.toString(16).padStart(4, '0')
+        : '\\x' + n.toString(16).padStart(2, '0')
   })
-const shown = (v, how) => (how === 'r' ? repr(v) : how === 's' ? str(v) : how === 'a' ? ascii(v) : v)
+const shown = (v, how) => {
+  if (how === 'r') return repr(v)
+  if (how === 's') return str(v)
+  if (how === 'a') return ascii(v)
+  throw valueError(`Unknown conversion specifier ${how}`)
+}
 export const fstring = (v, how, s) => {
   v = how ? shown(v, how) : v
-  return s === '' || s === undefined ? (typeof v === 'string' ? v : v?.$__format__ ? v.$__format__('') : str(v)) : format(v, s)
+  return s === '' || s === undefined
+    ? typeof v === 'string'
+      ? v
+      : v?.$__format__
+        ? v.$__format__('')
+        : str(v)
+    : format(v, s)
 }
 
 // '%d items' % 3
@@ -226,52 +256,75 @@ setPercent((s, args) => {
   const list = args instanceof Tuple ? args.a : [args]
   let i = 0
   let used = false
-  const out = s.replace(/%(?:\((.*?)\))?([-#0 +]*)(\*|\d+)?(?:\.(\*|\d+))?[hlL]?([\s\S]?)/g, (all, name, flags, width, precision, type, at) => {
-    if (type === '%') return '%'
-    if (type === '') throw valueError('incomplete format')
-    const take = () => {
-      if (i >= list.length) throw typeError(`not enough arguments for format string (got ${list.length})`)
-      return list[i++]
-    }
-    if (width === '*') {
-      width = take()
-      if (width < 0) {
-        flags += '-'
-        width = -width
+  const out = s.replace(
+    /%(?:\((.*?)\))?([-#0 +]*)(\*|\d+)?(?:\.(\*|\d+))?[hlL]?([\s\S]?)/g,
+    (all, name, flags, width, precision, type, at) => {
+      if (type === '%') return '%'
+      if (type === '')
+        throw valueError(all === '%' ? `stray % at position ${at}` : `incomplete format at position ${at}`)
+      const take = () => {
+        if (i >= list.length) throw typeError(`not enough arguments for format string (got ${list.length})`)
+        return list[i++]
       }
-    }
-    if (precision === '*') precision = take()
-    if (!'diouxXeEfFgGcrsa'.includes(type)) throw valueError(`unsupported format %${type} at position ${at}`)
-    let v
-    if (name !== undefined) {
-      if (!(args instanceof Dict)) throw typeError('format requires a mapping')
-      v = getitem(args, name)
-      used = true
-    } else v = take()
-    const left = flags.includes('-')
-    const fill = flags.includes('0') && !left ? '0' : ''
-    const sign = flags.includes('+') ? '+' : flags.includes(' ') ? ' ' : ''
-    const size = width === undefined ? '' : String(width)
-    const dot = precision === undefined ? '' : '.' + precision
-    if ('rsa'.includes(type)) return format(shown(v, type), (left ? '<' : '>') + size + dot)
-    if (type === 'c') return format(typeof v === 'string' ? v : String.fromCodePoint(idx(v)), (left ? '<' : '>') + size)
-    const numeric = typeof v === 'number' || typeof v === 'bigint' || typeof v === 'boolean' || v instanceof Float
-    if ('diu'.includes(type)) {
+      if (width === '*') {
+        width = take()
+        if (width < 0) {
+          flags += '-'
+          width = -width
+        }
+      }
+      if (precision === '*') precision = take()
+      if (!'diouxXeEfFgGcrsa'.includes(type))
+        throw valueError(`unsupported format %${type} at position ${at}`)
+      let v
+      if (name !== undefined) {
+        if (!(args instanceof Dict)) throw typeError(`format requires a mapping, not ${nameOf(args)}`)
+        v = getitem(args, name)
+        used = true
+      } else v = take()
+      const left = flags.includes('-')
+      const fill = flags.includes('0') && !left ? '0' : ''
+      const sign = flags.includes('+') ? '+' : flags.includes(' ') ? ' ' : ''
+      const size = width === undefined ? '' : String(width)
+      const dot = precision === undefined ? '' : '.' + precision
+      if ('rsa'.includes(type)) return format(shown(v, type), (left ? '<' : '>') + size + dot)
+      if (
+        type === 'c' &&
+        (typeof v === 'string' ? len(v) !== 1 : typeof v !== 'number' || !Number.isInteger(v))
+      )
+        throw typeError(
+          `format argument: %c requires an integer or a unicode character, not ${typeof v === 'string' ? `a string of length ${len(v)}` : nameOf(v)}`,
+        )
+      if (type === 'c')
+        return format(typeof v === 'string' ? v : String.fromCodePoint(idx(v)), (left ? '<' : '>') + size)
+      const numeric =
+        typeof v === 'number' || typeof v === 'bigint' || typeof v === 'boolean' || v instanceof Float
+      if ('diu'.includes(type)) {
+        if (!numeric) throw typeError(`format argument: %${type} requires a real number, not ${nameOf(v)}`)
+        let body = format(T.int(v), sign + 'd')
+        if (dot) body = body.replace(/\d+/, (d) => d.padStart(+precision, '0'))
+        return left
+          ? body.padEnd(+size)
+          : fill
+            ? format(T.int(v), sign + '0' + size + 'd')
+            : body.padStart(+size)
+      }
+      if ('oxX'.includes(type)) {
+        if (!numeric || v instanceof Float || !Number.isInteger(Number(v)))
+          throw typeError(`format argument: %${type} requires an integer, not ${nameOf(v)}`)
+        return format(v, (left ? '<' : '') + sign + (flags.includes('#') ? '#' : '') + fill + size + type)
+      }
       if (!numeric) throw typeError(`format argument: %${type} requires a real number, not ${nameOf(v)}`)
-      let body = format(T.int(v), sign + 'd')
-      if (dot) body = body.replace(/\d+/, (d) => d.padStart(+precision, '0'))
-      return left ? body.padEnd(+size) : fill ? format(T.int(v), sign + '0' + size + 'd') : body.padStart(+size)
-    }
-    if ('oxX'.includes(type)) {
-      if (!numeric || v instanceof Float || !Number.isInteger(Number(v)))
-        throw typeError(`format argument: %${type} requires an integer, not ${nameOf(v)}`)
-      return format(v, (left ? '<' : '') + sign + (flags.includes('#') ? '#' : '') + fill + size + type)
-    }
-    if (!numeric) throw typeError(`must be real number, not ${nameOf(v)}`)
-    return format(v instanceof Float ? v : new Float(toFloat(v)), (left ? '<' : '') + sign + (flags.includes('#') ? '#' : '') + fill + size + dot + type)
-  })
+      return format(
+        v instanceof Float ? v : new Float(toFloat(v)),
+        (left ? '<' : '') + sign + (flags.includes('#') ? '#' : '') + fill + size + dot + type,
+      )
+    },
+  )
   if (i < list.length && !used && !(args instanceof Dict))
-    throw typeError(`not all arguments converted during string formatting (required ${i}, got ${list.length})`)
+    throw typeError(
+      `not all arguments converted during string formatting (required ${i}, got ${list.length})`,
+    )
   return out
 })
 
@@ -294,22 +347,31 @@ function formatText(s, args, kw, depth = 2) {
     if (c === '}') throw valueError("Single '}' encountered in format string")
     let open = 1
     let j = i + 1
-    for (; j < s.length && open; j++) if (s[j] === '{') open++
-    else if (s[j] === '}') open--
-    if (open) throw valueError(i + 1 >= s.length ? "Single '{' encountered in format string" : "expected '}' before end of string")
+    for (; j < s.length && open; j++)
+      if (s[j] === '{') open++
+      else if (s[j] === '}') open--
+    if (open)
+      throw valueError(
+        i + 1 >= s.length ? "Single '{' encountered in format string" : "expected '}' before end of string",
+      )
     const inside = s.slice(i + 1, j - 1)
-    const [, field, how, , rest = ''] = /^((?:\[[^\]]*\]|[^:![])*)(?:!(\w))?(:([\s\S]*))?$/.exec(inside) || [, inside]
+    const [, field, how, , rest = ''] = /^((?:\[[^\]]*\]|[^:![])*)(?:!(\w))?(:([\s\S]*))?$/.exec(
+      inside,
+    ) || [, inside]
     const [, first, more] = /^([^.[]*)([\s\S]*)$/.exec(field)
     let v
     if (first === '' || /^\d+$/.test(first)) {
       if (first === '') {
-        if (auto.manual) throw valueError('cannot switch from manual field specification to automatic field numbering')
+        if (auto.manual)
+          throw valueError('cannot switch from manual field specification to automatic field numbering')
       } else {
-        if (auto.n) throw valueError('cannot switch from automatic field numbering to manual field specification')
+        if (auto.n)
+          throw valueError('cannot switch from automatic field numbering to manual field specification')
         auto.manual = true
       }
       const n = first === '' ? auto.n++ : +first
-      if (n >= args.length) throw err('IndexError', `Replacement index ${n} out of range for positional args tuple`)
+      if (n >= args.length)
+        throw err('IndexError', `Replacement index ${n} out of range for positional args tuple`)
       v = args[n]
     } else {
       if (!kw?.has(first)) throw err('KeyError', first)
@@ -329,10 +391,22 @@ export function methods(proto, own, table) {
   for (const spec in table) {
     const [name, min, max, ...names] = spec.split(' ')
     const f = table[spec]
-    Object.assign(f, { self: true, bi: true, cname: name, own, min: +min, max: max === '*' ? Infinity : +(max ?? min) })
+    Object.assign(f, {
+      self: true,
+      bi: true,
+      cname: name,
+      own,
+      min: +min,
+      max: max === '*' ? Infinity : +(max ?? min),
+    })
     if (names[0] === 'kw') f.kw = true
     else if (names.length) f.names = names
-    Object.defineProperty(proto, '$' + name, { value: f, writable: true, configurable: true, enumerable: false })
+    Object.defineProperty(proto, '$' + name, {
+      value: f,
+      writable: true,
+      configurable: true,
+      enumerable: false,
+    })
   }
 }
 const space = /[\s\x1c-\x1f\x85]/u
@@ -372,7 +446,8 @@ const where = (f) =>
   }
 const strip = (left, right) =>
   function (set) {
-    if (set !== undefined && set !== null && typeof set !== 'string') throw typeError((left && right ? '' : left ? 'l' : 'r') + 'strip arg must be None or str')
+    if (set !== undefined && set !== null && typeof set !== 'string')
+      throw typeError((left && right ? '' : left ? 'l' : 'r') + 'strip arg must be None or str')
     const bad = typeof set === 'string' ? (c) => set.includes(c) : (c) => space.test(c)
     let a = 0
     let b = this.length
@@ -413,7 +488,7 @@ const cut = (last) =>
         while (i < s.length && space.test(s[i])) i++
         if (i >= s.length) break
         if (out.length === max) {
-          out.push(s.slice(i).replace(/[\s\x1c-\x1f\x85]+$/u, ''))
+          out.push(s.slice(i))
           break
         }
         const from = i
@@ -427,7 +502,7 @@ const cut = (last) =>
       while (i > 0 && space.test(s[i - 1])) i--
       if (!i) break
       if (out.length === max) {
-        out.unshift(s.slice(0, i).replace(/^[\s\x1c-\x1f\x85]+/u, ''))
+        out.unshift(s.slice(0, i))
         break
       }
       const to = i
@@ -452,7 +527,8 @@ const affix = (test, name) =>
 const pad = (side) =>
   function (width, fill = ' ') {
     width = idx(width)
-    if (typeof fill !== 'string') throw typeError(`The fill character must be a unicode character, not ${nameOf(fill)}`)
+    if (typeof fill !== 'string')
+      throw typeError(`The fill character must be a unicode character, not ${nameOf(fill)}`)
     if (len(fill) !== 1) throw typeError('The fill character must be exactly one character long')
     const gap = width - len(this + '')
     if (gap <= 0) return this + ''
@@ -467,12 +543,37 @@ const all = (pattern) =>
   }
 const upper = /\p{Lu}|\p{Lt}/u
 const cased = /[\p{Lu}\p{Ll}\p{Lt}]/u
+// The first letter of a word: 'ǆ' becomes 'ǅ' and 'ß' becomes 'Ss'.
+const initial = (c) => {
+  if (c < '\x80') return c.toUpperCase()
+  if (/[Ǆ-ǌǱ-ǳ]/.test(c))
+    return {
+      Ǆ: 'ǅ',
+      ǅ: 'ǅ',
+      ǆ: 'ǅ',
+      Ǉ: 'ǈ',
+      ǈ: 'ǈ',
+      ǉ: 'ǈ',
+      Ǌ: 'ǋ',
+      ǋ: 'ǋ',
+      ǌ: 'ǋ',
+      Ǳ: 'ǲ',
+      ǲ: 'ǲ',
+      ǳ: 'ǲ',
+    }[c]
+  const [a, ...rest] = c.toUpperCase()
+  return a + rest.join('').toLowerCase()
+}
 const title = (s) => {
+  const low = s.toLowerCase()
+  const direct = low.length === s.length
   let out = ''
   let inside = false
+  let i = 0
   for (const c of s) {
-    out += inside ? c.toLowerCase() : c.toUpperCase()
-    inside = /[\p{L}]/u.test(c) && c.toLowerCase() !== c.toUpperCase()
+    out += inside ? (direct ? low.slice(i, i + c.length) : c.toLowerCase()) : initial(c)
+    i += c.length
+    inside = /\p{L}/u.test(c) && c.toLowerCase() !== c.toUpperCase()
   }
   return out
 }
@@ -488,9 +589,11 @@ function translate(map) {
 export function makeTrans(a, b, c) {
   const d = new Dict()
   if (b === undefined) {
-    if (!(a instanceof Dict)) throw typeError('if you give only one argument to maketrans it must be a dict')
+    if (!(a instanceof Dict))
+      throw typeError('if you give only one argument to maketrans it must be a dict')
     for (const [k, v] of a.entries()) {
-      if (typeof k === 'string' && len(k) !== 1) throw valueError('string keys in translate table must be of length 1')
+      if (typeof k === 'string' && len(k) !== 1)
+        throw valueError('string keys in translatetable must be of length 1')
       d.put(typeof k === 'string' ? k.codePointAt(0) : k, v)
     }
     return d
@@ -512,16 +615,23 @@ methods(String.prototype, 'str', {
         throw e
       }
     }
+    if (list.some((x) => x?.cls?.enum$?.text))
+      list = Array.from(list, (x) => (x?.cls?.enum$?.text ? x.$value : x))
     for (let i = 0; i < list.length; i++)
-      if (typeof list[i] !== 'string') throw typeError(`sequence item ${i}: expected str instance, ${nameOf(list[i])} found`)
+      if (typeof list[i] !== 'string')
+        throw typeError(`sequence item ${i}: expected str instance, ${nameOf(list[i])} found`)
     return list.join(this)
   },
   'split 0 2 sep maxsplit': cut(false),
   'rsplit 0 2 sep maxsplit': cut(true),
   'splitlines 0 1 keepends'(keep = false) {
-    const out = this.match(/[^\n\r\v\f\x1c-\x1e\x85\u2028\u2029]*(?:\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]|$)/g) || []
+    const out =
+      this.match(/[^\n\r\v\f\x1c-\x1e\x85\u2028\u2029]*(?:\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]|$)/g) ||
+      []
     if (out[out.length - 1] === '') out.pop()
-    return truthy(keep) ? out : out.map((s) => s.replace(/(?:\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029])$/, ''))
+    return truthy(keep)
+      ? out
+      : out.map((s) => s.replace(/(?:\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029])$/, ''))
   },
   'strip 0 1': strip(true, true),
   'lstrip 0 1': strip(true, false),
@@ -536,8 +646,14 @@ methods(String.prototype, 'str', {
     return this.toLowerCase().replaceAll('ß', 'ss').replaceAll('ς', 'σ')
   },
   'capitalize 0'() {
-    const [a, ...rest] = this
-    return a === undefined ? '' : a.toUpperCase() + rest.join('').toLowerCase()
+    if (this.length < 2) return initial(this + '')
+    const n = String.fromCodePoint(this.codePointAt(0)).length
+    return (
+      initial(this.slice(0, n)) +
+      (/[^\0-\x7f]/.test(this)
+        ? this.toLowerCase().slice(this.slice(0, n).toLowerCase().length)
+        : this.slice(n).toLowerCase())
+    )
   },
   'title 0'() {
     return title(this)

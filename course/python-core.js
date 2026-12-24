@@ -89,7 +89,8 @@ export function lineOf(at) {
   if (at.py) return at.py
   if (!at.map) return undefined
   // The start of a function has no line: a call with wrong arguments belongs to the caller.
-  for (const m of (at.stack || '').matchAll(/waypoint\.py[^:\n]*:(\d+)/g)) if (at.map[+m[1]]) return at.map[+m[1]]
+  for (const m of (at.stack || '').matchAll(/waypoint\.py[^:\n]*:(\d+)/g))
+    if (at.map[+m[1]]) return at.map[+m[1]]
 }
 export let lineMap = null
 export const setMap = (m) => (lineMap = m)
@@ -161,11 +162,21 @@ export function typeOf(v) {
       return T.int
     case 'function':
       if (v.mro) return v.enum$ ? T.EnumType : v.abc$ ? T.ABCMeta : T.type
-      return v.prop ? T.property : v.bound !== undefined && !v.fn.bi ? T.method : v.bi || v.fn?.bi ? T.builtin_function_or_method : T.function
+      return v.prop
+        ? T.property
+        : v.bound !== undefined && !v.fn.bi
+          ? T.method
+          : v.bi || v.fn?.bi
+            ? T.builtin_function_or_method
+            : T.function
   }
   return v === null || v === undefined ? T.NoneType : v.cls || T.object
 }
-export const nameOf = (v) => typeOf(v).cname
+// Types written in C carry the name of their module in error messages, like 'collections.deque'.
+export const nameOf = (v) => {
+  const t = typeOf(v)
+  return t.long$ ?? t.cname
+}
 
 // ---------- Errors ----------
 export function err(type, ...args) {
@@ -183,10 +194,15 @@ export function caught(e) {
   if (e instanceof Exc) return (state.current = e)
   if (e instanceof Error && !(e instanceof Place)) {
     const m = String(e.message)
-    if (/call stack|too much recursion/i.test(m)) return keep(err('RecursionError', 'maximum recursion depth exceeded'), e)
-    if (/invalid (array|string|typed array) length|too big|out of memory|allocation/i.test(m) && !(e instanceof TypeError))
+    if (/call stack|too much recursion/i.test(m))
+      return keep(err('RecursionError', 'maximum recursion depth exceeded'), e)
+    if (
+      /invalid (array|string|typed array) length|too big|out of memory|allocation/i.test(m) &&
+      !(e instanceof TypeError)
+    )
       return keep(err('MemoryError'), e)
-    if (/already (running|executing)/i.test(m)) return keep(err('ValueError', 'generator already executing'), e)
+    if (/already (running|executing)/i.test(m))
+      return keep(err('ValueError', 'generator already executing'), e)
   }
   throw e
 }
@@ -275,6 +291,7 @@ export function construct(C, args, kw) {
     if (!kw?.size) return C(...args)
     return callKw(C, args, kw)
   }
+  if (own(C, 'protocol$')) throw typeError('Protocols cannot be instantiated')
   if (C.abstract?.length)
     throw typeError(
       `Can't instantiate abstract class ${C.cname} without an implementation for abstract method${C.abstract.length > 1 ? 's' : ''} ${C.abstract.map((x) => `'${x}'`).join(', ')}`,
@@ -295,7 +312,8 @@ export function construct(C, args, kw) {
   const init = o.$__init__
   if (init === objectInit && fresh) return o
   const got = kw?.size ? applyKw(init, o, args, kw) : init.apply(o, args)
-  if (got !== null && got !== undefined) throw typeError(`__init__() should return None, not '${nameOf(got)}'`)
+  if (got !== null && got !== undefined)
+    throw typeError(`__init__() should return None, not '${nameOf(got)}'`)
   return o
 }
 function objectInit() {
@@ -316,16 +334,24 @@ function linear(C, bases) {
     const next = left.find((l) => !left.some((m) => m.indexOf(l[0]) > 0))?.[0]
     if (!next)
       throw typeError(
-        'Cannot create a consistent method resolution order (MRO) for bases ' + bases.map((b) => b.cname).join(', '),
+        'Cannot create a consistent method resolution order (MRO) for bases ' +
+          bases.map((b) => b.cname).join(', '),
       )
     out.push(next)
     for (const l of lists) if (l[0] === next) l.shift()
   }
 }
+let mixEnum = (bases) => bases
+export const onMix = (f) => (mixEnum = f)
 const fixed = ['int', 'str', 'float', 'bool', 'NoneType', 'range', 'function', 'slice', 'type']
 const listOnly = ['__getitem__', '__setitem__', '__delitem__', '__len__', '__iter__', '__contains__']
 export function cls(C, K, name, qual, bases, kw = {}) {
+  const generic = bases.some((b) => b?.skip$)
+  const abstract = bases.some((b) => b?.abc$)
+  const protocol = bases.some((b) => b?.protocol$)
   bases = bases.filter((b) => !b?.skip$).map((b) => b?.asBase$ || b)
+  if (abstract) C.abc$ = true
+  if (bases.length > 1) bases = mixEnum(bases)
   for (const b of bases) {
     if (typeof b !== 'function' || !b.mro) throw typeError(`bases must be types, not '${nameOf(b)}'`)
     if (b === T.bool) throw typeError("type 'bool' is not an acceptable base type")
@@ -338,8 +364,20 @@ export function cls(C, K, name, qual, bases, kw = {}) {
     C.abc$ = true
   }
   if (!bases.length) bases = [T.object]
+  if (generic) C.generic$ = true
+  if (protocol) C.protocol$ = true
   const special = bases.find((b) => b.js !== Obj)
-  if (bases.some((b) => b.js !== Obj && !(b.js === special.js || special.js.prototype instanceof b.js || b.js.prototype instanceof special.js)))
+  if (
+    bases.some(
+      (b) =>
+        b.js !== Obj &&
+        !(
+          b.js === special.js ||
+          special.js.prototype instanceof b.js ||
+          b.js.prototype instanceof special.js
+        ),
+    )
+  )
     throw typeError('multiple bases have instance lay-out conflict')
   C.js = special ? bases.reduce((a, b) => (b.js.prototype instanceof a ? b.js : a), special.js) : Obj
   C.K = K
@@ -348,9 +386,11 @@ export function cls(C, K, name, qual, bases, kw = {}) {
   C.user = true
   C.bases = bases
   C.mro = linear(C, bases)
-  for (const b of bases) for (const k of ['enum$', 'abc$', 'nt$', 'factory$']) if (b[k] !== undefined) C[k] ??= b[k]
+  for (const b of bases)
+    for (const k of ['enum$', 'abc$', 'nt$', 'factory$', 'generic$']) if (b[k] !== undefined) C[k] ??= b[k]
   let proto = T.object.proto
   for (const X of C.mro.slice(1, -1).reverse()) {
+    if (X === T.int || X === T.str) continue // of an enum
     if (Object.getPrototypeOf(X.proto) === proto || !X.user) proto = X.proto
     else {
       proto = Object.create(proto, Object.getOwnPropertyDescriptors(X.proto))
@@ -360,6 +400,15 @@ export function cls(C, K, name, qual, bases, kw = {}) {
   C.proto = K.prototype = Object.create(proto)
   hidden(C.proto, 'cls', C)
   C.ns = Object.create(null)
+  if (C.enum$)
+    C.ns = new Proxy(C.ns, {
+      set(o, k, v) {
+        if (k in o && k[0] !== '_' && typeof o[k] !== 'function')
+          throw typeError(`'${k}' already defined as ${repr(o[k])}`)
+        o[k] = v
+        return true
+      },
+    })
   C.notes = []
   return C
 }
@@ -373,23 +422,36 @@ export function done(C) {
   C.names = Object.keys(C.ns)
   if (C.enum$) return finishEnum(C)
   for (const k of C.names) put(C, k, C.ns[k])
-  if (slots && !slots.includes('__dict__') && C.js === Obj && C.mro.slice(1, -1).every((b) => b.slots || !b.user)) {
+  if (
+    slots &&
+    !slots.includes('__dict__') &&
+    C.js === Obj &&
+    C.mro.slice(1, -1).every((b) => b.slots || !b.user)
+  ) {
     C.slots = new Set([...slots, ...C.mro.slice(1).flatMap((b) => [...(b.slots || [])])])
     hidden(C.proto, 'ok$', false)
     hidden(C.proto, 'slots$', C.slots)
   }
   if (C.ns.__eq__ && !('__hash__' in C.ns)) hidden(C.proto, '$__hash__', null)
   if (C.js === Array && listOnly.some((k) => k in C.ns))
-    throw unsupported(`a list subclass with its own ${listOnly.find((k) => k in C.ns)} isn’t supported here`)
+    throw unsupported(
+      `a list subclass with its own ${listOnly.find((k) => k in C.ns)} isn’t supported here`,
+    )
   if (C.js.prototype instanceof Dict || C.js === Dict) {
-    if (C.ns.__iter__ || C.ns.__len__) throw unsupported('a dict subclass with its own __iter__ or __len__ isn’t supported here')
-    if (C.ns.__getitem__ || C.ns.__setitem__ || C.ns.__delitem__ || C.ns.__contains__) hidden(C.proto, 'ov$', true)
+    if (C.ns.__iter__ || C.ns.__len__)
+      throw unsupported('a dict subclass with its own __iter__ or __len__ isn’t supported here')
+    if (C.ns.__getitem__ || C.ns.__setitem__ || C.ns.__delitem__ || C.ns.__contains__)
+      hidden(C.proto, 'ov$', true)
   }
   if (C.abc$)
     C.abstract = [
-      ...new Set(C.mro.flatMap((b) => (b.names || []).filter((n) => b.ns[n]?.abstract)).filter((n) => C.proto['$' + n]?.abstract)),
+      ...new Set(
+        C.mro
+          .flatMap((b) => (b.names || []).filter((n) => b.ns[n]?.abstract))
+          .filter((n) => C.proto['$' + n]?.abstract),
+      ),
     ].sort()
-  if (C.js !== Obj || C.proto.$__new__ || C.abstract?.length) C = generic(C)
+  if (C.js !== Obj || C.proto.$__new__ || C.abstract?.length || own(C, 'protocol$')) C = generic(C)
   for (const k of C.names) callHook(C, k)
   const hook = findIn(C.mro.slice(1), '$__init_subclass__')
   if (hook) unbound(hook)(C)
@@ -415,7 +477,8 @@ export function put(C, name, v) {
   if (typeof v === 'function' && !v.mro) {
     if (name === '__new__' || v.static$) v = v.static$ || (v.self ? unbound(v) : v)
     else if (v.meta || v.wrap$) v = method(v)
-  } else if (v instanceof Obj && v.$__get__) throw unsupported('custom descriptors (__get__) aren’t supported here')
+  } else if (v instanceof Obj && v.$__get__)
+    throw unsupported('custom descriptors (__get__) aren’t supported here')
   if (name === '__init_subclass__' && !v.cm$) v = classMethod(v.self ? unbound(v) : v)
   if (v?.prop) {
     v.prop.name ??= name
@@ -449,7 +512,9 @@ export function unbound(m) {
       throw typeError(`unbound method ${m.own}.${m.cname}() needs an argument`)
     }
     if (m.bi && m.own !== nameOf(self) && T[m.own] && !typeOf(self).mro.includes(T[m.own]))
-      throw typeError(`descriptor '${m.cname}' for '${m.own}' objects doesn't apply to a '${nameOf(self)}' object`)
+      throw typeError(
+        `descriptor '${m.cname}' for '${m.own}' objects doesn't apply to a '${nameOf(self)}' object`,
+      )
     return m.apply(self, a)
   }
   f.meta = m.meta
@@ -471,7 +536,8 @@ export const staticMethod = (f) => {
 export const classMethod = (f) => {
   const m = function (...a) {
     const c = typeof this === 'function' ? this : this.cls
-    if (a.length && a[a.length - 1] instanceof KW) return callKw(f, [c, ...a.slice(0, -1)], a[a.length - 1].m)
+    if (a.length && a[a.length - 1] instanceof KW)
+      return callKw(f, [c, ...a.slice(0, -1)], a[a.length - 1].m)
     return callable(f)(c, ...a)
   }
   m.self = true
@@ -503,7 +569,14 @@ export function superGet(from, self, name) {
   if (from.real) from = from.real
   const C = typeof self === 'function' ? self : self?.cls
   const at = C?.mro ? C.mro.indexOf(from) : -1
-  if (at < 0) throw typeError('super(type, obj): obj (instance of ' + nameOf(self) + ') is not an instance or subtype of type (' + from.cname + ').')
+  if (at < 0)
+    throw typeError(
+      'super(type, obj): obj (instance of ' +
+        nameOf(self) +
+        ') is not an instance or subtype of type (' +
+        from.cname +
+        ').',
+    )
   const rest = C.mro.slice(at + 1)
   const v = findIn(rest, '$' + name)
   if (v !== undefined && !(v === objectInit && self instanceof Exc)) return v
@@ -540,7 +613,8 @@ export function fn(f, meta, defaults) {
   if (meta.self) f.self = true
   return f
 }
-const list = (a) => (a.length === 1 ? a[0] : a.length === 2 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a.at(-1))
+const list = (a) =>
+  a.length === 1 ? a[0] : a.length === 2 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a.at(-1)
 const quoted = (a) => list(a.map((x) => `'${x}'`))
 function missing(meta, names, kind) {
   return typeError(
@@ -592,9 +666,11 @@ function near(word, names) {
   }
   return best
 }
-function unknown(name, key, names) {
+export function unknown(name, key, names) {
   const hint = near(key, names)
-  return typeError(`${name}() got an unexpected keyword argument '${key}'${hint ? `. Did you mean '${hint}'?` : ''}`)
+  return typeError(
+    `${name}() got an unexpected keyword argument '${key}'${hint ? `. Did you mean '${hint}'?` : ''}`,
+  )
 }
 // Line up arguments with parameters. Functions with *args, ** or keyword-only parameters always come here.
 export function bind(meta, defaults, args, kw) {
@@ -613,7 +689,8 @@ export function bind(meta, defaults, args, kw) {
     for (const [k, v] of kw) {
       const i = names.indexOf(k, skip)
       if (i >= 0 && !(meta.posonly > i)) {
-        if (out[i - skip] !== undefined) throw typeError(`${meta.qual}() got multiple values for argument '${k}'`)
+        if (out[i - skip] !== undefined)
+          throw typeError(`${meta.qual}() got multiple values for argument '${k}'`)
         out[i - skip] = v
       } else if (only.includes(k)) {
         more[only.indexOf(k)] = v
@@ -621,6 +698,10 @@ export function bind(meta, defaults, args, kw) {
       } else if (extra) extra.put(k, v)
       else wrong ??= k
     }
+  if (wrong !== undefined && names.includes(wrong))
+    throw typeError(
+      `${meta.qual}() got some positional-only arguments passed as keyword arguments: '${[...kw.keys()].filter((k) => names.indexOf(k) < meta.posonly && names.includes(k)).join(', ')}'`,
+    )
   if (wrong !== undefined) throw unknown(meta.qual, wrong, [...names.slice(skip), ...only])
   if (given > n && !meta.rest) throw tooMany(meta, given + skip, onlyCount)
   const first = n - meta.defaults
@@ -659,10 +740,28 @@ export function applyKw(f, self, args, kw) {
     const out = [...args]
     for (const [k, v] of kw) {
       const i = f.names.indexOf(k)
-      if (i < 0) throw typeError(`${f.cname}() got an unexpected keyword argument '${k}'`)
-      if (i < args.length) throw typeError(`argument for ${f.cname}() given by name ('${k}') and position (${i + 1})`)
+      if (i < 0)
+        throw f.style === 'py'
+          ? unknown(f.cname, k, f.names)
+          : typeError(`${f.cname}() got an unexpected keyword argument '${k}'`)
+      if (i < args.length)
+        throw typeError(
+          f.style === 'py'
+            ? `${f.cname}() got multiple values for argument '${k}'`
+            : `argument for ${f.cname}() given by name ('${k}') and position (${i + 1})`,
+        )
       out[i] = v
     }
+    if (f.style)
+      for (let i = args.length; i < f.min; i++)
+        if (out[i] === undefined)
+          throw f.style === 'py'
+            ? missing(
+                { qual: f.qual ?? f.cname },
+                f.names.slice(0, f.min).filter((_, j) => out[j] === undefined),
+                'positional',
+              )
+            : typeError(`${f.cname}() missing required argument '${f.names[i]}' (pos ${i + 1})`)
     return f.apply(self, out)
   }
   if (f.prop) return callKw(f.prop.get(self), args, kw)
@@ -713,9 +812,15 @@ export function callable(f, name, kind) {
 }
 export function lost(name, kind) {
   if (kind === 'L')
-    return err('UnboundLocalError', `cannot access local variable '${name}' where it is not associated with a value`)
+    return err(
+      'UnboundLocalError',
+      `cannot access local variable '${name}' where it is not associated with a value`,
+    )
   if (kind === 'F')
-    return err('NameError', `cannot access free variable '${name}' where it is not associated with a value in enclosing scope`)
+    return err(
+      'NameError',
+      `cannot access free variable '${name}' where it is not associated with a value in enclosing scope`,
+    )
   return err('NameError', `name '${name}' is not defined`)
 }
 export const unboundName = (name, kind) => {
@@ -739,12 +844,13 @@ function bound(self, f) {
 // Python has these, this engine doesn’t. Say so instead of “no attribute”.
 const absent = {
   str: 'encode format_map',
-  int: 'from_bytes to_bytes as_integer_ratio imag denominator numerator conjugate',
-  float: 'as_integer_ratio fromhex hex imag conjugate from_number',
+  int: 'from_bytes to_bytes',
+  float: 'fromhex hex from_number',
 }
 function noAttr(x, name) {
   if (typeof x === 'function' && x.mro) {
-    if (absent[x.cname]?.split(' ').includes(name)) return unsupported(`${x.cname}.${name} isn’t supported here`)
+    if (absent[x.cname]?.split(' ').includes(name) || (x.cname === 'EnumType' && !x.user))
+      return unsupported(`${x.cname}.${name} isn’t supported here`)
     return err('AttributeError', `type object '${x.cname}' has no attribute '${name}'`)
   }
   if (x instanceof Module) {
@@ -752,7 +858,11 @@ function noAttr(x, name) {
     return err('AttributeError', `module '${x.mod$}' has no attribute '${name}'`)
   }
   const t = nameOf(x)
-  if (absent[t]?.split(' ').includes(name)) return unsupported(`${t}.${name} isn’t supported here`)
+  if (
+    absent[t]?.split(' ').includes(name) ||
+    (x instanceof Exc && ['__context__', '__traceback__', 'with_traceback', 'add_note'].includes(name))
+  )
+    return unsupported(`${t}.${name} isn’t supported here`)
   return err('AttributeError', `'${t}' object has no attribute '${name}'`)
 }
 function attributes(x) {
@@ -785,7 +895,13 @@ export function attr(x, name, fallback) {
   if (x instanceof Super) {
     const v = superGet(x.from, x.self, name)
     if (typeof v !== 'function') return v
-    return v.prop ? v.prop.get(x.self) : v.self ? bound(x.self, v) : v.static$ || name === '__new__' ? v : bound(x.self, v)
+    return v.prop
+      ? v.prop.get(x.self)
+      : v.self
+        ? bound(x.self, v)
+        : v.static$ || name === '__new__'
+          ? v
+          : bound(x.self, v)
   }
   const v = x[p]
   if (v !== undefined) {
@@ -853,6 +969,7 @@ function functionAttr(x, name, p) {
         throw unsupported('__subclasses__ isn’t supported here')
     }
     if (own(x, p)) return x[p]
+    if (x === T.type) return undefined
     const v = x.proto[p]
     if (v !== undefined && !(v === objectInit && name === '__init__')) {
       if (typeof v !== 'function' || v.prop) return v
@@ -863,7 +980,8 @@ function functionAttr(x, name, p) {
     if (name === '__init__')
       return (self, ...a) => {
         if (self instanceof Exc) self.$args = new Tuple(a)
-        else if (self instanceof Dict || Array.isArray(self) || self instanceof PySet) x.proto.$__init__?.apply(self, a)
+        else if (self instanceof Dict || Array.isArray(self) || self instanceof PySet)
+          x.proto.$__init__?.apply(self, a)
         return null
       }
     const d = dunder(x.proto, name, x)
@@ -912,12 +1030,19 @@ export function setattr(x, name, v) {
     if (name === '__qualname__' && x.meta) return void (x.meta = { ...x.meta, qual: v })
     if (name === '__doc__' && x.meta) return void (x.meta = { ...x.meta, doc: v })
     if (x.bi && !x.wrap$)
-      throw err('AttributeError', `'builtin_function_or_method' object has no attribute '${name}' and no __dict__ for setting new attributes`)
+      throw err(
+        'AttributeError',
+        `'builtin_function_or_method' object has no attribute '${name}' and no __dict__ for setting new attributes`,
+      )
     if (x.bound !== undefined) throw err('AttributeError', `'method' object has no attribute '${name}'`)
     x[p] = v
     return
   }
-  if (x?.bare) throw err('AttributeError', `'object' object has no attribute '${name}' and no __dict__ for setting new attributes`)
+  if (x?.bare)
+    throw err(
+      'AttributeError',
+      `'object' object has no attribute '${name}' and no __dict__ for setting new attributes`,
+    )
   if (x !== null && typeof x === 'object' && x.cls?.user) {
     if (x.$__setattr__) return void x.$__setattr__(name, v)
     return rawSet(x, name, v)
@@ -925,20 +1050,28 @@ export function setattr(x, name, v) {
   if (x instanceof Module || (x instanceof Exc && !x.cls.user)) return void (x[p] = v)
   if (x?.setattr$) return x.setattr$(name, v)
   const t = nameOf(x)
-  if (typeof x?.[p] === 'function') throw err('AttributeError', `'${t}' object attribute '${name}' is read-only`)
-  throw err('AttributeError', `'${t}' object has no attribute '${name}' and no __dict__ for setting new attributes`)
+  if (typeof x?.[p] === 'function')
+    throw err('AttributeError', `'${t}' object attribute '${name}' is read-only`)
+  throw err(
+    'AttributeError',
+    `'${t}' object has no attribute '${name}' and no __dict__ for setting new attributes`,
+  )
 }
 export function rawSet(x, name, v) {
   const p = '$' + name
   const old = x[p]
   if (old?.prop && !own(x, p)) {
     if (old.prop.cached) return void hiddenOwn(x, p, v)
-    if (!old.prop.set) throw err('AttributeError', `property '${name}' of '${x.cls.cname}' object has no setter`)
+    if (!old.prop.set)
+      throw err('AttributeError', `property '${name}' of '${x.cls.cname}' object has no setter`)
     return void callable(old.prop.set)(x, v)
   }
   if (x.frozen$) throw err(T.FrozenInstanceError, `cannot assign to field '${name}'`)
   if (x.slots$ && !x.slots$.has(name))
-    throw err('AttributeError', `'${x.cls.cname}' object has no attribute '${name}' and no __dict__ for setting new attributes`)
+    throw err(
+      'AttributeError',
+      `'${x.cls.cname}' object has no attribute '${name}' and no __dict__ for setting new attributes`,
+    )
   if (x.nt$ || x.cls.nt$) {
     if (x.cls.nt$.includes(name)) throw err('AttributeError', "can't set attribute")
   }
@@ -962,7 +1095,8 @@ export function rawDel(x, name) {
     if (v.prop.del) return void callable(v.prop.del)(x)
     throw err('AttributeError', `property '${name}' of '${nameOf(x)}' object has no deleter`)
   }
-  if (x === null || x === undefined || typeof x !== 'object' || !own(x, p) || x[p] === undefined) throw noAttr(x, name)
+  if (x === null || x === undefined || typeof x !== 'object' || !own(x, p) || x[p] === undefined)
+    throw noAttr(x, name)
   if (x.frozen$) throw err(T.FrozenInstanceError, `cannot delete field '${name}'`)
   delete x[p]
 }
@@ -984,8 +1118,25 @@ export function arity(f, count, loose) {
   if (count === undefined) return
   if (loose) count--
   if (f.min === undefined || (count >= f.min && count <= f.max)) return
-  const name = f.own ? `${f.own}.${f.cname}` : f.cname
+  const name = f.own ? `${f.own}.${f.cname}` : (f.home ?? '') + f.cname
   if (f.count) throw typeError(f.count(count))
+  if (f.style === 'py') {
+    const names = f.qual ? ['self', ...f.names] : f.names
+    badArgs(
+      {
+        qual: f.qual ?? f.cname,
+        names: names.slice(0, names.length - f.names.length + f.max),
+        defaults: f.max - f.min,
+        self: Boolean(f.qual),
+      },
+      new Array(count).fill(null),
+    )
+  }
+  if (f.style && f.names) {
+    if (count < f.min)
+      throw typeError(`${f.cname}() missing required argument '${f.names[count]}' (pos ${count + 1})`)
+    throw typeError(`${f.cname}() takes at most ${f.max} arguments (${count} given)`)
+  }
   if (f.max === 0) throw typeError(`${name}() takes no arguments (${count} given)`)
   if (f.min === 1 && f.max === 1) throw typeError(`${name}() takes exactly one argument (${count} given)`)
   const s = (n) => `${n} argument${n === 1 ? '' : 's'}`
@@ -1013,12 +1164,14 @@ export function truthy(v) {
       return v !== ''
     case 'object':
       if (v === null) return false
+      if (v === NotImplemented) throw typeError('NotImplemented should not be used in a boolean context')
       if (Array.isArray(v)) return v.length > 0
       if (v instanceof Tuple) return v.a.length > 0
       if (v instanceof Float) return v.v !== 0
       if (v.$__bool__) {
         const b = v.$__bool__()
-        if (typeof b !== 'boolean') throw typeError(`${nameOf(v)}.__bool__() must return a bool, not ${nameOf(b)}`)
+        if (typeof b !== 'boolean')
+          throw typeError(`${nameOf(v)}.__bool__() must return a bool, not ${nameOf(b)}`)
         return b
       }
       if (v.$__len__) return len(v) > 0
@@ -1030,7 +1183,8 @@ export function truthy(v) {
   return true
 }
 const tr = (v) => v === true || (v !== false && truthy(v))
-const isNum = (v) => typeof v === 'number' || typeof v === 'boolean' || typeof v === 'bigint' || v instanceof Float
+const isNum = (v) =>
+  typeof v === 'number' || typeof v === 'boolean' || typeof v === 'bigint' || v instanceof Float
 const raw = (v) => (typeof v === 'boolean' ? +v : v instanceof Float ? v.v : v)
 const isFloat = (v) => (typeof v === 'number' ? !isInt(v) : v instanceof Float)
 
@@ -1050,7 +1204,10 @@ export const ne = (a, b) => {
   return !tr(eq(a, b))
 }
 // Equality inside lists, dicts and so on: the same object always counts as equal.
-export const same = (a, b) => a === b || (a !== a && b !== b) || (typeof a !== typeof b || typeof a === 'object' ? tr(equal2(a, b)) : false)
+export const same = (a, b) =>
+  a === b ||
+  (a !== a && b !== b) ||
+  (typeof a !== typeof b || typeof a === 'object' ? tr(equal2(a, b)) : false)
 function userEq(a, b) {
   let r = a.$__eq__(b)
   if (r === NotImplemented && b?.$__eq__) r = b.$__eq__(a)
@@ -1063,7 +1220,8 @@ function equal2(a, b) {
   if (isNum(a)) return isNum(b) && raw(a) == raw(b)
   if (Array.isArray(a)) return Array.isArray(b) && sameItems(a, b)
   if (a instanceof Tuple) return b instanceof Tuple && sameItems(a.a, b.a)
-  if (typeof a === 'function') return typeof b === 'function' && a.bound !== undefined && a.bound === b.bound && a.fn === b.fn
+  if (typeof a === 'function')
+    return typeof b === 'function' && a.bound !== undefined && a.bound === b.bound && a.fn === b.fn
   return a.eq$ ? a.eq$(b) : a === b
 }
 export function sameItems(a, b) {
@@ -1082,11 +1240,13 @@ const flip = { '<': '>', '>': '<', '<=': '>=', '>=': '<=' }
 const by = (op, a, b) => (op === '<' ? a < b : op === '>' ? a > b : op === '<=' ? a <= b : a >= b)
 function compareText(a, b) {
   const [x, y] = [[...a], [...b]]
-  for (let i = 0; i < x.length && i < y.length; i++) if (x[i] !== y[i]) return x[i].codePointAt(0) - y[i].codePointAt(0)
+  for (let i = 0; i < x.length && i < y.length; i++)
+    if (x[i] !== y[i]) return x[i].codePointAt(0) - y[i].codePointAt(0)
   return x.length - y.length
 }
 function order(op, a, b) {
-  if (typeof a === 'string' && typeof b === 'string') return state.astral ? by(op, compareText(a, b), 0) : by(op, a, b)
+  if (typeof a === 'string' && typeof b === 'string')
+    return state.astral ? by(op, compareText(a, b), 0) : by(op, a, b)
   if (isNum(a) && isNum(b)) return by(op, raw(a), raw(b))
   const x = a instanceof Tuple && b instanceof Tuple ? a.a : Array.isArray(a) && Array.isArray(b) ? a : null
   if (x && !a.cls.user) {
@@ -1121,12 +1281,16 @@ function orderItems(op, x, y) {
   }
   return by(op, x.length, y.length)
 }
-export const less = (a, b) => (typeof a === 'number' && typeof b === 'number' ? a < b : tr(order('<', a, b)))
+export const less = (a, b) =>
+  typeof a === 'number' && typeof b === 'number' ? a < b : tr(order('<', a, b))
 
 // ---------- Hashing ----------
 // Map keys: equal Python values must give the same JavaScript key, and different values different keys.
-const noHash = (v, what) =>
-  typeError(what === undefined ? `unhashable type: '${nameOf(v)}'` : `cannot use '${nameOf(v)}' as a ${what} (unhashable type: '${nameOf(v)}')`)
+function noHash(v, what, inner = nameOf(v)) {
+  const e = typeError(`cannot use '${nameOf(v)}' as a ${what} (unhashable type: '${inner}')`)
+  e.unhashable = inner
+  return e
+}
 export function key(v, what) {
   if (typeof v === 'number') return v
   if (typeof v === 'string') return v.charCodeAt(0) === 0 ? '\0s' + v : v
@@ -1152,7 +1316,8 @@ const groups = new Map()
 // Objects with their own __hash__ and __eq__: the first equal object stands for all of them.
 function canon(v) {
   const h = v.$__hash__()
-  if (typeof h !== 'number' && typeof h !== 'bigint' && typeof h !== 'boolean') throw typeError('__hash__ method should return an integer')
+  if (typeof h !== 'number' && typeof h !== 'bigint' && typeof h !== 'boolean')
+    throw typeError('__hash__ method should return an integer')
   if (!v.$__eq__) return v
   const k = Number(h)
   const group = groups.get(k)
@@ -1201,13 +1366,21 @@ function tupleKey(t, what) {
   }
   let simple = true
   for (const x of a) if (typeof x === 'boolean' || x instanceof Float) simple = false
-  if (!simple) return (t.k = tupleKey(new Tuple(a.map((x) => (typeof x === 'boolean' || x instanceof Float ? key(x) : x))), what))
+  if (!simple)
+    return (t.k = tupleKey(
+      new Tuple(a.map((x) => (typeof x === 'boolean' || (x instanceof Float && x.v === x.v) ? key(x) : x))),
+      what,
+    ))
   let s = '\0('
   let lasting = true
-  for (const x of a) {
-    const k = key(x, what)
-    s += part(k)
-    if (x !== null && typeof x === 'object' && x.$__hash__) lasting = false
+  try {
+    for (const x of a) {
+      const k = key(x, what)
+      s += part(k)
+      if (x !== null && typeof x === 'object' && x.$__hash__) lasting = false
+    }
+  } catch (e) {
+    throw e.unhashable ? noHash(t, what, e.unhashable) : e
   }
   if (lasting) t.k = s
   return s
@@ -1226,7 +1399,8 @@ export function part(k) {
 const ids = new WeakMap()
 export function idOf(v) {
   if (v === null) return 1
-  if (typeof v !== 'object' && typeof v !== 'function') return typeof v === 'number' && isInt(v) ? Math.abs(v) * 32 + 4000000 : 7
+  if (typeof v !== 'object' && typeof v !== 'function')
+    return typeof v === 'number' && isInt(v) ? Math.abs(v) * 32 + 4000000 : 7
   let i = ids.get(v)
   if (!i) ids.set(v, (i = ++state.ids))
   return i
@@ -1273,7 +1447,8 @@ export function div(a, b) {
   return binary('/', a, b)
 }
 export function floordiv(a, b) {
-  if (typeof a === 'number' && typeof b === 'number' && b !== 0 && isInt(a) && isInt(b)) return Math.floor(a / b) + 0
+  if (typeof a === 'number' && typeof b === 'number' && b !== 0 && isInt(a) && isInt(b))
+    return Math.floor(a / b) + 0
   return binary('//', a, b)
 }
 export function mod(a, b) {
@@ -1285,7 +1460,15 @@ export function mod(a, b) {
 }
 // a * b % m without a detour through BigInt, for hashes and counting modulo a prime.
 export function mulmod(a, b, m) {
-  if (typeof a === 'number' && typeof b === 'number' && typeof m === 'number' && isInt(a) && isInt(b) && isInt(m) && m > 0) {
+  if (
+    typeof a === 'number' &&
+    typeof b === 'number' &&
+    typeof m === 'number' &&
+    isInt(a) &&
+    isInt(b) &&
+    isInt(m) &&
+    m > 0
+  ) {
     const r = a * b
     if (isSafe(r)) {
       const x = r % m
@@ -1297,7 +1480,7 @@ export function mulmod(a, b, m) {
       if (a < 0) a += m
       if (b < 0) b += m
       const high = Math.floor(a / 65536)
-      return ((((high * b) % m) * 65536) % m + (a - high * 65536) * b) % m
+      return (((((high * b) % m) * 65536) % m) + (a - high * 65536) * b) % m
     }
   }
   return mod(mul(a, b), m)
@@ -1341,7 +1524,8 @@ export const and = (a, b) => (small(a) && small(b) ? a & b : bits('&', a, b))
 export const or = (a, b) => (small(a) && small(b) ? a | b : bits('|', a, b))
 export const xor = (a, b) => (small(a) && small(b) ? a ^ b : bits('^', a, b))
 function bits(op, a, b) {
-  if (typeof a === 'boolean' && typeof b === 'boolean') return op === '&' ? a && b : op === '|' ? a || b : a !== b
+  if (typeof a === 'boolean' && typeof b === 'boolean')
+    return op === '&' ? a && b : op === '|' ? a || b : a !== b
   if (typeof a === 'number' && typeof b === 'number' && a >= 0 && b >= 0 && isInt(a) && isInt(b)) {
     const x = Math.floor(a / 4294967296)
     const y = Math.floor(b / 4294967296)
@@ -1364,21 +1548,25 @@ export function shr(a, b) {
 }
 const floatMod = (a, b) => {
   let r = a % b
+  if (r !== r) return r
   if (r) {
     if (r < 0 !== b < 0) r += b
   } else r = b < 0 ? -0 : 0
   return r
 }
+// The same steps as CPython, so that the last digit is the same too.
 export const floatFloor = (a, b) => {
-  const r = floatMod(a, b)
-  const d = (a - r) / b
+  const r = a % b
+  let d = (a - r) / b
+  if (r && r < 0 !== b < 0) d -= 1
+  if (d !== d) return d
   if (!d) return a / b < 0 || Object.is(a / b, -0) ? -0 : 0
   const f = Math.floor(d)
   return d - f > 0.5 ? f + 1 : f
 }
 const zero = () => err('ZeroDivisionError', 'division by zero')
 const bitLength = (x) => x.toString(2).length
-function bigDivide(a, b) {
+export function bigDivide(a, b) {
   const negative = a < 0n !== b < 0n
   if (a < 0n) a = -a
   if (b < 0n) b = -b
@@ -1449,10 +1637,12 @@ function floatOp(op, a, b) {
       return flt(floatMod(a, b))
     case '**': {
       if (!a && b < 0) throw err('ZeroDivisionError', 'zero to a negative power')
-      if (a < 0 && Number.isFinite(a) && Number.isFinite(b) && !isInt(b)) throw unsupported('this power gives a complex number, which isn’t supported here')
+      if (a < 0 && Number.isFinite(a) && Number.isFinite(b) && !isInt(b))
+        throw unsupported('this power gives a complex number, which isn’t supported here')
       if (a === 1 || (a === -1 && !Number.isFinite(b) && b === b)) return new Float(1)
       const r = a ** b
-      if (!Number.isFinite(r) && Number.isFinite(a) && Number.isFinite(b)) throw err('OverflowError', 34, 'Result too large')
+      if (!Number.isFinite(r) && Number.isFinite(a) && Number.isFinite(b))
+        throw err('OverflowError', 34, 'Numerical result out of range')
       return flt(r)
     }
   }
@@ -1495,16 +1685,83 @@ export function binary(op, a, b) {
   if (op === '%' && typeof a === 'string') return formatPercent(a, b)
   const s = a?.op$ ? a.op$(op, b) : b?.rop$ ? b.rop$(op, a) : undefined
   if (s !== undefined) return s
-  if (op === '|' && isType(a) && isType(b)) return new Tuple([a ?? T.NoneType, b ?? T.NoneType].flatMap((x) => (x instanceof Tuple ? x.a : [x])))
-  throw typeError(`unsupported operand type(s) for ${op === '**' ? '** or pow()' : op}: '${nameOf(a)}' and '${nameOf(b)}'`)
+  if (op === '|' && isType(a) && isType(b) && (a !== null || b !== null)) return union([a, b])
+  throw typeError(
+    `unsupported operand type(s) for ${op === '**' ? '** or pow()' : op}: '${nameOf(a)}' and '${nameOf(b)}'`,
+  )
 }
-const isType = (x) => x === null || (typeof x === 'function' && x.mro) || (x instanceof Tuple && x.a.every((y) => y?.mro)) || x?.typing$
+const isType = (x) => x === null || (typeof x === 'function' && x.mro) || x?.typing$
+// int | None and list[int]: types that describe a value.
+export class Union {
+  constructor(a) {
+    this.a = a
+  }
+  repr$() {
+    return this.a.map(typeText).join(' | ')
+  }
+  eq$(b) {
+    return (
+      b instanceof Union && this.a.length === b.a.length && this.a.every((x) => b.a.some((y) => same(x, y)))
+    )
+  }
+}
+hidden(Union.prototype, 'typing$', true)
+export function union(all) {
+  const out = []
+  for (let x of all.flatMap((y) => (y instanceof Union ? y.a : [y]))) {
+    x ??= T.NoneType
+    if (!out.some((y) => same(x, y))) out.push(x)
+  }
+  return out.length === 1 ? out[0] : new Union(out)
+}
+export const typeText = (x) => {
+  if (x === T.NoneType || x === null) return 'None'
+  if (x === Ellipsis) return '...'
+  if (Array.isArray(x)) return '[' + x.map(typeText).join(', ') + ']'
+  if (typeof x !== 'function' || !x.mro)
+    return typeof x === 'function' ? (x.meta?.qual ?? x.cname) : repr(x)
+  return (x.user ? '__main__.' : x.from$ ? x.from$ + '.' : '') + x.qual
+}
+export class Alias {
+  constructor(origin, args, name) {
+    this.origin = origin
+    this.args = args instanceof Tuple ? args.a : [args]
+    this.name = name
+    this.$__origin__ = origin
+    this.$__args__ = new Tuple(this.args)
+  }
+  get asBase$() {
+    return typeof this.origin === 'function' && this.origin.mro ? this.origin : undefined
+  }
+  get skip$() {
+    return this.origin?.skip$
+  }
+  repr$() {
+    return `${this.name ?? typeText(this.origin)}[${this.args.length ? this.args.map(typeText).join(', ') : '()'}]`
+  }
+  eq$(b) {
+    return b instanceof Alias && same(this.origin, b.origin) && sameItems(this.args, b.args)
+  }
+  $__call__(...a) {
+    if (this.name)
+      throw typeError(
+        `Type ${this.name.slice(7)} cannot be instantiated; use ${this.origin.cname}() instead`,
+      )
+    return this.origin(...a)
+  }
+}
+hidden(Alias.prototype, 'typing$', true)
+defineType('Union', () => null, Union)
+T.Union.from$ = 'typing'
+defineType('GenericAlias', () => null, Alias)
+T.GenericAlias.from$ = 'types'
 const isSequence = (v) => typeof v === 'string' || Array.isArray(v) || v instanceof Tuple
 function repeat(a, n) {
   if (typeof n === 'boolean') n = +n
   if (n?.$__index__) n = n.$__index__()
   if (typeof n === 'bigint') throw err('OverflowError', "cannot fit 'int' into an index-sized integer")
-  if (typeof n !== 'number' || !isInt(n)) throw typeError(`can't multiply sequence by non-int of type '${nameOf(n)}'`)
+  if (typeof n !== 'number' || !isInt(n))
+    throw typeError(`can't multiply sequence by non-int of type '${nameOf(n)}'`)
   if (n < 0) n = 0
   if (typeof a === 'string') return a.repeat(n)
   const x = a instanceof Tuple ? a.a : a
@@ -1532,7 +1789,20 @@ export function userBinary(op, a, b) {
   }
   return right && !first && b.cls !== a?.cls ? right.call(b, a) : NotImplemented
 }
-const plainOps = { '+': add, '-': sub, '*': mul, '/': div, '//': floordiv, '%': mod, '**': pow, '&': and, '|': or, '^': xor, '<<': shl, '>>': shr }
+const plainOps = {
+  '+': add,
+  '-': sub,
+  '*': mul,
+  '/': div,
+  '//': floordiv,
+  '%': mod,
+  '**': pow,
+  '&': and,
+  '|': or,
+  '^': xor,
+  '<<': shl,
+  '>>': shr,
+}
 export const operate = (op, a, b) => plainOps[op](a, b)
 // a op= b
 export function aug(op, a, b) {
@@ -1564,7 +1834,10 @@ export function aug(op, a, b) {
   } catch (e) {
     if (e instanceof Exc && e.cls === T.TypeError) {
       const s = e.$args.a[0]
-      if (typeof s === 'string' && s.startsWith('unsupported operand type(s) for ' + (op === '**' ? '** or pow()' : op) + ':'))
+      if (
+        typeof s === 'string' &&
+        s.startsWith('unsupported operand type(s) for ' + (op === '**' ? '** or pow()' : op) + ':')
+      )
         e.$args = new Tuple([s.replace(/for .*?:/, () => `for ${op === '**' ? '**=' : op + '='}:`)])
     }
     throw e
@@ -1575,11 +1848,13 @@ export const iadd = (a, b) => {
   if (typeof a === 'string' && typeof b === 'string') return a + b
   return aug('+', a, b)
 }
-const inplace = (op, f) => (a, b) => (typeof a === 'number' && typeof b === 'number' ? f(a, b) : aug(op, a, b))
+const inplace = (op, f) => (a, b) =>
+  typeof a === 'number' && typeof b === 'number' ? f(a, b) : aug(op, a, b)
 export const isub = (a, b) => (typeof a === 'number' && typeof b === 'number' ? sub(a, b) : aug('-', a, b))
 export const imul = (a, b) => (typeof a === 'number' && typeof b === 'number' ? mul(a, b) : aug('*', a, b))
 export const idiv = inplace('/', div)
-export const ifloordiv = (a, b) => (typeof a === 'number' && typeof b === 'number' ? floordiv(a, b) : aug('//', a, b))
+export const ifloordiv = (a, b) =>
+  typeof a === 'number' && typeof b === 'number' ? floordiv(a, b) : aug('//', a, b)
 export const imod = inplace('%', mod)
 export const ipow = inplace('**', pow)
 export const iand = inplace('&', and)
@@ -1600,7 +1875,9 @@ export function idx(v, message) {
   if (typeof v === 'boolean') return +v
   if (typeof v === 'bigint') throw err('OverflowError', 'Python int too large to convert to C ssize_t')
   if (v?.$__index__) return idx(v.$__index__())
-  throw typeError(message ? message(nameOf(v)) : `'${nameOf(v)}' object cannot be interpreted as an integer`)
+  throw typeError(
+    message ? message(nameOf(v)) : `'${nameOf(v)}' object cannot be interpreted as an integer`,
+  )
 }
 const sliceIndex = (v, or) => {
   if (v === null) return or
@@ -1626,7 +1903,8 @@ export const charList = chars
 function pick(x, from, to, step) {
   if (step === null || step === 1) {
     if (from === null && to === null) return x.slice()
-    if ((from === null || small(from)) && (to === null || small(to))) return x.slice(from ?? 0, to ?? x.length)
+    if ((from === null || small(from)) && (to === null || small(to)))
+      return x.slice(from ?? 0, to ?? x.length)
   }
   const [a, b, s, n] = bounds(x.length, from, to, step)
   if (s === 1) return x.slice(a, Math.max(a, b))
@@ -1647,13 +1925,16 @@ export function getslice(x, from, to, step) {
   if (x instanceof Tuple && !x.$__getitem__) return new Tuple(pick(x.a, from, to, step))
   if (x?.$__getitem__) return x.$__getitem__(new Slice(from, to, step))
   if (x?.slice$) return x.slice$(from, to, step)
+  if (x?.item$) return x.item$(new Slice(from, to, step))
   if (x instanceof Dict) return getitem(x, new Slice(from, to, step))
   throw typeError(`'${nameOf(x)}' object is not subscriptable`)
 }
 export function setslice(x, from, to, step, v) {
   if (!Array.isArray(x)) {
     if (x?.$__setitem__) return void x.$__setitem__(new Slice(from, to, step), v)
-    throw typeError(`'${nameOf(x)}' object does not support ${v === undefined ? 'item deletion' : 'item assignment'}`)
+    throw typeError(
+      `'${nameOf(x)}' object does not support ${v === undefined ? 'item deletion' : 'item assignment'}`,
+    )
   }
   const [a, b, s, n] = bounds(x.length, from, to, step)
   if (v === undefined) {
@@ -1718,6 +1999,7 @@ export function getitem(x, i) {
   }
   if (x?.$__getitem__) return x.$__getitem__(i)
   if (x?.item$) return x.item$(i)
+  if (x instanceof Alias) throw typeError(`${typeText(x)} is not a generic class`)
   if (typeof x === 'function' && x.mro) {
     if (x.members$) {
       const v = typeof i === 'string' ? x.members$.get(i) : undefined
@@ -1726,15 +2008,23 @@ export function getitem(x, i) {
     }
     const f = x.proto.$__class_getitem__
     if (f) return f.call(x, i)
-    if (!x.user || x.generic$) return x
+    if (x.generic$) return x
+    if (!x.user && generics.has(x.cname)) return new Alias(x, i)
     throw typeError(`type '${x.cname}' is not subscriptable`)
   }
   throw typeError(`'${nameOf(x)}' object is not subscriptable`)
 }
+const generics = new Set(
+  'list dict set frozenset tuple type deque defaultdict OrderedDict Counter'.split(' '),
+)
 function slowItem(x, a, i, what) {
   if (i instanceof Slice) return getslice(x, i.$start, i.$stop, i.$step)
   if (typeof i === 'bigint') throw err('IndexError', "cannot fit 'int' into an index-sized integer")
-  const at = idx(i, (t) => (what === 'string' ? `string indices must be integers, not '${t}'` : `${what} indices must be integers or slices, not ${t}`))
+  const at = idx(i, (t) =>
+    what === 'string'
+      ? `string indices must be integers, not '${t}'`
+      : `${what} indices must be integers or slices, not ${t}`,
+  )
   const n = a.length
   // For a list or tuple, a number already has the length added.
   const v = a[at < 0 && (what === 'string' || typeof i !== 'number') ? at + n : at]
@@ -1752,7 +2042,11 @@ export function setitem(x, i, v) {
       if (isInt(i)) throw err('IndexError', 'list assignment index out of range')
     }
     if (i instanceof Slice) return setslice(x, i.$start, i.$stop, i.$step, v)
-    return setitem(x, idx(i, (t) => `list indices must be integers or slices, not ${t}`), v)
+    return setitem(
+      x,
+      idx(i, (t) => `list indices must be integers or slices, not ${t}`),
+      v,
+    )
   }
   if (x instanceof Dict && !x.ov$) return x.put(i, v)
   if (x?.$__setitem__) return void x.$__setitem__(i, v)
@@ -1789,14 +2083,15 @@ export function len(x) {
     return n
   }
   if (x?.size$) return x.size$()
-  if (x?.members$) return new Set(x.members$.values()).size
+  if (x?.members$) return x.listed$?.length ?? new Set(x.members$.values()).size
   throw typeError(`object of type '${nameOf(x)}' has no len()`)
 }
 export function contains(x, v) {
-  if (x instanceof PySet) return x.m.has(key(v, 'set element'))
+  if (x instanceof PySet) return x.has$(v)
   if (x instanceof Dict && !x.ov$) return x.m.has(key(v))
   if (typeof x === 'string') {
-    if (typeof v !== 'string') throw typeError(`'in <string>' requires string as left operand, not ${nameOf(v)}`)
+    if (typeof v !== 'string')
+      throw typeError(`'in <string>' requires string as left operand, not ${nameOf(v)}`)
     return x.includes(v)
   }
   if (Array.isArray(x)) return find(x, v) >= 0
@@ -1810,7 +2105,8 @@ export function contains(x, v) {
     items = it(x)
     if (x instanceof Obj) items = [items[Symbol.iterator]()].map((i) => ({ [Symbol.iterator]: () => i }))[0]
   } catch (e) {
-    if (e instanceof Exc && /not iterable/.test(str(e))) throw typeError(`argument of type '${nameOf(x)}' is not a container or iterable`)
+    if (e instanceof Exc && /not iterable/.test(str(e)))
+      throw typeError(`argument of type '${nameOf(x)}' is not a container or iterable`)
     throw e
   }
   for (const y of items) if (same(y, v)) return true
@@ -1865,14 +2161,15 @@ const notIterable = (x) => typeError(`'${nameOf(x)}' object is not iterable`)
 export function it(x) {
   if (Array.isArray(x) || typeof x === 'string') return x
   if (x !== null && typeof x === 'object' && x[Symbol.iterator]) return x
-  if (x?.members$) return new Set(x.members$.values())
+  if (x?.members$) return x.listed$ ?? new Set(x.members$.values())
   throw notIterable(x)
 }
 hidden(Obj.prototype, Symbol.iterator, function () {
   if (this.$__iter__) {
     const i = this.$__iter__()
     if (i instanceof Iter || i instanceof Gen) return i
-    if (!i?.$__next__) throw typeError(`${nameOf(this)}.__iter__() must return an iterator, not ${nameOf(i)}`)
+    if (!i?.$__next__)
+      throw typeError(`${nameOf(this)}.__iter__() must return an iterator, not ${nameOf(i)}`)
     return userIter(i)
   }
   if (this.$__getitem__) {
@@ -1902,6 +2199,7 @@ const userIter = (i) => ({
 })
 export function iter(x, end) {
   if (end !== undefined) {
+    if (typeof x !== 'function' && !x?.$__call__) throw typeError('iter(v, w): v must be callable')
     const f = callable(x)
     return new Iter(() => {
       const value = f()
@@ -1912,6 +2210,7 @@ export function iter(x, end) {
   if (Array.isArray(x)) return iterOver(x, 'list_iterator')
   if (typeof x === 'string') return iterOver(x, 'str_iterator')
   if (x instanceof Tuple) return iterOver(x.a, 'tuple_iterator')
+  if (x instanceof Dict || x instanceof View) return x[Symbol.iterator]()
   if (x instanceof Obj && x.$__iter__) {
     const i = x.$__iter__()
     if (!(i instanceof Iter || i instanceof Gen || i?.$__next__))
@@ -1987,7 +2286,8 @@ export class Gen {
   }
 }
 plain('generator', Gen)
-for (const k of ['$send', '$throw', '$close']) Object.assign(Gen.prototype[k], { self: true, bi: true, cname: k.slice(1), own: 'generator' })
+for (const k of ['$send', '$throw', '$close'])
+  Object.assign(Gen.prototype[k], { self: true, bi: true, cname: k.slice(1), own: 'generator' })
 export const yieldFrom = (x) => {
   const i = it(x)
   return Array.isArray(i) || typeof i === 'string' ? i : { [Symbol.iterator]: () => i[Symbol.iterator]() }
@@ -2001,7 +2301,10 @@ export function unpack(v, n) {
   }
   const out = []
   for (const x of unpackable(v)) {
-    if (out.length === n) throw valueError(`too many values to unpack (expected ${n}${v instanceof Dict ? `, got ${len(v)}` : ''})`)
+    if (out.length === n)
+      throw valueError(
+        `too many values to unpack (expected ${n}${v instanceof Dict ? `, got ${len(v)}` : ''})`,
+      )
     out.push(x)
   }
   if (out.length < n) throw valueError(`not enough values to unpack (expected ${n}, got ${out.length})`)
@@ -2016,7 +2319,8 @@ const unpackable = (v) => {
 }
 export function unpackStar(v, before, after) {
   const a = [...unpackable(v)]
-  if (a.length < before + after) throw valueError(`not enough values to unpack (expected at least ${before + after}, got ${a.length})`)
+  if (a.length < before + after)
+    throw valueError(`not enough values to unpack (expected at least ${before + after}, got ${a.length})`)
   return [...a.slice(0, before), a.slice(before, a.length - after), ...a.slice(a.length - after)]
 }
 export class Range {
@@ -2064,9 +2368,20 @@ export function range(a, b, s) {
     b = a
     a = 0
   }
-  a = idx(a)
-  b = idx(b)
-  s = s === undefined ? 1 : idx(s)
+  if (
+    typeof a !== 'number' ||
+    typeof b !== 'number' ||
+    typeof s !== 'number' ||
+    !isInt(a) ||
+    !isInt(b) ||
+    !isInt(s)
+  ) {
+    if (typeof a === 'bigint' || typeof b === 'bigint' || typeof s === 'bigint')
+      throw unsupported('a range with numbers above 2 ** 53 isn’t supported here')
+    a = idx(a)
+    b = idx(b)
+    s = s === undefined ? 1 : idx(s)
+  }
   if (!s) throw valueError('range() arg 3 must not be zero')
   return new Range(a, b, s)
 }
@@ -2144,7 +2459,7 @@ class DictIter extends Iter {
     super(undefined, ['dict_keyiterator', 'dict_valueiterator', 'dict_itemiterator'][what])
     delete this.next
     this.d = d
-    this.n = d.m.size
+    this.n = this.left = d.m.size
     this.what = what
     this.i = what === 0 ? d.m.keys() : what === 1 ? d.m.values() : d.m.entries()
   }
@@ -2160,6 +2475,10 @@ class DictIter extends Iter {
       this.n = -1
       this.d = { m: { size: -1 } }
       return r
+    }
+    if (--this.left < 0) {
+      this.n = -2
+      throw err('RuntimeError', 'dictionary keys changed during iteration')
     }
     if (this.what === 0) return d.o === null ? r : { done: false, value: d.at(r.value) }
     if (this.what === 1) return r
@@ -2186,7 +2505,8 @@ export function updateDict(d, src, kw) {
           if (e instanceof Exc) throw typeError('object is not iterable')
           throw e
         }
-        if (p.length !== 2) throw valueError(`dictionary update sequence element #${i} has length ${p.length}; 2 is required`)
+        if (p.length !== 2)
+          throw valueError(`dictionary update sequence element #${i} has length ${p.length}; 2 is required`)
         set(p[0], p[1])
         i++
       }
@@ -2213,7 +2533,8 @@ class View {
     return setOp(op, a, this.asSet())
   }
   cmp$(op, b) {
-    if (this.what !== 1 && (b instanceof View || b instanceof PySet)) return this.asSet().cmp$(op, b instanceof View ? b.asSet() : b)
+    if (this.what !== 1 && (b instanceof View || b instanceof PySet))
+      return this.asSet().cmp$(op, b instanceof View ? b.asSet() : b)
   }
   eq$(b) {
     if (this.what === 1) return this === b
@@ -2314,6 +2635,10 @@ export class FrozenSet extends PySet {
   }
 }
 hidden(FrozenSet.prototype, 'unhashable$', false)
+for (const k of 'add remove discard pop clear update intersection_update difference_update symmetric_difference_update'.split(
+  ' ',
+))
+  hidden(FrozenSet.prototype, '$' + k, undefined)
 const frozenKey = (s) => '\0f' + [...s.m.keys()].map(part).sort().join('')
 export function setOf(items, js = PySet) {
   const s = new js()
@@ -2426,7 +2751,8 @@ export function quote(s) {
     else if (c === '\t') out += '\\t'
     else if (c === '\r') out += '\\r'
     else if (n < 32 || (n >= 127 && n <= 160) || n === 173) out += '\\x' + n.toString(16).padStart(2, '0')
-    else if (/[\p{C}\p{Z}]/u.test(c)) out += n > 0xffff ? '\\U' + n.toString(16).padStart(8, '0') : '\\u' + n.toString(16).padStart(4, '0')
+    else if (/[\p{C}\p{Z}]/u.test(c))
+      out += n > 0xffff ? '\\U' + n.toString(16).padStart(8, '0') : '\\u' + n.toString(16).padStart(4, '0')
     else out += c
   }
   return out + q
@@ -2464,9 +2790,9 @@ export function repr(x) {
   if (x === null) return 'None'
   if (x.$__repr__) return checkText(x, x.$__repr__(), '__repr__')
   if (Array.isArray(x)) return nested(x, () => '[' + x.map(repr).join(', ') + ']', '[...]')
+  if (x.repr$) return x.repr$()
   if (x instanceof Tuple) return tupleRepr(x)
   if (x instanceof Float) return floatRepr(x.v)
-  if (x.repr$) return x.repr$()
   if (x instanceof Dict) return dictRepr(x)
   if (x instanceof PySet) {
     const frozen = x instanceof FrozenSet || x.cls.user
@@ -2477,31 +2803,48 @@ export function repr(x) {
   }
   if (x instanceof Exc) return x.cls.cname + '(' + x.$args.a.map(repr).join(', ') + ')'
   if (x instanceof Range) return `range(${x.$start}, ${x.$stop}${x.$step === 1 ? '' : ', ' + x.$step})`
-  if (x instanceof Keys || x instanceof Values || x instanceof Items) return nameOf(x) + '([' + Array.from(x, repr).join(', ') + '])'
+  if (x instanceof Keys || x instanceof Values || x instanceof Items)
+    return nameOf(x) + '([' + Array.from(x, repr).join(', ') + '])'
   if (x instanceof Slice) return `slice(${repr(x.$start)}, ${repr(x.$stop)}, ${repr(x.$step)})`
-  if (x instanceof Module) return `<module '${x.mod$}'>`
+  if (x instanceof Module) return `<module '${x.mod$}' (built-in)>`
   if (x instanceof Gen) return `<generator object ${x.name} at ${address(x)}>`
   if (x === NotImplemented) return 'NotImplemented'
   if (x === Ellipsis) return 'Ellipsis'
   const C = typeOf(x)
-  return `<${C.user ? '__main__.' : ''}${C.qual} object at ${address(x)}>`
+  return `<${C.user ? '__main__.' : C.from$ ? C.from$ + '.' : ''}${C.qual} object at ${address(x)}>`
 }
-export const tupleRepr = (x) => nested(x, () => '(' + x.a.map(repr).join(', ') + (x.a.length === 1 ? ',)' : ')'), '(...)')
+export const tupleRepr = (x) =>
+  nested(x, () => '(' + x.a.map(repr).join(', ') + (x.a.length === 1 ? ',)' : ')'), '(...)')
 export const dictRepr = (x) =>
-  nested(x, () => '{' + Array.from(x.entries(), ([k, v]) => repr(k) + ': ' + repr(v)).join(', ') + '}', '{...}')
+  nested(
+    x,
+    () => '{' + Array.from(x.entries(), ([k, v]) => repr(k) + ': ' + repr(v)).join(', ') + '}',
+    '{...}',
+  )
 function functionRepr(x) {
-  if (x.mro) return x.enum$ ? `<enum '${x.cname}'>` : `<class '${x.user ? '__main__.' : x.from$ ? x.from$ + '.' : ''}${x.qual}'>`
+  if (x.repr$) return x.repr$()
+  if (x.mro)
+    return x.enum$
+      ? `<enum '${x.cname}'>`
+      : `<class '${x.user ? '__main__.' : x.from$ ? x.from$ + '.' : ''}${x.qual}'>`
   if (x.prop) return `<property object at ${address(x)}>`
   if (x.bound !== undefined) {
     if (x.fn.bi) return `<built-in method ${x.cname} of ${nameOf(x.bound)} object at ${address(x.bound)}>`
     return `<bound method ${x.meta?.qual ?? x.cname} of ${repr(x.bound)}>`
   }
-  if (x.bi) return x.asMethod ? `<method '${x.cname}' of '${x.asMethod.own}' objects>` : `<built-in function ${x.cname}>`
-  return `<function ${x.meta?.qual ?? '<lambda>'} at ${address(x)}>`
+  if (x.bi)
+    return x.asMethod
+      ? `<method '${x.cname}' of '${x.asMethod.own}' objects>`
+      : `<built-in function ${x.cname}>`
+  if (x.static$) return `<staticmethod(${repr(x.static$)})>`
+  return `<function ${x.$__qualname__ ?? x.meta?.qual ?? x.cname ?? '<lambda>'} at ${address(x)}>`
 }
 export function bigText(x) {
   const s = String(x)
-  if (s.length > 4301) throw valueError('Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit')
+  if (s.length > 4301)
+    throw valueError(
+      'Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit',
+    )
   return s
 }
 export function str(x) {
@@ -2577,7 +2920,24 @@ const valueDunder = {
   __hash__() {
     return hooks.hash(this)
   },
-  __eq__: op1((a, b) => (a.$__eq__ ? a.eq$?.(b) ?? sameItems(a.a || a, b.a || b) : eq(a, b))),
+  __eq__: op1((a, b) => {
+    const like = (x) =>
+      isNum(x)
+        ? 'n'
+        : Array.isArray(x)
+          ? 'l'
+          : x instanceof Tuple
+            ? 't'
+            : x instanceof Dict
+              ? 'd'
+              : x instanceof PySet
+                ? 's'
+                : typeof x === 'string'
+                  ? 'u'
+                  : typeOf(x)
+    if (like(a) !== like(b)) return NotImplemented
+    return a.$__eq__ ? (a.eq$?.(b) ?? sameItems(a.a || a, b.a || b)) : eq(a, b)
+  }),
 }
 const sized = {
   __len__() {
@@ -2592,7 +2952,8 @@ const sized = {
 }
 const items = {
   __getitem__(i) {
-    if (!(this instanceof Dict)) return this instanceof Tuple ? getitem(new Tuple(this.a), i) : getitem(this, i)
+    if (!(this instanceof Dict))
+      return this instanceof Tuple ? getitem(new Tuple(this.a), i) : getitem(this, i)
     const v = this.m.get(key(i))
     return v === undefined ? this.miss(i) : v
   },
@@ -2610,7 +2971,19 @@ const setters = {
     return null
   },
 }
-const compares = { __lt__: op1(lt), __le__: op1(le), __gt__: op1(gt), __ge__: op1(ge) }
+const compares = {}
+const isUnsupported = (e) =>
+  e instanceof Exc && e.cls === T.TypeError && /^(unsupported operand|'.*' not supported)/.test(str(e))
+// What x.__add__(y) gives: NotImplemented where the operator would go on to ask y.
+const asked = (f) => (a, b) => {
+  if (isNum(a) && !isFloat(a) && isFloat(b)) return NotImplemented
+  try {
+    return f(a, b)
+  } catch (e) {
+    if (isUnsupported(e)) return NotImplemented
+    throw e
+  }
+}
 const maths = {
   __bool__() {
     return truthy(this)
@@ -2631,9 +3004,14 @@ const maths = {
 }
 for (const [op, n] of Object.entries(names))
   if (plainOps[op]) {
-    maths['__' + n + '__'] = op1((a, b) => plainOps[op](a, b))
-    maths['__r' + n + '__'] = op1((a, b) => plainOps[op](b, a))
+    maths['__' + n + '__'] = op1(asked(plainOps[op]))
+    maths['__r' + n + '__'] = op1(asked((a, b) => plainOps[op](b, a)))
   }
+maths.__divmod__ = op1(asked((a, b) => new Tuple([floordiv(a, b), mod(a, b)])))
+maths.__round__ = function (n) {
+  return hooks.round(this, n ?? null)
+}
+maths.__trunc__ = maths.__int__
 const nextDunder = {
   __next__() {
     return next(this)
@@ -2642,7 +3020,13 @@ const nextDunder = {
     return this
   },
 }
-export const hooks = { hash: null, format: null }
+Object.assign(compares, {
+  __lt__: op1(asked(lt)),
+  __le__: op1(asked(le)),
+  __gt__: op1(asked(gt)),
+  __ge__: op1(asked(ge)),
+})
+export const hooks = { hash: null, format: null, round: null }
 for (const t of [objectDunder, valueDunder, sized, items, setters, compares, maths, nextDunder])
   for (const k in t) Object.assign(t[k], { self: true, bi: true, cname: k, own: 'object' })
 function dunder(x, name, type) {
@@ -2651,16 +3035,26 @@ function dunder(x, name, type) {
   const js = type?.js
   if (!user && js !== Obj) {
     const like = js ? js.prototype : Object(x)
-    const isNumber = typeof x === 'number' || typeof x === 'bigint' || typeof x === 'boolean' || x instanceof Float
+    const isNumber = isNum(x) || type === T.int || type === T.float || type === T.bool
     if (isNumber && maths[name]) return maths[name]
     if (isNumber && compares[name]) return compares[name]
     if (like instanceof Iter || like instanceof Gen) {
       if (nextDunder[name]) return nextDunder[name]
     } else if (!isNumber) {
-      if (sized[name] && (like instanceof Array || like instanceof String || like.size$ || like instanceof Tuple || like instanceof View)) return sized[name]
+      if (
+        sized[name] &&
+        (like instanceof Array ||
+          like instanceof String ||
+          like.size$ ||
+          like instanceof Tuple ||
+          like instanceof View)
+      )
+        return sized[name]
       const seq = like instanceof Array || like instanceof String || like instanceof Tuple
-      if (items[name] && (seq || like instanceof Dict || like instanceof Range || like.item$)) return items[name]
-      if (setters[name] && (like instanceof Array || like instanceof Dict || like.setItem$)) return setters[name]
+      if (items[name] && (seq || like instanceof Dict || like instanceof Range || like.item$))
+        return items[name]
+      if (setters[name] && (like instanceof Array || like instanceof Dict || like.setItem$))
+        return setters[name]
       if (compares[name] && (seq || like.cmp$)) return compares[name]
       if ((name === '__add__' || name === '__mul__') && seq) return maths[name]
       if (name === '__ne__') return maths[name]
