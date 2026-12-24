@@ -877,6 +877,25 @@ const python = {
     )
     assert.equal(slow.slow, true)
   },
+  async 'Python: deep recursion and endless generators end in the errors of Python'() {
+    // One call per number, so a list of 990 fits below the limit of 1000 and one of 1010 doesn’t.
+    const deep = (n, more = '') =>
+      `import sys\n${more}\ndef find_pair(list, goal):\n    def down(n):\n        return 0 if n == 0 else 1 + down(n - 1)\n    return [0, 1] if down(${n}) else []`
+    assert.equal((await run(pair, 'py', deep(990), 'examples')).results[0].error, undefined)
+    const over = (await run(pair, 'py', deep(1010), 'examples')).results[0]
+    assert.match(over.error, /^RecursionError: .*1000/)
+    assert.equal(over.line, 5)
+    const raised = await run(pair, 'py', deep(1010, 'sys.setrecursionlimit(2000)'), 'examples')
+    assert.equal(raised.results[0].error, undefined)
+    const endless = await run(
+      pair,
+      'py',
+      'from itertools import count\ndef find_pair(list, goal):\n    a = [\n        *count()]\n    return a',
+      'examples',
+    )
+    assert.match(endless.results[0].error, /ran out of space/)
+    assert.equal(endless.results[0].line, 3)
+  },
 }
 async function bank() {
   let failed = 0

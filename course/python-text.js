@@ -15,8 +15,8 @@ import {
   callable,
   hooks,
   idx,
-  it,
   len,
+  listOf,
   nameOf,
   repr,
   setPercent,
@@ -652,7 +652,7 @@ methods(String.prototype, 'str', {
     let list = items
     if (!Array.isArray(items)) {
       try {
-        list = [...it(items)]
+        list = listOf(items)
       } catch (e) {
         if (e instanceof Exc && /not iterable/.test(str(e))) throw typeError('can only join an iterable')
         throw e

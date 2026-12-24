@@ -433,18 +433,27 @@ const wanted = (type, py) =>
         tree: `the root node of a tree, or ${py ? 'None' : 'null'}`,
         list: `the first node of a linked list, or ${py ? 'None' : 'null'}`,
       }[type]
+// Interviewers ask about this limit, so Python’s own name for it stays in the message.
+const tooDeep = (error, big) =>
+  /not here/.test(error)
+    ? 'RecursionError: with this limit Python itself could go deeper, but the browser can’t. Try a loop, or keep your own stack.'
+    : big
+      ? 'RecursionError: this large input needs more than Python’s limit of 1000 calls inside each other. Try a loop or your own stack, or raise the limit with sys.setrecursionlimit().'
+      : 'RecursionError: the code calls itself more than 1000 levels deep. Check the case that should stop it.'
 const friendly = (error, big) =>
-  /Maximum call stack|too much recursion|maximum recursion depth/i.test(error)
-    ? big
-      ? 'The code calls itself too deeply for this large input. Try a loop, or keep your own stack.'
-      : 'The code calls itself too many times. Check the case that should stop it.'
-    : /^RangeError: Invalid (array|string) length|^MemoryError/.test(error)
-      ? 'The code ran out of space. Is something growing in a loop that never ends?'
-      : /Content Security Policy/.test(error)
-        ? 'Python can’t start on this page. That isn’t your code’s fault.'
-        : /^SystemExit/.test(error)
-          ? 'The code called exit(). Return the answer instead.'
-          : error.replace(/ \(line \d+\)$/, '')
+  /^RecursionError/.test(error)
+    ? tooDeep(error, big)
+    : /Maximum call stack|too much recursion/i.test(error)
+      ? big
+        ? 'The code calls itself too deeply for this large input. Try a loop, or keep your own stack.'
+        : 'The code calls itself too many times. Check the case that should stop it.'
+      : /^RangeError: Invalid (array|string) length|^MemoryError/.test(error)
+        ? 'The code ran out of space. Is something growing in a loop that never ends?'
+        : /Content Security Policy/.test(error)
+          ? 'Python can’t start on this page. That isn’t your code’s fault.'
+          : /^SystemExit/.test(error)
+            ? 'The code called exit(). Return the answer instead.'
+            : error.replace(/ \(line \d+\)$/, '')
 function lineOf(stack, first, rows) {
   for (const [, n] of (stack || '').matchAll(/:(\d+):\d+\)?\s*$/gm)) {
     const line = Number(n) - first + 1

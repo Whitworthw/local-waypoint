@@ -34,6 +34,7 @@ const {
   idx,
   it,
   iter,
+  listOf,
   key,
   len,
   less,
@@ -201,14 +202,14 @@ defineType(
   String,
 )
 T.str.names = ['object', 'encoding', 'errors']
-const list = (v) => (v === undefined ? [] : Array.isArray(v) ? v.slice() : [...it(v)])
+const list = (v) => (v === undefined ? [] : Array.isArray(v) ? v.slice() : listOf(v))
 defineType('list', (v) => (Array.isArray(v) && v.cls.user ? [...v] : list(v)), Array)
 const tuple = (v) =>
   v === undefined
     ? new Tuple([])
     : v instanceof Tuple && !v.cls.user
       ? v
-      : new Tuple(Array.isArray(v) ? [...v] : [...it(v)])
+      : new Tuple(Array.isArray(v) ? [...v] : listOf(v))
 defineType('tuple', tuple, Tuple)
 const kwType = (f) => {
   f.kw = true
@@ -268,7 +269,7 @@ startWith(PySet.prototype, function (v) {
 // ---------- Methods of list, tuple, dict and set ----------
 methods(Array.prototype, 'list', {
   'append 1'(v) {
-    this.push(v)
+    if (this.push(v) > 16777216) C.full()
     return null
   },
   'pop 0 1'(i) {
@@ -480,7 +481,7 @@ const reading = {
       if (b instanceof PySet) s = setOp('&', s, b)
       else {
         const r = new js()
-        for (const v of plain(() => [...it(b)].filter((x) => s.m.has(key(x, 'set element'))))) r.add(v)
+        for (const v of plain(() => listOf(b).filter((x) => s.m.has(key(x, 'set element'))))) r.add(v)
         s = r
       }
     }
@@ -495,7 +496,10 @@ const reading = {
     return s
   },
   'symmetric_difference 1'(b) {
-    return setOp('^', this, b instanceof PySet ? b : setOf(it(b)))
+    if (b instanceof PySet) return setOp('^', this, b)
+    const s = setOf(it(b), this instanceof FrozenSet ? FrozenSet : PySet)
+    C.toggle(s, this)
+    return s
   },
   'issubset 1'(b) {
     return this.cmp$('<=', others([b])[0])
@@ -557,7 +561,7 @@ methods(PySet.prototype, 'set', {
     return replace(this, reading['intersection 0 *'].apply(this, a))
   },
   'difference_update 0 *'(...a) {
-    for (const b of a) for (const v of b === this ? [...it(b)] : it(b)) this.del(v)
+    for (const b of a) for (const v of b === this ? listOf(b) : it(b)) this.del(v)
     this.turn = null
     return null
   },
@@ -837,40 +841,61 @@ export function isInstance(v, t) {
     throw typeError('isinstance() arg 2 must be a type, a tuple of types, or a union')
   return typeOf(v).mro.includes(t)
 }
+// An array as it is, and anything else in pieces, because it may never end.
+function* parts(items) {
+  if (Array.isArray(items)) return yield items
+  let piece = []
+  for (const v of items)
+    if (piece.push(v) === 1000) {
+      yield piece
+      piece = []
+    }
+  yield piece
+}
 export function sum(items, from) {
   if (from instanceof KW) from = options('sum', from.m, { start: 0 }).start
   let total = from ?? 0
   if (typeof total === 'string') throw typeError("sum() can't sum strings [use ''.join(seq) instead]")
   // Python adds floats with a correction for lost digits.
-  let i = it(items)
+  const i = it(items)
   if (typeof total === 'number' || total instanceof Float) {
-    const all = Array.isArray(i) ? i : [...i]
-    let at = 0
-    // Whole numbers first. The first float is added as usual.
-    while (at < all.length && !isFloat(total)) {
-      const v = all[at++]
-      const r = typeof v === 'number' && typeof total === 'number' && isInt(v) ? total + v : NaN
-      total = Number.isSafeInteger(r) ? r : add(total, v)
-      if (typeof total !== 'number' && typeof total !== 'bigint' && !(total instanceof Float)) break
+    // Whole numbers first, then floats from the first float on, and then anything else.
+    let mode = isFloat(total) ? 'float' : 'int'
+    let s = Number(total)
+    let c = 0
+    const close = (next) => {
+      mode = next
+      total = flt(c && Number.isFinite(c) ? s + c : s)
     }
-    if (isFloat(total) && at < all.length) {
-      let s = Number(total)
-      let c = 0
-      for (; at < all.length; at++) {
-        const v = all[at]
-        if (typeof v !== 'number' && !(v instanceof Float) && typeof v !== 'boolean') {
-          if (typeof v !== 'bigint' || BigInt.asIntN(64, v) !== v) break
-        }
-        const x = Number(v)
-        const t = s + x
-        if (Math.abs(s) >= Math.abs(x)) c += s - t + x
-        else c += x - t + s
-        s = t
+    for (const all of parts(i)) {
+      let at = 0
+      while (mode === 'int' && at < all.length) {
+        const v = all[at++]
+        const r = typeof v === 'number' && typeof total === 'number' && isInt(v) ? total + v : NaN
+        total = Number.isSafeInteger(r) ? r : add(total, v)
+        if (isFloat(total)) {
+          mode = 'float'
+          s = Number(total)
+        } else if (typeof total !== 'number' && typeof total !== 'bigint') mode = 'other'
       }
-      if (c && Number.isFinite(c)) s += c
-      total = flt(s)
+      if (mode === 'float')
+        for (; at < all.length; at++) {
+          const v = all[at]
+          if (typeof v !== 'number' && !(v instanceof Float) && typeof v !== 'boolean') {
+            if (typeof v !== 'bigint' || BigInt.asIntN(64, v) !== v) {
+              close('other')
+              break
+            }
+          }
+          const x = Number(v)
+          const t = s + x
+          if (Math.abs(s) >= Math.abs(x)) c += s - t + x
+          else c += x - t + s
+          s = t
+        }
+      for (; at < all.length; at++) total = add(total, all[at])
     }
-    for (; at < all.length; at++) total = add(total, all[at])
+    if (mode === 'float') close('')
     return total
   }
   if (Array.isArray(total)) total = total.slice()
@@ -1056,7 +1081,7 @@ export function reversed(v) {
   if (v instanceof Tuple) return iterator(iter([...v.a].reverse()).next, 'reversed')
   if (v?.$__reversed__) return iter(v.$__reversed__())
   if (v?.back$) return v.back$()
-  if (v?.members$) return iter([...it(v)].reverse())
+  if (v?.members$) return iter(listOf(v).reverse())
   if (v?.$__len__ && v.$__getitem__) {
     let i = len(v)
     return new Iter(() => (--i >= 0 ? { done: false, value: v.$__getitem__(i) } : DONE), 'reversed')
