@@ -284,6 +284,50 @@ const scenarios = {
     await button(p, 'Start answering').click()
     await button(p, 'I’m done').waitFor()
   },
+  async 'an ignored permission question, and a microphone that is cut off'(p) {
+    if (useWebkit) return
+    await go(p, '/practice/most-proud', /most proud/)
+    await p.evaluate(() => {
+      const ask = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+      window.real = ask
+      navigator.mediaDevices.getUserMedia = (o) =>
+        new Promise((done) => (window.allow = () => ask(o).then(done)))
+    })
+    await button(p, 'Record my answer').click()
+    await button(p, 'Waiting for permission…').waitFor()
+    await button(p, 'Start answering').click()
+    await button(p, 'I’m done').waitFor()
+    await p.evaluate(() => window.allow())
+    await p.waitForFunction(() => window.tracks.length && window.tracks[0].readyState === 'ended')
+    assert.equal(await p.locator('.storiesLevel').count(), 0, 'A late yes records nothing')
+    await button(p, 'I’m done').click()
+    await p.evaluate(() => (navigator.mediaDevices.getUserMedia = window.real))
+    await button(p, 'Record my answer').click()
+    await p.getByText('Recording', { exact: true }).waitFor({ timeout: 25000 })
+    await p.waitForTimeout(1500)
+    await p.evaluate(() => window.tracks.at(-1).stop())
+    await p.getByRole('alert').filter({ hasText: 'cut off' }).waitFor()
+    await skip(p, 20)
+    await button(p, 'I’m done').click()
+    await p.locator('audio').waitFor()
+  },
+  async 'storage that is full, and a story emptied on purpose'(p) {
+    await seed(p, [item('one', '', [], { task: '', action: '', result: '', lesson: '' })])
+    await go(p, '/write/one/situation', /going on/)
+    await p.evaluate(() => {
+      const real = Storage.prototype.setItem
+      window.repair = () => (Storage.prototype.setItem = real)
+      Storage.prototype.setItem = () => {
+        throw new DOMException('full', 'QuotaExceededError')
+      }
+    })
+    await p.locator('main textarea').fill('New words')
+    await p.getByText('Not saved', { exact: true }).waitFor()
+    await p.evaluate(() => window.repair())
+    await p.locator('main textarea').fill('')
+    await p.getByText('Saved', { exact: true }).waitFor()
+    assert.equal((await saved(p)).items[0].situation, '')
+  },
   async 'overview and text file'(p) {
     await seed(p, [
       item('one', 'Clinic', ['data', 'customer']),

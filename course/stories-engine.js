@@ -41,11 +41,14 @@ export const setQuiet = (story, id, on) => {
 
 const count = (text, pattern) => (text.match(pattern) || []).length
 const buzz =
-  /\b(synerg\w*|leverag(?:e|ed|ing)|utili[sz]\w*|paradigm\w*|holistic\w*|best[- ]in[- ]class|low[- ]hanging fruit|move the needle|circle back|deep[- ]dive[ds]?|value[- ]adds?|ideat\w*|operationali[sz]\w*|actionable|bandwidth|learnings|thought leader\w*|boil the ocean|stakeholder alignment|cross[- ]functional\w*|deliverables?)\b/gi
-const known =
-  'US USA UK EU TV OK ID PDF HR IT AI CEO FAQ DIY PC USB GPS ATM ER NGO PHD MBA AM PM CV SMS WC BBC NYC LA DC A B C I'.split(
-    ' ',
-  )
+  /\b(synerg\w*|leverag(?:e|ed|ing)|utili[sz](?:e|ed|es|ing)|paradigm\w*|holistic\w*|best[- ]in[- ]class|low[- ]hanging fruit|move the needle|circle back|deep[- ]dive[ds]?|value[- ]adds?|ideat\w*|operationali[sz]\w*|actionable|(?:the|have|had|enough|no|any) bandwidth(?= (?:to|for))|learnings|thought leader\w*|boil the ocean|stakeholder alignment|cross[- ]functional\w*|deliverables?)\b/gi
+// Names that a recruiter knows, and words that people put in capitals to stress them.
+const known = (
+  'US USA UK EU TV OK ID PDF HR IT AI CEO FAQ DIY PC USB GPS ATM ER NGO PHD MBA AM PM CV SMS WC BBC NYC LA DC ' +
+  'UI UX API CSS HTML SQL URL PTO GPA Q1 Q2 Q3 Q4 ' +
+  'NOT NO YES AND BUT ALL ANY NEVER ALWAYS ONLY VERY MY ME WE HE SHE IT THEY THE WHY HOW WHAT EVERY'
+).split(' ')
+const explains = (text, name) => text.includes('(' + name + ')') || text.includes(name + ' (')
 export function jargon(raw) {
   const text = plainText(raw)
   const found = [...text.matchAll(buzz)].map((m) => m[0])
@@ -53,28 +56,54 @@ export function jargon(raw) {
   // Someone who types in capitals isn't using abbreviations.
   if (letters && count(text, /[A-Z]/g) / letters < 0.5)
     for (const [name] of text.matchAll(/\b[A-Z][A-Z0-9]{1,5}\b/g)) {
-      const explained = text.includes('(' + name + ')') || text.includes(name + ' (')
-      if (!known.includes(name) && !explained) found.push(name)
+      if (!known.includes(name) && !explains(text, name)) found.push(name)
     }
   return [...new Map(found.map((w) => [w.toLowerCase(), w])).values()].slice(0, 3)
 }
-const blameWords =
-  /\b(incompetent|lazy|useless|stupid|idiots?|clueless|hopeless|toxic|crazy|terrible (?:boss|manager|colleague|coworker|team)|(?:his|her|their|your) (?:own )?(?:fault|mistake)|to blame|never listen(?:s|ed)|(?:didn't|did not|doesn't) care|had no (?:idea|clue)|refused to)\b/gi
-export const blame = (raw) =>
-  [...new Set([...plainText(raw).matchAll(blameWords)].map((m) => m[0].toLowerCase()))].slice(0, 2)
+// Only what is said about people. "A crazy week", "the report was useless" and "I had no idea" are fine.
+const person =
+  '(?:he|she|they|you|boss|managers?|supervisor|lead|director|colleagues?|coworkers?|team|teammates?|clients?|customers?|people|company|workplace|culture|guy|person)'
+const harshWords = '(?:incompetent|lazy|useless|stupid|clueless|hopeless|toxic|crazy|terrible)'
+const blameWords = [
+  new RegExp(
+    '\\b' +
+      person +
+      "(?: (?:was|were|is|are)|'(?:s|re))(?: (?:just|so|very|really|pretty|completely|totally|always|a|an))* (" +
+      harshWords +
+      ')\\b',
+    'gi',
+  ),
+  new RegExp('\\b(' + harshWords + ' ' + person + ')\\b', 'gi'),
+  /\b(idiots?|(?:his|her|their|your) (?:own )?(?:fault|mistake)|(?:he|she|they|manager|boss|team) (?:was|were) to blame)\b/gi,
+  // The same words about yourself are honest, so the subject counts.
+  /(?<!\b(?:i|we|i'd|we'd|and) )\b(never listen(?:s|ed)|(?:didn't|did not|doesn't) care(?! for)|had no (?:idea|clue))\b/gi,
+]
+export function blame(raw) {
+  const text = plainText(raw)
+  return [
+    ...new Set(blameWords.flatMap((r) => [...text.matchAll(r)].map((m) => m[1].toLowerCase()))),
+  ].slice(0, 2)
+}
 const ours = (t) => count(t, /\b(?:[Ww]e|WE|[Oo]ur|us)\b/g)
 const mine = (t) => count(t, /\bi\b(?!\.e)|\b(?:my|me|myself)\b/gi)
 const choices =
-  /\b(decid|decision|chose|choos|picked|instead|rather|because|disagree|option|risk|trade|but\b|however|although|pushed back|refus|declin|convinc|persuad|argu|worr|whether|compromis|priorit|versus|vs\b|so that|until)/i
+  /\b(decid|decision|chose|choos|picked|instead|rather|because|disagree|option|risk|trade|but\b|however|although|pushed back|refus|declin|convinc|persuad|argu|worr|consider|could have|hesitat|doubt|suggest|whether|compromis|priorit|versus|vs\b|so that|until)/i
 const amounts =
-  /\d|\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|dozen|half|third|quarter|twice|double[ds]?|tripled|hundreds?|thousands?|percent|zero|none|nobody|no one|everyone|all of)\b/i
+  /\d|\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|dozen|half|third|quarter|twice|double[ds]?|tripled|hundreds?|thousands?|percent|zero|none|nobody|no one|every (?:day|week|time))\b/i
 const visible =
-  /\b(stopped|still (?:use|using|do|run|work|there|in use)|signed|renewed|stayed|passed|faster|slower|shorter|longer|cheaper|quicker|fewer|less|dropped|fell|rose|grew|finished|delivered|opened|approved|came back|returned|on time|no longer|not once|thank|hired|promoted|failed|lost|won|cancel|didn't work|did not work|asked (?:me|us|for)|copied)/i
+  /\b(stopp?ed|still|shipped|launched|merged|moved|agreed|adopted|every day|daily|caught|apologi[sz]ed|took over|started using|signed|renewed|stayed|passed|faster|slower|shorter|longer|cheaper|quicker|fewer|less|dropped|fell|rose|grew|finished|delivered|opened|approved|came back|returned|on time|no longer|not once|thank|hired|promoted|failed|lost|won|cancel|didn't work|did not work|asked (?:me|us|for)|copied)/i
+// A claim about how much something changed. A signed contract needs no proof, and neither does a head count.
+const change =
+  /%|\b(percent|from\b.{1,40}\bto\b|half|twice|double[ds]?|tripled|faster|slower|shorter|longer|cheaper|quicker|fewer|less|cut|saved?|reduced|increased|improved|dropped|fell|rose|grew|went (?:up|down))\b/i
 const proof =
-  /\b(count|measur|track|timed|compar|survey|report|logs?\b|logged|record|check|ask|told|said|say|saw|see|notic|spreadsheet|dashboard|data\b|list|review|invoice|test|feedback|wrote|thank|confirm|according|kept|receipt|score|grade|email|message|call)/i
+  /\b(count|measur|track|timed|compar|survey|report|logs?\b|logged|record|check|ask|told|said|say|saw|see|notic|spreadsheet|dashboard|data\b|list|review|invoice|test|feedback|wrote|thank|confirm|according|watched|trace|monitor|analytics|estimate|roughly|kept|receipt|score|grade|email|message|call)/i
 const cliche =
-  /\b(communication is (?:key|important)|teamwork (?:is|makes)|hard work|never give up|always do (?:my|your) best|anything is possible|be more careful|believe in yourself)\b/i
-const list = (found) => found.map((w) => '“' + w + '”').join(' and ')
+  /\b(communication is (?:key|important)|teamwork (?:is|makes)|hard work (?:pays|always|beats)|never give up|always do (?:my|your) best|anything is possible|be more careful|believe in yourself)\b/i
+const list = (found) =>
+  found
+    .map((w) => '“' + w + '”')
+    .join(', ')
+    .replace(/, (?=[^,]*$)/, ' and ')
 
 // Notes for one story: { id, field, title, why, how }. Every one can be ignored.
 export function notes(story) {
@@ -82,6 +111,8 @@ export function notes(story) {
   const add = (id, field, title, why, how) => out.push({ id, field, title, why, how })
   const n = Object.fromEntries(fields.map((f) => [f.id, words(story[f.id])]))
   const text = Object.fromEntries(fields.map((f) => [f.id, plainText(story[f.id])]))
+
+  const all = fields.map((f) => text[f.id]).join(' ')
 
   if (n.situation > 55)
     add(
@@ -143,7 +174,7 @@ export function notes(story) {
         'There’s no number and no visible change here yet, so the result is hard to picture.',
         'Use a count, a date or something a person did. If you don’t have one, say what you noticed.',
       )
-    else if (!proof.test(text.result))
+    else if (change.test(text.result) && !proof.test(text.result))
       add(
         'proof',
         'result',
@@ -160,8 +191,11 @@ export function notes(story) {
       'A general lesson is easy to forget. A habit is easy to believe.',
       'What do you do now that you didn’t do before?',
     )
+  // Each word is mentioned once, in the part where a stranger meets it first.
+  const seen = new Set()
   for (const f of fields) {
-    const terms = jargon(story[f.id])
+    const terms = jargon(story[f.id]).filter((w) => !seen.has(w.toLowerCase()) && !explains(all, w))
+    for (const w of terms) seen.add(w.toLowerCase())
     if (terms.length)
       add(
         'jargon',
@@ -181,13 +215,16 @@ export function notes(story) {
       )
   }
   const total = storySeconds(story)
+  const setup = n.situation + n.task > 45
   if (total > 150)
     add(
       'length',
       'all',
       'Out loud, this takes about ' + about(total),
       'Two minutes is a good length. After that, people start to wait for the end.',
-      'Shorten the situation first. Keep your choice and the result.',
+      setup
+        ? 'Shorten the situation first. Keep your choice and the result.'
+        : 'Leave out steps that they can ask about. Keep your choice and the result.',
     )
   return out
 }
@@ -301,6 +338,7 @@ export function findPauses(samples, rate, shortest = 3) {
   return { silent: false, pauses }
 }
 export function pauseNote(found) {
+  if (found?.failed) return 'This browser couldn’t measure the pauses. You can still listen to it.'
   if (!found) return 'Pauses couldn’t be measured. There’s too much sound in the background.'
   if (found.silent) return 'This recording is almost silent. Check which microphone your browser uses.'
   if (!found.pauses.length) return 'No pause longer than 3 seconds.'
