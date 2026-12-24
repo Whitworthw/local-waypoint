@@ -126,6 +126,26 @@ assert.deepEqual(engine.jargon('I CALLED THEM ALL AND THEY CAME BACK'), [], 'Cap
 assert.deepEqual(engine.blame('It was their fault. She never listened.'), ['their fault', 'never listened'])
 assert.deepEqual(engine.blame('It was my fault, and my mistake.'), [])
 
+// Ordinary sentences get no note.
+for (const words of [
+  'I had no idea how it worked.',
+  'I refused to sign it, and it was a crazy week.',
+  'The old report was useless, and lazy loading of images was off.',
+  'We store toxic chemicals.',
+])
+  assert.deepEqual(engine.blame(words), [], words)
+assert.deepEqual(engine.blame('My boss was useless.'), ['useless'])
+assert.deepEqual(engine.jargon('Utilization rose, and I did NOT touch the CSS or the API bandwidth.'), [])
+for (const result of [
+  'The customer renewed for another year.',
+  'We opened with 14 people in the room.',
+  'It didn’t work, and we lost the client.',
+])
+  assert.deepEqual(ids({ ...fine, result }), [], result)
+const twice = { ...fine, task: 'I had to report the KPI.', result: 'The KPI was on time. I checked it.' }
+assert.equal(ids(twice).filter((id) => id === 'jargon').length, 1, 'A word is mentioned once')
+assert.match(engine.pauseNote({ failed: true }), /browser/)
+
 // Ignoring a note lasts, and it survives the cleaning of saved work.
 let s = story({ ...fine, result: 'It went really well and people were happy.', tags: ['deadline'] })
 s = { ...s, tags: engine.setQuiet(s, 'number', true) }

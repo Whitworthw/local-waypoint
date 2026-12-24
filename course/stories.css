@@ -661,6 +661,16 @@
     border-top: 1px solid var(--line);
   }
 }
+@media (max-width: 359px) {
+  .storiesPick {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .storiesMove .btn {
+    gap: 6px;
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+}
 @media print {
   [data-page='stories'] {
     --bg: #fff;

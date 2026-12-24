@@ -71,7 +71,8 @@ export default [
         success: 'You can see what each story shows. Now write six notes of your own in the same format.',
         hint: 'Ask what the note mainly shows: two sides, your mistake, or a problem that you took on.',
         takeaway: 'Prepare stories, not answers. Then choose the one that fits.',
-        challenge: 'Write three notes from your own work, one for each column.',
+        challenge:
+          'Write three notes from your own work, one for each column. The story bank on the Careers page helps you turn them into full stories.',
         model:
           'Conflict: I wanted to delay a release and the producer did not. We listed the three open problems and fixed the one that could lose data. Failure: I did not ask who used an old report and turned it off, and finance missed a deadline. Now I ask first and wait two weeks. Ownership: new people needed three days to set up their computers, so I wrote a script, and now it takes an hour.',
       },

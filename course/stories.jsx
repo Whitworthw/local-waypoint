@@ -18,7 +18,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react'
-import { day, download, extras, keep, lessonById, markDay } from './progress'
+import { day, download, extras, keep, lessonById, markDay, problem } from './progress'
 import { Bar, href } from './shared'
 import { tone } from './flair'
 import { cultures } from './careers-data.js'
@@ -81,20 +81,16 @@ import {
 // address on this page starts a new component, and the next one must see the latest words.
 const unsaved = new Map()
 let timer
+// An empty new story isn't worth a place in the list. A saved one that was emptied on purpose is.
+const worthSaving = (s) => s.gone || hasText(s) || extras.stories.items.some((x) => x.id === s.id)
 function flush() {
   clearTimeout(timer)
-  const changed = [...unsaved.values()].filter((s) => s.gone || hasText(s))
+  const changed = [...unsaved.values()].filter(worthSaving)
   if (!changed.length) return
   for (const s of changed) unsaved.delete(s.id)
   keep('stories', { items: place(extras.stories.items, changed) })
 }
-const allStories = () =>
-  live(
-    place(
-      extras.stories.items,
-      [...unsaved.values()].filter((s) => s.gone || hasText(s)),
-    ),
-  )
+const allStories = () => live(place(extras.stories.items, [...unsaved.values()].filter(worthSaving)))
 const findStory = (id) => {
   const story = unsaved.get(id) || extras.stories.items.find((s) => s.id === id)
   return story && !story.gone ? story : null
@@ -275,7 +271,9 @@ function Card({ story, runs }) {
       <strong>{nameOf(story)}</strong>
       <small>
         {done
-          ? 'Ready · about ' + about(storySeconds(story)) + (told ? ' · told ' + told + '×' : '')
+          ? 'Ready · about ' +
+            about(storySeconds(story)) +
+            (told ? ' · told ' + (told === 1 ? 'once' : told + ' times') : '')
           : 'Next: ' + fieldById[next].name.toLowerCase()}
       </small>
       <Tags story={story} />
@@ -434,8 +432,8 @@ function Notes({ story, field, changed }) {
   const quiet = quietOf(story)
   const here = (list) => (field ? list.filter((n) => n.field === field) : list)
   const all = here(activeNotes({ ...settled, tags: story.tags }))
-  // Two at a time while writing. More would feel like a red pen.
-  const shown = field ? all.slice(0, 2) : all
+  // Two at a time. More would feel like a red pen.
+  const shown = all.slice(0, 2)
   const hidden = here(notes(settled)).filter((n) => quiet.includes(n.id))
   const started = field ? filled(story, field) : true
   return (
@@ -535,7 +533,7 @@ function Write({ id, field }) {
                 ? 'About ' + about(seconds) + ' out loud. Around ' + field.aim + ' is typical.'
                 : 'Around ' + field.aim + ' seconds out loud is typical.'}
             </small>
-            <small>{hasText(story) ? (saved ? 'Saved' : 'Saving…') : ''}</small>
+            <small>{!worthSaving(story) ? '' : !saved ? 'Saving…' : problem ? 'Not saved' : 'Saved'}</small>
           </div>
           <div className="row between storiesMove">
             {at > 0 ? (
@@ -995,7 +993,7 @@ async function readPauses(blob) {
     const sound = await context.decodeAudioData(await blob.arrayBuffer())
     return findPauses(sound.getChannelData(0), sound.sampleRate)
   } catch {
-    return null
+    return { failed: true }
   }
 }
 function useRecorder() {
@@ -1014,6 +1012,8 @@ function useRecorder() {
     if (now.alive) setClip(null)
   }
   const cancel = () => {
+    now.ask = null
+    setError('')
     if (now.recorder?.state === 'recording') {
       now.recorder.onstop = null
       now.recorder.ondataavailable = null
@@ -1045,14 +1045,16 @@ function useRecorder() {
       return false
     }
     set('asking')
+    const ask = (now.ask = {})
     try {
       const sound = await navigator.mediaDevices.getUserMedia({ audio: true })
-      now.stream = sound
-      // The permission question can take a while. The page may be gone by then.
-      if (!now.alive) {
-        free()
+      // The permission question can take a while. The page may be gone by then, or they started without it.
+      if (!now.alive || now.ask !== ask) {
+        for (const track of sound.getTracks()) track.stop()
         return false
       }
+      now.stream = sound
+      now.stopping = false
       const type = ['audio/webm;codecs=opus', 'audio/mp4'].find((t) => MediaRecorder.isTypeSupported(t))
       const parts = []
       const recorder = new MediaRecorder(sound, type ? { mimeType: type } : undefined)
@@ -1068,6 +1070,8 @@ function useRecorder() {
         const blob = new Blob(parts, { type: recorder.mimeType || type || '' })
         const url = (now.url = URL.createObjectURL(blob))
         setClip({ url, pauses: undefined })
+        if (!now.stopping)
+          setError('The microphone was cut off, so the recording ends early. Your time still counts.')
         const pauses = await readPauses(blob)
         if (now.alive && now.url === url) setClip({ url, pauses })
       }
@@ -1076,15 +1080,16 @@ function useRecorder() {
       set('on')
       return true
     } catch (e) {
+      if (!now.alive || now.ask !== ask) return false
       free()
       now.recorder = null
-      if (!now.alive) return false
       set('idle')
       setError(micError(e))
       return false
     }
   }
   const stop = () => {
+    now.stopping = true
     if (now.recorder?.state === 'recording') now.recorder.stop()
   }
   return { state, error, clip, stream, start, stop, cancel, discard }
@@ -1198,6 +1203,12 @@ function Ask({ q, preset }) {
   useEffect(() => {
     if (stage === 'answer' && seconds >= longest) finish()
   })
+  // Nobody touches the screen while they talk, and a phone that falls asleep cuts off the microphone.
+  useEffect(() => {
+    if (stage !== 'answer') return
+    const lock = navigator.wakeLock?.request('screen').catch(() => null)
+    return () => lock?.then((l) => l?.release())
+  }, [stage])
   const check = (id, on) => {
     const next = { ...run, marks: on ? [...run.marks, id] : run.marks.filter((m) => m !== id) }
     setRun(next)
@@ -1243,7 +1254,7 @@ function Ask({ q, preset }) {
                   onClick={() => setStory(story === s.id ? '' : s.id)}
                 >
                   {nameOf(s)}
-                  {fits.includes(s) && <small>fits</small>}
+                  {fits.includes(s) && <small> fits</small>}
                 </button>
               ))}
             </div>
@@ -1251,7 +1262,13 @@ function Ask({ q, preset }) {
             <p>No stories written yet? Tell the first real moment that comes to mind.</p>
           )}
           <div className="row wrapButtons">
-            <button className="btn primary" onClick={begin} disabled={mic.state === 'asking'}>
+            <button
+              className="btn primary"
+              onClick={() => {
+                mic.cancel()
+                begin()
+              }}
+            >
               <Clock3 />
               Start answering
             </button>
@@ -1264,8 +1281,8 @@ function Ask({ q, preset }) {
             {(mic.error || hint) && <p className="storiesAlert">{mic.error || hint}</p>}
           </div>
           <small>
-            A recording stays in this tab’s memory. It’s never saved or sent, and it’s gone when you leave
-            this question.
+            Your recording stays in this tab. It’s never saved, sent or put in a backup, and it’s gone when
+            you leave or start again.
           </small>
         </section>
       )}
@@ -1277,6 +1294,7 @@ function Ask({ q, preset }) {
           </div>
           <Track value={Math.min(1, seconds / answerFor)} over={seconds >= answerFor} />
           {mic.stream && <Level stream={mic.stream} />}
+          <div role="alert">{mic.error && <p className="storiesAlert">{mic.error}</p>}</div>
           <button className="btn primary storiesStop" ref={stopButton} onClick={finish}>
             <Square fill="currentColor" />
             I’m done
@@ -1307,10 +1325,9 @@ function Ask({ q, preset }) {
               <>
                 <Player url={mic.clip.url} />
                 <p role="status">
-                  {mic.clip.pauses === undefined
-                    ? 'Listening for long pauses…'
-                    : pauseNote(mic.clip.pauses)}
+                  {mic.clip.pauses === undefined ? 'Looking for long pauses…' : pauseNote(mic.clip.pauses)}
                 </p>
+                <small>Measured by loudness only. The app doesn’t know what you said.</small>
                 <button className="btn small" onClick={mic.discard}>
                   <Trash2 />
                   Delete the recording
