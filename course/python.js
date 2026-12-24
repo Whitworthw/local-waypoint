@@ -1,3 +1,6 @@
+'use strict'
+// The line above has to stay: in the built app the modules become one plain script, and without it
+// `this` in a method of a string would be a String object.
 // Runs Python in the browser, offline. python-parse.js reads the code, python-compile.js turns it into
 // JavaScript, and python-core.js, python-text.js, python-lib.js and python-modules.js are what that runs on.
 import { parse, parseExpression, PySyntaxError } from './python-parse.js'
