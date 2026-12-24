@@ -2605,3 +2605,8 @@ kbd {
 .planLine .btn {
   margin-top: 14px;
 }
+@media (max-width: 800px) {
+  .hero:has(.heroNote):before {
+    opacity: 0.4;
+  }
+}
