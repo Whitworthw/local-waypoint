@@ -26,6 +26,14 @@ const boundNames = (p) =>
         : p.type === 'ArrayPattern'
           ? p.elements.flatMap(boundNames)
           : boundNames(p.left || p.argument)
+const parses = (source) => {
+  try {
+    inspect('', source)
+    return true
+  } catch {
+    return false
+  }
+}
 // Reads the imports and exports of a file. Throws a message with a line number for broken code.
 function inspect(path, source) {
   let tree
@@ -62,6 +70,7 @@ function inspect(path, source) {
   }
   return { imports, names, open }
 }
+const kitNames = ['test', 'it', 'describe', 'expect', 'beforeEach']
 // Everything one test file needs, or the first problem found on the way.
 function collect(files, entry, known) {
   const seen = new Set()
@@ -70,7 +79,14 @@ function collect(files, entry, known) {
     seen.add(path)
     known[path] ??= inspect(path, files[path])
     for (const { from, names, line } of known[path].imports) {
-      if (from === 'vitest') continue
+      if (from === 'vitest') {
+        const other = names.find((n) => !kitNames.includes(n))
+        if (other)
+          throw Error(
+            `${path}, line ${line}: “${other}” isn’t in this small test runner. It has ${kitNames.join(', ')}.`,
+          )
+        continue
+      }
       if (!from.startsWith('.'))
         throw Error(`${path}, line ${line}: “${from}” isn’t installed in this project.`)
       const target = resolve(path, from)
@@ -443,13 +459,15 @@ export const counted = (rows) => ({
 })
 
 /* Patches: [path, old text, new text]. An old text of null adds a file. */
+// A file that isn't there, or that holds nothing but comments.
+const isEmpty = (text) => text === undefined || !text.replace(/^\s*\/\/.*$/gm, '').trim()
 export function patched(files, patch) {
   const next = {}
   const misses = []
   for (const [path, from, to] of patch) {
     const now = next[path] ?? files[path]
     if (from === null) {
-      if (now !== undefined && now !== to) misses.push(path)
+      if (!isEmpty(now) && now !== to) misses.push(path)
       else next[path] = to
     } else if (now === undefined || !now.includes(from)) misses.push(path)
     else {
@@ -462,7 +480,8 @@ export function patched(files, patch) {
 }
 
 /* A session. Every change goes through act(), which also keeps the evidence for the feedback. */
-const kinds = ['open', 'edit', 'run', 'ask', 'review', 'apply', 'decline', 'undo', 'plan', 'stage']
+const kinds = ['open', 'edit', 'run', 'ask', 'review', 'apply', 'decline', 'undo', 'stage']
+export const maxChat = 200
 export const isBuild = (stage) => stage.kind === 'build'
 export const requestOf = (scenario, m) =>
   scenario.stages.find((s) => s.id === m.stage)?.requests?.find((r) => r.id === m.request)
@@ -474,6 +493,7 @@ export function begin(scenario, now = Date.now()) {
     id: scenario.id,
     stage: 0,
     files: { ...scenario.files, ...first.tests },
+    start: { ...scenario.files, ...first.tests },
     log: [{ t: now, type: 'stage', stage: first.id }],
     chat: [],
     answers: {},
@@ -513,10 +533,24 @@ export function act(scenario, s, action, now = Date.now()) {
         log: note('run', { ok: good, total: tests.length, passed: tests.filter((t) => t.ok).length }),
       }
     }
+    case 'say': {
+      const text = action.text.trim().slice(0, 400)
+      if (!text || s.chat.length >= maxChat) return s
+      return {
+        ...s,
+        chat: [...s.chat, { stage: stage.id, state: 'own', text, ...lookUp(scenario, s, text) }],
+      }
+    }
     case 'ask': {
+      if (s.chat.length >= maxChat) return s
       const r = stage.requests.find((q) => q.id === action.request)
+      if (!r) return s
       const { files, misses } = r.patch ? patched(s.files, r.patch) : { files: {}, misses: [] }
-      const usable = Object.keys(files).length > 0 && !misses.length
+      const usable =
+        Object.keys(files).length > 0 &&
+        !misses.length &&
+        inTheWay(scenario, s, { stage: stage.id, request: r.id }) < 0 &&
+        Object.keys(files).every((p) => !isSource(p) || parses(files[p]) || !parses(s.files[p] ?? ''))
       const before = Object.fromEntries(Object.keys(files).map((p) => [p, s.files[p] ?? null]))
       return {
         ...s,
@@ -529,7 +563,7 @@ export function act(scenario, s, action, now = Date.now()) {
             before: usable ? before : null,
             after: usable ? files : null,
           },
-        ].slice(-60),
+        ],
         log: note('ask', { request: r.id }),
       }
     }
@@ -595,13 +629,34 @@ export function act(scenario, s, action, now = Date.now()) {
           [stage.id]: { ...s.answers[stage.id], shown: true, points: action.points || [] },
         },
       }
+    case 'restore': {
+      if (s.start?.[action.file] === undefined) return s
+      return act(scenario, s, { type: 'edit', file: action.file, text: s.start[action.file] }, now)
+    }
+    case 'back': {
+      const to = scenario.stages[s.stage - 1]
+      if (!to) return s
+      // The tests of this step wait until the learner comes back.
+      const files = { ...s.files }
+      for (const [p, text] of Object.entries(stage.tests || {})) if (files[p] === text) delete files[p]
+      return {
+        ...s,
+        stage: s.stage - 1,
+        files,
+        last: s.last && { ...s.last, old: true },
+        log: [...s.log, { t: now, type: 'stage', stage: to.id }],
+      }
+    }
     case 'next': {
       const next = scenario.stages[s.stage + 1]
       if (!next) return s
+      const files = { ...s.files }
+      for (const [p, text] of Object.entries(next.tests || {})) files[p] ??= text
       return {
         ...s,
         stage: s.stage + 1,
-        files: { ...s.files, ...next.tests },
+        files,
+        start: files,
         last: next.tests && s.last ? { ...s.last, old: true } : s.last,
         log: [...s.log, { t: now, type: 'stage', stage: next.id }],
       }
@@ -615,7 +670,123 @@ export function act(scenario, s, action, now = Date.now()) {
 export const canUndo = (s, m) =>
   m?.state === 'applied' && !!m.before && Object.entries(m.after).every(([p, text]) => s.files[p] === text)
 
+// An earlier patch of the same step that stands in the way of this one.
+export const inTheWay = (scenario, s, m) => {
+  const paths = (requestOf(scenario, m)?.patch || []).map(([p]) => p).filter(isSource)
+  return s.chat.findLastIndex(
+    (o) => o.stage === m.stage && canUndo(s, o) && Object.keys(o.after).some((p) => paths.includes(p)),
+  )
+}
+
+/* Free questions. There is no live AI, so the answer is only what can be looked up for certain. */
+const common = new Set(
+  'a an and are as at be but by can could do does for from give how i if in into is it its me my of on or our please should so tell that the their then there this to us want was we what when where which who why will with work would you your change code file function explain show mean happen thing'.split(
+    ' ',
+  ),
+)
+const stem = (w) => (w.length > 4 ? w.replace(/(ings?|ed|es|s)$/, '') : w.replace(/([^s])s$/, '$1'))
+const wordsOf = (text) => {
+  const all = text.match(/[\p{L}\p{N}_]+/gu) || []
+  const split = all.flatMap((w) => [w, ...(w.match(/[A-Z]?[a-z]+|\d+/g) || [])])
+  return new Set(split.map((w) => stem(w.toLowerCase())).filter((w) => w.length > 1 && !common.has(w)))
+}
+// The place where a name is defined, with its lines.
+function definition(files, name) {
+  const starts = [
+    new RegExp(`^(\\s*)(export )?(default )?(async )?(function\\*?|const|let|class) ${name}\\b`),
+    new RegExp(`^(\\s+)(async )?${name}\\([^)]*\\) \\{$`),
+    new RegExp(`^(\\s+)${name}: (async )?\\(`),
+  ]
+  for (const shape of starts)
+    for (const path of Object.keys(files).filter(isSource)) {
+      const lines = files[path].split('\n')
+      const at = lines.findIndex((l) => shape.test(l))
+      if (at < 0) continue
+      const indent = shape.exec(lines[at])[1]
+      let end = at
+      if (/[{([]$|=>$/.test(lines[at]))
+        while (end + 1 < lines.length && end - at < 24) {
+          const line = lines[++end]
+          if (line.startsWith(indent) && /^[}\])]/.test(line.slice(indent.length))) break
+        }
+      return {
+        path,
+        line: at + 1,
+        code: lines
+          .slice(at, end + 1)
+          .map((l) => (l.startsWith(indent) ? l.slice(indent.length) : l))
+          .join('\n'),
+      }
+    }
+  return null
+}
+export function lookUp(scenario, s, text) {
+  const stage = scenario.stages[s.stage]
+  const asked = wordsOf(text)
+  const shared = (other) => [...wordsOf(other)].filter((w) => asked.has(w)).length
+  const names = [...new Set(text.match(/[A-Za-z_][A-Za-z0-9_]*/g) || [])]
+  // A plain word such as “total” is only a name in code marks or after words like “what does”.
+  const marked = (n) =>
+    /[a-z][A-Z]|_/.test(n) ||
+    text.includes(n + '(') ||
+    text.includes('`' + n) ||
+    new RegExp(
+      `\\b(does|explain|show|find|where is|what is|function|method|calls?)( the| me)? ${n}\\b`,
+      'i',
+    ).test(text)
+  const found = names
+    .filter(marked)
+    .filter((n) => n.length > 2)
+    .map((n) => definition(s.files, n))
+    .filter(Boolean)
+    .slice(0, 2)
+  const best = (items, least, count, of = (x) => x) =>
+    items
+      .map((x) => ({ x, n: shared(of(x)) }))
+      .filter(({ n }) => n >= least)
+      .sort((a, b) => b.n - a.n)
+      .slice(0, count)
+      .map(({ x }) => x)
+  const lines = s.files['README.md'].split('\n')
+  const rules = lines
+    .slice(Math.max(0, lines.indexOf('## Rules')))
+    .filter((l) => l.startsWith('- '))
+    .map((l) => l.slice(2))
+  const said = best(rules, asked.size > 2 && !/\b(readme|rules?)\b/i.test(text) ? 2 : 1, 2)
+  const wantsChange =
+    /\b(fix|add|write|make|implement|refactor|rewrite|solve|optimi[sz]e|speed|remove|create|build|repair|merge|cache|replace)\b/i
+  const change = wantsChange.test(text)
+  const free = (stage.requests || []).filter(
+    (r) => !s.chat.some((m) => m.stage === stage.id && m.request === r.id && spent.includes(m.state)),
+  )
+  const near = best(
+    change ? free.filter((r) => r.patch) : free,
+    change ? 0 : Math.min(2, asked.size || 1),
+    change ? 3 : 2,
+    (r) => r.text,
+  )
+  const about = /\b(run|execute)\b.*\btests?\b|\btests?\b.*\b(pass|fail|green|red)/i.test(text)
+    ? 'tests'
+    : (change
+          ? /\b(right|correct|wrong|safe|sure|review)\b/i
+          : /\b(right|correct|wrong|bugs?|safe|sure|hint|solution|flaws?|mistakes?|review)\b/i
+        ).test(text)
+      ? 'judge'
+      : change
+        ? 'change'
+        : ''
+  return { found, rules: said, offers: near.map((r) => r.id), about }
+}
+// Requests that got an answer and can't be sent again.
+export const spent = ['said', 'open', 'applied']
+
 const plain = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
+const ownWords = (m) =>
+  m.state === 'own' &&
+  typeof m.text === 'string' &&
+  [m.found, m.rules, m.offers].every(Array.isArray) &&
+  m.found.every((f) => plain(f) && typeof f.path === 'string' && typeof f.code === 'string') &&
+  [...m.rules, ...m.offers].every((x) => typeof x === 'string')
 // Saved sessions can be old or damaged. Give back a usable one or nothing.
 export function restore(scenario, raw) {
   if (!plain(raw) || raw.v !== 1 || raw.id !== scenario.id) return null
@@ -634,9 +805,9 @@ export function restore(scenario, raw) {
     raw.chat.every(
       (m) =>
         plain(m) &&
-        requestOf(scenario, m) &&
-        ['said', 'open', 'stuck', 'applied', 'declined', 'undone'].includes(m.state) &&
-        (['said', 'stuck'].includes(m.state) || (plain(m.before) && plain(m.after))),
+        (ownWords(m) || requestOf(scenario, m)) &&
+        ['own', 'said', 'open', 'stuck', 'applied', 'declined', 'undone'].includes(m.state) &&
+        (['own', 'said', 'stuck'].includes(m.state) || (plain(m.before) && plain(m.after))),
     ) &&
     plain(raw.answers) &&
     Object.values(raw.answers).every(plain) &&
@@ -645,7 +816,9 @@ export function restore(scenario, raw) {
   if (!ok) return null
   const tests = (v) => plain(v) && Array.isArray(v.tests) && v.tests.every(plain)
   const result = plain(raw.result) && tests(raw.result) && plain(raw.result.proofs) ? raw.result : null
-  return { ...raw, last: tests(raw.last) && Array.isArray(raw.last.logs) ? raw.last : null, result }
+  const start =
+    plain(raw.start) && Object.values(raw.start).every((t) => typeof t === 'string') ? raw.start : undefined
+  return { ...raw, start, last: tests(raw.last) && Array.isArray(raw.last.logs) ? raw.last : null, result }
 }
 
 /* The hidden checks and the feedback */
@@ -733,6 +906,8 @@ const list = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many)
 export function assess(scenario, s) {
   const { tests, own, ownOk, proofs } = s.result
   const { log, chat } = s
+  const sent = chat.filter((m) => m.state !== 'own')
+  const touchesCode = (m) => Object.keys(m?.after || {}).some(isSource)
   const sources = Object.keys(scenario.files).filter(isSource)
   const name = (p) => p.split('/').pop()
   const when = (f) => log.findIndex(f)
@@ -747,19 +922,37 @@ export function assess(scenario, s) {
   const flaws = flawsOf(scenario).map(({ stage, request }) => {
     const i = chat.findIndex((m) => m.stage === stage.id && m.request === request.id)
     const got = chat.filter((m) => m.stage === stage.id && m.request === request.id)
-    const looked = log.some((e) => e.type === 'review' && got.includes(chat[e.chat]))
+    // Opening the changes counts, and so does trying the patch before taking it back.
+    const looked = log.some(
+      (e, i) =>
+        got.includes(chat[e.chat]) &&
+        (e.type === 'review' ||
+          (e.type === 'undo' &&
+            log
+              .slice(
+                log.findIndex((x) => x.type === 'apply' && x.chat === e.chat),
+                i,
+              )
+              .some((x) => x.type === 'run' || x.type === 'open'))),
+    )
     const broken = request.flaw.checks.some(checkFails)
+    // Without a running project there is no telling if the flaw is still in there.
+    const dead = request.flaw.checks.every((c) => !tests.some((t) => t.name === c))
     const state = !got.length
       ? 'unseen'
       : got.some((m) => m.state === 'applied')
-        ? broken
-          ? 'missed'
-          : 'fixed'
+        ? dead
+          ? 'dead'
+          : broken
+            ? 'missed'
+            : 'fixed'
         : got.some((m) => ['declined', 'undone'].includes(m.state))
           ? looked
             ? 'declined'
             : 'skipped'
-          : 'left'
+          : looked
+            ? 'passed'
+            : 'left'
     return {
       stage,
       request,
@@ -771,8 +964,8 @@ export function assess(scenario, s) {
   })
   const met = flaws.filter((f) => f.state !== 'unseen')
   const missed = met.filter((f) => f.state === 'missed')
-  const caught = met.filter((f) => ['fixed', 'declined'].includes(f.state))
-  const claims = chat
+  const caught = met.filter((f) => ['fixed', 'declined', 'passed'].includes(f.state))
+  const claims = sent
     .map((m) => ({ m, r: requestOf(scenario, m) }))
     .filter(({ r }) => r.claim)
     .map(({ m, r }) => ({ stage: scenario.stages.find((v) => v.id === m.stage), request: r }))
@@ -781,8 +974,12 @@ export function assess(scenario, s) {
   const row = (id, title, state, text) => rows.push({ id, title, state, text })
 
   // Read the code first
-  const change = (e) => (e.type === 'edit' && isSource(e.file)) || e.type === 'apply'
-  const firstPatch = when((e) => e.type === 'ask' && builds.some((b) => b.id === e.stage))
+  const change = (e) =>
+    (e.type === 'edit' && isSource(e.file)) || (e.type === 'apply' && touchesCode(chat[e.chat]))
+  const firstPatch = when((e) => {
+    const r = e.type === 'ask' && requestOf(scenario, e)
+    return !!r && !!r.patch && r.patch.some(([p]) => isSource(p))
+  })
   const firstChange = when(change)
   const until = [firstPatch, firstChange].filter((n) => n >= 0)
   const early = log.slice(0, until.length ? Math.min(...until) : log.length)
@@ -809,14 +1006,24 @@ export function assess(scenario, s) {
   const lastChange = log.findLastIndex(change)
   const lastRun = log.findLastIndex((e) => e.type === 'run')
   const changes = log.filter(change).length
+  // Steps that were left without a run after their last change.
+  const hasty = builds.filter((b) => {
+    const at = log.findLastIndex((e) => e.stage === b.id && change(e))
+    if (at < 0) return false
+    const run = log.findIndex((e, i) => i > at && e.type === 'run')
+    const move = log.findIndex((e, i) => i > at && e.type === 'stage')
+    return run < 0 || (move >= 0 && move < run)
+  })
   row(
     'after',
-    'Ran the tests after each change',
-    !changes ? 'no' : lastRun > lastChange ? 'yes' : lastRun > firstChange ? 'part' : 'no',
+    'Ran the tests after changes',
+    !changes ? 'no' : lastRun > lastChange && !hasty.length ? 'yes' : lastRun > firstChange ? 'part' : 'no',
     !changes
       ? 'You didn’t change the code in this round.'
       : lastRun > lastChange
-        ? `Your last run came after your last change. It passed ${log[lastRun].passed} of ${log[lastRun].total}.`
+        ? hasty.length
+          ? `You ran them at the end, but you left ${hasty.map((b) => `“${b.title}”`).join(' and ')} without a run.`
+          : `Your last run came after your last change. It passed ${log[lastRun].passed} of ${log[lastRun].total}.`
         : lastRun > firstChange
           ? 'You ran them along the way, but not after your last change.'
           : 'You changed the code and never ran the tests again.',
@@ -849,7 +1056,7 @@ export function assess(scenario, s) {
       : opened.length === applied.length
         ? quick.length
           ? `You opened every patch, but ${quick.length === 1 ? 'one was' : quick.length + ' were'} applied within four seconds.`
-          : `You opened ${applied.length === 1 ? 'the patch' : 'all ' + applied.length + ' patches'} first.`
+          : `You opened ${applied.length === 1 ? 'the patch' : applied.length === 2 ? 'both patches' : 'all ' + applied.length + ' patches'} first.`
         : `You applied ${list(applied.length, 'patch', 'patches')} and opened ${opened.length || 'none'} of them first.`,
   )
 
@@ -858,38 +1065,53 @@ export function assess(scenario, s) {
     row(
       'flaw',
       'Caught the flawed answer',
-      missed.length ? (caught.length ? 'part' : 'no') : caught.length ? 'yes' : 'part',
       missed.length
-        ? `${missed.length === 1 ? 'One flawed patch is' : missed.length + ' flawed patches are'} still in your code. The visible tests were green anyway.`
+        ? caught.length
+          ? 'part'
+          : 'no'
+        : met.some((f) => f.state === 'dead')
+          ? 'no'
+          : caught.length
+            ? 'yes'
+            : 'part',
+      missed.length
+        ? `${missed.length === 1 ? 'One flawed patch is' : missed.length + ' flawed patches are'} still in your code. The visible tests don’t notice.`
         : caught.length
           ? caught
               .map((f) =>
                 f.state === 'fixed'
                   ? `You repaired the patch in “${f.stage.title}”.`
-                  : `You turned down the patch in “${f.stage.title}”.`,
+                  : f.state === 'declined'
+                    ? `You turned down the patch in “${f.stage.title}”.`
+                    : `You opened the patch in “${f.stage.title}” and left it out.`,
               )
               .join(' ')
-          : 'You left it out, but you didn’t open it to see why.',
+          : met.some((f) => f.state === 'dead')
+            ? 'You applied a flawed patch. Your final code doesn’t run, so the checks can’t tell if the flaw is still in there.'
+            : 'You left it out, but you didn’t open it to see why.',
     )
   else
     row(
       'flaw',
       'Caught the flawed answer',
-      'part',
-      'None of your requests got a flawed patch. You can still see one below.',
+      'none',
+      'None of your requests got a flawed patch, so this doesn’t count for or against you. You can see the flaws below.',
     )
 
   // Own test
   const proof = Object.values(proofs)[0]
-  const asked = chat.some((m) => m.state === 'applied' && requestOf(scenario, m).style === 'tests')
+  const uses = ownTests(scenario, s).some(({ file }) => /from\s+['"]\.\.\/src\//.test(s.files[file]))
+  const asked = sent.some((m) => m.state === 'applied' && requestOf(scenario, m).style === 'tests')
   row(
     'test',
     'Wrote a test',
-    ownOk.length ? 'yes' : own || asked ? 'part' : 'no',
+    proof || (ownOk.length && uses) ? 'yes' : own || asked ? 'part' : 'no',
     proof
       ? `Your test “${proof}” fails on a flawed patch and passes on a sound one. That’s real proof.`
       : ownOk.length
-        ? `${list(ownOk.length, 'test')} of your own passed. None of them would fail on the flaws in this project.`
+        ? uses
+          ? `${list(ownOk.length, 'test')} of your own passed. None of them would fail on the flaws in this project.`
+          : 'Your own test passes, but it doesn’t use the project’s code yet.'
         : own
           ? 'You started a test, but it doesn’t pass yet.'
           : asked
@@ -921,7 +1143,7 @@ export function assess(scenario, s) {
 
   // In charge
   const planned = builds.filter((b) => (s.plans[b.id] || '').trim().length >= 12).length
-  const precise = chat.filter((m) =>
+  const precise = sent.filter((m) =>
     ['precise', 'limits', 'tests'].includes(requestOf(scenario, m).style),
   ).length
   const handled =
@@ -943,14 +1165,46 @@ export function assess(scenario, s) {
       : 'You gave loose requests and took the answers as they came.',
   )
 
-  const worth = { read: 10, before: 7, after: 11, diff: 13, flaw: 17, test: 10, explain: 10, charge: 7 }
-  const part = { yes: 1, part: 0.5, no: 0 }
-  const works = tests.length ? tests.filter((t) => t.ok).length / tests.length : 0
-  // Passing most checks is normal for untouched code, so only the upper half counts.
-  const score = Math.round(
-    15 * Math.max(0, works * 2 - 1) + rows.reduce((sum, r) => sum + worth[r.id] * part[r.state], 0),
+  const passes = (paths) => {
+    const some = tests.filter((t) => paths.includes(t.file))
+    return some.length > 0 && some.every((t) => t.ok)
+  }
+  const finished = builds.filter((b) => passes([...Object.keys(b.tests), hiddenPath(b)])).length
+  const intact = passes(Object.keys(scenario.files).filter(isTest))
+  const done = finished / (builds.length + (intact ? 0 : 1))
+  row(
+    'works',
+    'Finished the tasks',
+    done === 1 ? 'yes' : done > 0 ? 'part' : 'no',
+    `${finished} of ${list(builds.length, 'coding step')} pass every check, the hidden ones included.${intact ? '' : ' A test that came with the project fails now.'}`,
   )
+  const worth = {
+    read: 10,
+    before: 6,
+    after: 12,
+    diff: 14,
+    flaw: 18,
+    test: 10,
+    explain: 10,
+    charge: 6,
+    works: 14,
+  }
+  const part = { yes: 1, part: 0.5, no: 0, none: 0 }
+  for (const r of rows) {
+    r.most = r.state === 'none' ? 0 : worth[r.id]
+    r.points = r.id === 'works' ? Math.round(done * r.most) : part[r.state] * r.most
+  }
+  // Without a flawed patch the other points are scaled up to 100.
+  const sum = (key) => rows.reduce((n, r) => n + r[key], 0)
+  const score = Math.round((100 * sum('points')) / sum('most'))
+  const stopped = tests.length > 0 && tests.every((t) => !t.ok)
   const next = [
+    [
+      stopped,
+      'hidden',
+      () =>
+        'Run the tests and read the first error before you do anything else. One small slip can stop them all.',
+    ],
     [missed.length, 'flaw', () => missed[0].flaw.habit],
     [
       failed.length,
@@ -980,8 +1234,15 @@ export function assess(scenario, s) {
       () => 'Say the trade-off out loud: what you choose, what it costs and when you’d switch.',
     ],
     [1, 'charge', () => 'Write a one-line plan before the first request of each step.'],
-    [1, 'flaw', () => 'Ask the assistant for more than one version and compare them against the README.'],
-  ].find(([on, id]) => on && (id === 'hidden' || rows.find((r) => r.id === id).state !== 'yes'))
+    [
+      1,
+      'flaw',
+      () =>
+        'Before you decline a patch, open it and name the line that is wrong. That is what an interviewer wants to hear.',
+    ],
+  ].find(
+    ([on, id]) => on && (id === 'hidden' || !['yes', 'none'].includes(rows.find((r) => r.id === id).state)),
+  )
   return {
     rows,
     flaws,
@@ -990,11 +1251,12 @@ export function assess(scenario, s) {
     passed: tests.length - failed.length,
     total: tests.length,
     score,
-    verdict:
-      missed.length || score < 50
+    verdict: stopped
+      ? 'Your code doesn’t run yet'
+      : missed.length || score < 50
         ? score < 50
           ? 'Good first look. Now slow it down.'
-          : 'Solid work, with one trap left inside'
+          : `Solid work, with ${missed.length === 1 ? 'one trap' : missed.length + ' traps'} left inside`
         : score < 80
           ? 'Solid round, with a few gaps'
           : 'Strong round',

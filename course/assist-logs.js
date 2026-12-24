@@ -132,12 +132,12 @@ test('my check', () => {
       look: ['src/parse.js', 'src/report.js'],
       ask: 'The log has this line: `2026-11-03T09:14:07Z GET /health 200 0.8ms`. What happens to it?',
       options: [
-        'It counts as unread, and the report goes on',
         'It becomes an entry with 0.8 ms',
+        'It counts as unread, and the report goes on',
         'It becomes an entry with 0 ms',
         'The script stops with an error',
       ],
-      right: 0,
+      right: 1,
       why: 'The pattern wants whole digits before `ms`, so `0.8ms` doesn’t match. `parseLine` returns null and `parseLog` adds one to `unread`.',
       requests: [
         {

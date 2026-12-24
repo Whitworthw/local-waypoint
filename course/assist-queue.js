@@ -119,12 +119,12 @@ test('my check', async () => {
       look: ['src/queue.js', 'src/send.js'],
       ask: 'Two changes wait. The server answers 503 to the first one, every time. What happens to the second?',
       options: [
-        'It’s sent after the first one has failed four times',
-        'It’s sent while the first one waits',
         'It’s never sent',
+        'It’s sent while the first one waits',
+        'It’s sent after the first one has failed four times',
         'It moves to `failed` together with the first',
       ],
-      right: 0,
+      right: 2,
       why: '`flush` awaits `sendWithRetry` for the first change. After four tries it returns `ok: false`, the change moves to `failed`, and the loop goes on with the second.',
       requests: [
         {

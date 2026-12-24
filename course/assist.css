@@ -148,7 +148,9 @@
 .assistSteps .now {
   background: var(--accent);
 }
-.assistBench .btn.small,
+.assistBench .btn,
+.assistIntro .btn,
+.assistOne .btn,
 .assistReview .btn {
   min-height: 44px;
 }
@@ -256,7 +258,7 @@
   color: var(--quiet);
 }
 .assistLook button {
-  min-height: 32px;
+  min-height: 44px;
   font-weight: 620;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -317,6 +319,36 @@
 .assistPlan textarea {
   font-weight: 450;
   background: var(--panel);
+}
+/* The next action stays in view, however long the task is. */
+.assistAct {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  width: 100%;
+  padding: 12px 0;
+  background: var(--bg);
+}
+.assistPart.is-task {
+  scroll-padding-bottom: 130px;
+}
+.assistTurn:focus {
+  outline: 0;
+}
+.assistTurn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+.assistHint {
+  display: none;
+  font-size: 15px;
+}
+.assistAct p {
+  width: 100%;
 }
 .assistSkip {
   min-height: 44px;
@@ -494,7 +526,7 @@
   padding: 4px 16px 8px;
 }
 .assistResults > .subtle {
-  min-height: 40px;
+  min-height: 44px;
   font-family: Jet, monospace;
   font-size: 13px;
 }
@@ -588,7 +620,7 @@
 }
 .assistSure {
   justify-self: end;
-  min-height: 40px;
+  min-height: 44px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -641,7 +673,58 @@ dialog:has(.assistReview) {
   margin-top: 20px;
 }
 
+/* Own questions */
+.assistOwn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-top: 22px;
+}
+.assistOwn label {
+  grid-column: 1 / -1;
+  font-size: 15px;
+  font-weight: 620;
+}
+.assistOwn input {
+  min-height: 44px;
+  background: var(--panel);
+}
+.assistMine {
+  overflow-wrap: anywhere;
+}
+.assistFound button {
+  min-height: 44px;
+  font:
+    600 13px/1.5 Jet,
+    monospace;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.assistFound pre {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 9px;
+  background: var(--code);
+  border: 1px solid var(--line);
+}
+.assistRestore {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
 /* Feedback */
+.assistScale {
+  margin-bottom: 12px;
+}
+.assistRows li > .assistWorth {
+  flex: none;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .assistOne p {
   max-width: 62ch;
   margin: 6px 0 18px;
@@ -700,6 +783,11 @@ dialog:has(.assistReview) {
     monospace;
   color: var(--quiet);
 }
+.assistWhere,
+.assistDiff,
+.assistFound pre {
+  font-variant-ligatures: none;
+}
 .assistFlaw .assistDiff {
   margin: 8px 0 14px;
   border: 1px solid var(--line);
@@ -735,12 +823,18 @@ dialog:has(.assistReview) {
 @media (min-width: 1000px) {
   .assistBench {
     grid-template:
-      auto minmax(0, 1.15fr) minmax(0, 0.2fr) minmax(0, 0.8fr) / minmax(260px, 320px) minmax(0, 1fr)
+      auto minmax(0, 1.15fr) minmax(0, 0.35fr) minmax(0, 0.65fr) / minmax(260px, 320px) minmax(0, 1fr)
       minmax(310px, 390px);
   }
   .assistTabs,
   .assistSmall {
     display: none;
+  }
+  .assistHint {
+    display: block;
+  }
+  .assistAct {
+    border-top: 1px solid var(--line);
   }
   .assistSteps {
     display: flex;

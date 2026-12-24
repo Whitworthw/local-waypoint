@@ -23,9 +23,13 @@ const test = async (p, passed, total) => {
   await p.locator('.assistBar').getByRole('button', { name: 'Run tests' }).click()
   await p.getByText(`${passed} of ${total} tests passed`).waitFor()
 }
-const answer = async (p, i) => {
+const answer = async (p, id, ok = true) => {
   await part(p, 'Task')
-  await p.locator('.assistOptions button').nth(i).click()
+  const { right } = byId(id).stages[0]
+  await p
+    .locator('.assistOptions button')
+    .nth(ok ? right : (right + 1) % 4)
+    .click()
   await next(p)
 }
 const next = async (p) => {
@@ -59,7 +63,7 @@ const checks = {
     await p.setViewportSize({ width: 320, height: 640 })
     await open(p, 'cart')
     for (const name of [/^products\.js/, /^discounts\.js/, /^cart\.js/]) await file(p, name)
-    await answer(p, 0)
+    await answer(p, 'cart')
     await part(p, 'Task')
     await p.getByLabel(/Your plan/).fill('Add to the quantity inside the map')
     await test(p, 4, 5)
@@ -93,7 +97,7 @@ const checks = {
   },
   async 'accepting everything blindly'(p) {
     await open(p, 'queue')
-    await answer(p, 1)
+    await answer(p, 'queue', false)
     await ask(p, 'queue', 'final', 'precise')
     await card(p, 'Apply').click()
     await next(p)
@@ -136,7 +140,7 @@ const checks = {
   },
   async 'editing a patch before it goes in'(p) {
     await open(p, 'booking')
-    await answer(p, 0)
+    await answer(p, 'booking')
     await test(p, 3, 4)
     await ask(p, 'booking', 'touching', 'loose')
     await card(p, 'Open the changes').click()
@@ -179,7 +183,7 @@ const checks = {
   },
   async 'work is saved, can be started over and survives damage'(p) {
     await open(p, 'logs')
-    await answer(p, 0)
+    await answer(p, 'logs')
     await ask(p, 'logs', 'p95', 'loose')
     await file(p, /^stats\.js/)
     await code(p).click()
@@ -224,11 +228,49 @@ const checks = {
     await test(p, 0, 1)
     await p.getByText(/src\/products\.js, line \d+: Unexpected token/).waitFor()
     // A patch no longer fits when the code around it is gone.
-    await answer(p, 0)
+    await answer(p, 'cart')
     await file(p, /^cart\.js/)
     await code(p).fill('export const emptyCart = () => ({})\n')
     await ask(p, 'cart', 'twice', 'precise')
     await p.getByText('This patch doesn’t fit your version').waitFor()
+  },
+  async 'own words, own files and swapping patches'(p) {
+    await open(p, 'cart')
+    const say = async (text) => {
+      await part(p, 'Assistant')
+      await p.getByLabel('Or ask in your own words').fill(text)
+      await p.keyboard.press('Enter')
+    }
+    const last = p.locator('.assistTurn').last()
+    await say('What is the weather like?')
+    assert.match(await last.innerText(), /I can’t answer that here/)
+    await say('what does discountFor do')
+    assert.match(await last.innerText(), /src\/discounts\.js, line 7[\s\S]*Math\.min/)
+    await answer(p, 'cart')
+    await say('Write a fix for the quantity in addItem')
+    await last.getByRole('button', { name: byId('cart').stages[1].requests[0].text }).click()
+    await card(p, 'Apply').click()
+    await ask(p, 'cart', 'twice', 'precise')
+    await p.getByText('an earlier patch changed the same code').waitFor()
+    await p.getByRole('button', { name: 'Swap the earlier patch' }).click()
+    await card(p, 'Apply').click()
+    await test(p, 5, 5)
+    await p.reload()
+    await p.getByText('Taken back').waitFor()
+    await p.getByRole('button', { name: 'Back to step 1' }).click()
+    await p.getByRole('button', { name: 'Next step' }).click()
+    await test(p, 5, 5)
+    await open(p, 'booking')
+    await answer(p, 'booking')
+    await next(p)
+    await p.getByRole('button', { name: 'Create repeat.js yourself' }).click()
+    const source = byId('booking').stages[2].requests.find((r) => r.sound).patch[0][2]
+    await code(p).fill(source)
+    await test(p, 5, 6)
+    await p.getByRole('button', { name: 'Back to step 2' }).click()
+    await ask(p, 'booking', 'touching', 'limits')
+    await card(p, 'Apply').click()
+    await test(p, 4, 4)
   },
   async 'keyboard works on a small screen'(p) {
     await p.setViewportSize({ width: 390, height: 844 })
