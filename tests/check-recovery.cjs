@@ -73,6 +73,8 @@ const scenarios = {
     await attempts.getByText('Attempt history (200)').waitFor()
     assert.equal(await attempts.locator('details').count(), 0, 'closed history builds nothing')
     await attempts.locator('summary').first().click()
+    // The toggle event comes a moment after the click.
+    await attempts.locator('details').nth(199).waitFor({ state: 'attached' })
     assert.equal(await attempts.locator('details').count(), 200)
     assert.equal(await attempts.locator('pre, .cm-editor').count(), 0, 'closed attempts build nothing')
     await attempts.locator('details summary').first().click()
