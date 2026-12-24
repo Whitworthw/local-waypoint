@@ -4171,7 +4171,7 @@ class SettingsHistory:
     cost: {
       time: 'O(1) on average per call',
       space: 'O(n)',
-      why: 'One discard can undo many changes, but each change is written down once and undone at most once.',
+      why: 'Here n is the number of calls. One discard can undo many changes, but each change is written down once and undone at most once.',
     },
     follow: [
       'What if two people have drafts open at the same time?',

@@ -1,6 +1,6 @@
 # Local Waypoint
 
-Get ready for a job in engineering, data, design, operations or HR in 2027. Turn a job ad into a daily plan, learn in short lessons, solve coding problems and rehearse a real interview round. It all works offline in your browser, on a phone or a computer.
+Get ready for a job in engineering, data, design, operations or HR in 2027. Turn a job ad into a daily plan, learn in short lessons, solve coding problems and rehearse a real interview round. It all works offline in the browser on your computer.
 
 **[Download Local Waypoint for Mac, Windows or Linux](https://github.com/Whitworthw/local-waypoint/releases/latest/download/local-waypoint.zip)** · [Release notes and checksum](https://github.com/Whitworthw/local-waypoint/releases/latest)
 
@@ -29,30 +29,30 @@ That’s it. The course works offline. You can skip Node.js, Git, accounts and A
 
 The full course has 45 modules, 413 lessons, 301 micro-test questions, 90 coding problems and 430 extra JavaScript drills. Pick a role to change the order and scope. A lesson you pass counts everywhere it appears. HR, operations, planning and marketing paths keep coding practice out of the way.
 
-| Role path              | What you’ll practice                                                               | Interview practice                                                                          |
-| ---------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Front-end & UX         | JavaScript, HTML, CSS Grid, DOM events, React, test failures and deployment        | Coding, JavaScript utilities, UI rounds, browser and security, system design, product sense |
-| Design systems         | Tokens, accessible components, migration, platform decisions and adoption          | UI rounds, browser and security, system design, component library depth                     |
-| Creative technology    | Prototyping, motion, keyboard behavior, usability studies and handoff              | UI rounds, creative coding, browser and security, product sense                             |
-| Web & marketing        | Headless CMS design, localization, performance, analytics and experiments          | Marketing technology, browser and security, product sense                                   |
-| AI & customer delivery | Discovery, API integration, webhooks, AI evaluation and pilot rollout              | Building with AI models, customer cases, coding, product sense                              |
-| Engineering management | Capacity, feedback, product tradeoffs, incident response and leadership interviews | Manager interviews, system design, product sense                                            |
-| Back end & full stack  | APIs, data storage, SQL, testing, TypeScript, Vercel and system design             | Python, coding, harder patterns, back-end system design, web security                       |
-| HR & people operations | Structured hiring, onboarding, complaints, reviews, people data and AI rules       | An HR mock round, manager interviews                                                        |
-| Business operations    | Processes, service levels, incidents, forecasts, unit costs and SQL                | An operations mock round, product sense                                                     |
-| Program planning       | Goals, breaking work down, dependencies, risks, status and written decisions       | A planning mock round, product sense                                                        |
+| Role path                  | What you’ll practice                                                               | Interview practice                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Front-end & UX             | JavaScript, HTML, CSS Grid, DOM events, React, test failures and deployment        | Coding, JavaScript utilities, UI rounds, browser and security, system design, product sense    |
+| Design systems             | Tokens, accessible components, migration, platform decisions and adoption          | UI rounds, browser and security, system design, component library depth                        |
+| Creative technology        | Prototyping, motion, keyboard behavior, usability studies and handoff              | UI rounds, creative coding, browser and security, product sense                                |
+| Web & marketing            | Headless CMS design, localization, performance, analytics and experiments          | Marketing technology, browser and security, product sense                                      |
+| AI & customer delivery     | Discovery, API integration, webhooks, AI evaluation and pilot rollout              | Building with AI models, customer cases, coding, Python, back-end system design, product sense |
+| Engineering management     | Capacity, feedback, product tradeoffs, incident response and leadership interviews | Manager interviews, front-end and back-end system design, product sense                        |
+| Full-stack & back end      | APIs, data storage, SQL, testing, TypeScript, Vercel and system design             | Python, coding, harder patterns, back-end system design, web security                          |
+| People & HR                | Structured hiring, onboarding, complaints, reviews, people data and AI rules       | An HR mock round, manager interviews                                                           |
+| Business & operations      | Processes, service levels, incidents, forecasts, unit costs and SQL                | An operations mock round, customer cases, product sense                                        |
+| Program & product planning | Goals, breaking work down, dependencies, risks, status and written decisions       | A planning mock round, product sense                                                           |
 
 Every path also has behavioral stories and the job search, from the résumé to the offer. No course covers every interview. The [coverage map](docs/coverage.md) shows what is in here, what is missing and which facts can go out of date.
 
 ## Practice the real thing
 
-- **Python runs in your browser, offline**, in a small interpreter written for this app. It covers the parts used in interviews, not the whole language or its packages.
+- **Python runs in your browser, offline**, in a small interpreter written for this app. It covers the parts used in interviews, not the whole language or its packages. The [engine guide](docs/python.md) lists what it leaves out.
 - **The interviewers and the AI assistant are scripted.** They don’t call an AI service. They follow rules, so treat a scorecard as practice feedback and do at least one round with a real person.
-- **Job ads, stories and recordings stay with you.** The app sends nothing. Recordings are gone when you leave the page. Stories and your plan are part of a backup, so review a backup before you share it.
+- **Job ads, stories and recordings stay with you.** The app sends none of them anywhere. Recordings are gone when you leave the page. Stories and your plan are part of a backup, so review a backup before you share it.
 
 ## Built for a busy or restless mind
 
-**Today** gives you a plan for 2, 10 or 25 minutes. With an interview date, your plan’s next step comes first instead. After a week away, the way back in is one short check. Lessons show one step at a time, answers are checked at once and missed questions return later. You can turn off motion, sound, scores and steps in **Settings**. **Why it works this way** links the studies on learning with ADHD behind these choices and says how strong the evidence is. It isn’t medical advice.
+**Today** gives you a plan for 2, 10 or 25 minutes. With an interview date, your plan’s next step comes first instead. After five days or more away, the way back in is one short check. Lessons show one step at a time, answers are checked at once and missed questions return later. You can turn off motion, sound, scores and steps in **Settings**. **Why it works this way** links the studies on learning with ADHD behind these choices and says how strong the evidence is. It isn’t medical advice.
 
 ## Work through a sprint
 

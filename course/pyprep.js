@@ -433,9 +433,9 @@ list(countdown(3))   # [3, 2, 1]
 left = countdown(3)
 next(left)           # 3
 sum(left)            # 3, from 2 + 1
-sum(left)            # 0, it's used up
+sum(left)            # 0, used up
 
-any(n > 5 for n in [2, 8, 4])   # True`,
+any(n > 5 for n in [2, 8])   # True`,
         task: 'Write batches(items, size) as a generator. It yields lists of size items, in order. The last list can be shorter, but never empty. items can be a generator too, and you should read only as much as you need.',
         starter: `def batches(items, size):
     found = []
@@ -754,8 +754,9 @@ class Seat:
 print(Seat(4))
 # Seat(row=4, letter='A')
 
-print(Seat(4) == Seat(4, 'A'))   # True
-print(len({Seat(4), Seat(4)}))   # 1`,
+print(Seat(4) == Seat(4, 'A'))
+# True
+print(len({Seat(4), Seat(4)}))  # 1`,
         task: 'Turn Order into a dataclass with number, items and paid. Without items, each order gets its own empty list. paid starts as False. Then write to_remind(orders): the numbers of orders that have items and aren’t paid.',
         starter: `from dataclasses import dataclass, field
 
@@ -811,15 +812,16 @@ result = to_remind([Order(1, ['pen']), Order(2), Order(3, ['cup'], True)])`,
         ],
         example: `from functools import cache
 
+# Ways through a grid, right or down
 def paths(rows, cols):
-    # Ways through a grid, moving right or down
     @cache
     def walk(r, c):
-        if r == rows - 1 or c == cols - 1:
+        if r == 1 or c == 1:
             return 1
-        return walk(r + 1, c) + walk(r, c + 1)
+        up = walk(r - 1, c)
+        return up + walk(r, c - 1)
 
-    return walk(0, 0)
+    return walk(rows, cols)
 
 paths(3, 3)     # 6
 paths(16, 16)   # 155117520`,
