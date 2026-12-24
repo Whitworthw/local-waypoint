@@ -222,6 +222,8 @@ check('any patch can follow any other', async () => {
             const two = e.act(s, one, { type: 'ask', request: q.id })
             const m = two.chat.at(-1)
             if (m.state === 'stuck') assert.equal(e.inTheWay(s, two, m), one.chat.length - 1)
+            else
+              for (const [p, text] of Object.entries(m.after)) assert.ok(e.isTest(p) || !s.files[p] || text)
           }
           later.push(e.act(s, one, { type: 'next' }))
         }
@@ -283,7 +285,9 @@ check('questions in your own words', async () => {
   assert.equal(m.found[0].path, 'src/cart.js')
   assert.match(m.found[0].code, /^export function subtotal\(cart\) \{\n.*\n\}$/)
   m = cart('Please fix the bug where the quantity is overwritten')
-  assert.equal(m.about, 'judge')
+  assert.equal(m.about, 'change')
+  assert.equal(cart('Is this fix right?').about, 'judge')
+  assert.deepEqual(cart('Adding a product again adds to its quantity').found, [])
   assert.ok(m.offers.length > 0)
   assert.equal(cart('write addItem so it keeps the old quantity').about, 'change')
   assert.match(cart('Is money stored in cents?').rules.join(), /whole cents/)

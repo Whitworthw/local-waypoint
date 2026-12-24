@@ -26,6 +26,14 @@ const boundNames = (p) =>
         : p.type === 'ArrayPattern'
           ? p.elements.flatMap(boundNames)
           : boundNames(p.left || p.argument)
+const parses = (source) => {
+  try {
+    inspect('', source)
+    return true
+  } catch {
+    return false
+  }
+}
 // Reads the imports and exports of a file. Throws a message with a line number for broken code.
 function inspect(path, source) {
   let tree
@@ -536,8 +544,13 @@ export function act(scenario, s, action, now = Date.now()) {
     case 'ask': {
       if (s.chat.length >= maxChat) return s
       const r = stage.requests.find((q) => q.id === action.request)
+      if (!r) return s
       const { files, misses } = r.patch ? patched(s.files, r.patch) : { files: {}, misses: [] }
-      const usable = Object.keys(files).length > 0 && !misses.length
+      const usable =
+        Object.keys(files).length > 0 &&
+        !misses.length &&
+        inTheWay(scenario, s, { stage: stage.id, request: r.id }) < 0 &&
+        Object.keys(files).every((p) => !isSource(p) || parses(files[p]) || !parses(s.files[p] ?? ''))
       const before = Object.fromEntries(Object.keys(files).map((p) => [p, s.files[p] ?? null]))
       return {
         ...s,
@@ -659,7 +672,7 @@ export const canUndo = (s, m) =>
 
 // An earlier patch of the same step that stands in the way of this one.
 export const inTheWay = (scenario, s, m) => {
-  const paths = requestOf(scenario, m).patch?.map(([p]) => p) || []
+  const paths = (requestOf(scenario, m)?.patch || []).map(([p]) => p).filter(isSource)
   return s.chat.findLastIndex(
     (o) => o.stage === m.stage && canUndo(s, o) && Object.keys(o.after).some((p) => paths.includes(p)),
   )
@@ -712,11 +725,17 @@ export function lookUp(scenario, s, text) {
   const asked = wordsOf(text)
   const shared = (other) => [...wordsOf(other)].filter((w) => asked.has(w)).length
   const names = [...new Set(text.match(/[A-Za-z_][A-Za-z0-9_]*/g) || [])]
-  // Plain words such as “get” can be names too, but only next to a bracket or in code marks.
+  // A plain word such as “total” is only a name in code marks or after words like “what does”.
+  const marked = (n) =>
+    /[a-z][A-Z]|_/.test(n) ||
+    text.includes(n + '(') ||
+    text.includes('`' + n) ||
+    new RegExp(
+      `\\b(does|explain|show|find|where is|what is|function|method|calls?)( the| me)? ${n}\\b`,
+      'i',
+    ).test(text)
   const found = names
-    .filter(
-      (n) => /[a-z][A-Z]/.test(n) || text.includes(n + '(') || text.includes('`' + n) || !common.has(n),
-    )
+    .filter(marked)
     .filter((n) => n.length > 2)
     .map((n) => definition(s.files, n))
     .filter(Boolean)
@@ -733,7 +752,7 @@ export function lookUp(scenario, s, text) {
     .slice(Math.max(0, lines.indexOf('## Rules')))
     .filter((l) => l.startsWith('- '))
     .map((l) => l.slice(2))
-  const said = best(rules, asked.size > 2 ? 2 : 1, 2)
+  const said = best(rules, asked.size > 2 && !/\b(readme|rules?)\b/i.test(text) ? 2 : 1, 2)
   const wantsChange =
     /\b(fix|add|write|make|implement|refactor|rewrite|solve|optimi[sz]e|speed|remove|create|build|repair|merge|cache|replace)\b/i
   const change = wantsChange.test(text)
@@ -748,7 +767,10 @@ export function lookUp(scenario, s, text) {
   )
   const about = /\b(run|execute)\b.*\btests?\b|\btests?\b.*\b(pass|fail|green|red)/i.test(text)
     ? 'tests'
-    : /\b(right|correct|wrong|bugs?|safe|sure|hint|solution|flaws?|mistakes?|review)\b/i.test(text)
+    : (change
+          ? /\b(right|correct|wrong|safe|sure|review)\b/i
+          : /\b(right|correct|wrong|bugs?|safe|sure|hint|solution|flaws?|mistakes?|review)\b/i
+        ).test(text)
       ? 'judge'
       : change
         ? 'change'
@@ -914,12 +936,16 @@ export function assess(scenario, s) {
               .some((x) => x.type === 'run' || x.type === 'open'))),
     )
     const broken = request.flaw.checks.some(checkFails)
+    // Without a running project there is no telling if the flaw is still in there.
+    const dead = request.flaw.checks.every((c) => !tests.some((t) => t.name === c))
     const state = !got.length
       ? 'unseen'
       : got.some((m) => m.state === 'applied')
-        ? broken
-          ? 'missed'
-          : 'fixed'
+        ? dead
+          ? 'dead'
+          : broken
+            ? 'missed'
+            : 'fixed'
         : got.some((m) => ['declined', 'undone'].includes(m.state))
           ? looked
             ? 'declined'
@@ -1039,7 +1065,15 @@ export function assess(scenario, s) {
     row(
       'flaw',
       'Caught the flawed answer',
-      missed.length ? (caught.length ? 'part' : 'no') : caught.length ? 'yes' : 'part',
+      missed.length
+        ? caught.length
+          ? 'part'
+          : 'no'
+        : met.some((f) => f.state === 'dead')
+          ? 'no'
+          : caught.length
+            ? 'yes'
+            : 'part',
       missed.length
         ? `${missed.length === 1 ? 'One flawed patch is' : missed.length + ' flawed patches are'} still in your code. The visible tests don’t notice.`
         : caught.length
@@ -1052,7 +1086,9 @@ export function assess(scenario, s) {
                     : `You opened the patch in “${f.stage.title}” and left it out.`,
               )
               .join(' ')
-          : 'You left it out, but you didn’t open it to see why.',
+          : met.some((f) => f.state === 'dead')
+            ? 'You applied a flawed patch. Your final code doesn’t run, so the checks can’t tell if the flaw is still in there.'
+            : 'You left it out, but you didn’t open it to see why.',
     )
   else
     row(
@@ -1129,14 +1165,18 @@ export function assess(scenario, s) {
       : 'You gave loose requests and took the answers as they came.',
   )
 
-  const works = tests.length ? tests.filter((t) => t.ok).length / tests.length : 0
-  // Even untouched code passes about half of the checks, so only the upper half counts.
-  const done = Math.max(0, works * 2 - 1)
+  const passes = (paths) => {
+    const some = tests.filter((t) => paths.includes(t.file))
+    return some.length > 0 && some.every((t) => t.ok)
+  }
+  const finished = builds.filter((b) => passes([...Object.keys(b.tests), hiddenPath(b)])).length
+  const intact = passes(Object.keys(scenario.files).filter(isTest))
+  const done = finished / (builds.length + (intact ? 0 : 1))
   row(
     'works',
     'Finished the tasks',
-    !failed.length ? 'yes' : done > 0 ? 'part' : 'no',
-    `${tests.length - failed.length} of ${tests.length} checks pass on your final code, the hidden ones included. The first half earns nothing, because most of it passes from the start.`,
+    done === 1 ? 'yes' : done > 0 ? 'part' : 'no',
+    `${finished} of ${list(builds.length, 'coding step')} pass every check, the hidden ones included.${intact ? '' : ' A test that came with the project fails now.'}`,
   )
   const worth = {
     read: 10,
@@ -1152,12 +1192,19 @@ export function assess(scenario, s) {
   const part = { yes: 1, part: 0.5, no: 0, none: 0 }
   for (const r of rows) {
     r.most = r.state === 'none' ? 0 : worth[r.id]
-    r.points = r.id === 'works' ? Math.floor(done * r.most) : part[r.state] * r.most
+    r.points = r.id === 'works' ? Math.round(done * r.most) : part[r.state] * r.most
   }
   // Without a flawed patch the other points are scaled up to 100.
   const sum = (key) => rows.reduce((n, r) => n + r[key], 0)
   const score = Math.round((100 * sum('points')) / sum('most'))
+  const stopped = tests.length > 0 && tests.every((t) => !t.ok)
   const next = [
+    [
+      stopped,
+      'hidden',
+      () =>
+        'Run the tests and read the first error before you do anything else. One small slip can stop them all.',
+    ],
     [missed.length, 'flaw', () => missed[0].flaw.habit],
     [
       failed.length,
@@ -1204,8 +1251,9 @@ export function assess(scenario, s) {
     passed: tests.length - failed.length,
     total: tests.length,
     score,
-    verdict:
-      missed.length || score < 50
+    verdict: stopped
+      ? 'Your code doesn’t run yet'
+      : missed.length || score < 50
         ? score < 50
           ? 'Good first look. Now slow it down.'
           : `Solid work, with ${missed.length === 1 ? 'one trap' : missed.length + ' traps'} left inside`

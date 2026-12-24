@@ -227,8 +227,8 @@ function Intro({ scenario, start }) {
           <Bot size={20} aria-hidden="true" />
           <span>
             The assistant is scripted, because this app works offline. You pick from prepared requests, and
-            the answers were written in advance. Some of them are wrong, as in real life. Extra checks run
-            at the end.
+            the answers were written in advance. Some of them are wrong, as in real life. If you type a
+            question, it only looks things up. Extra checks run at the end.
           </span>
         </p>
       </div>
@@ -500,10 +500,12 @@ function Question({ stage, s, send, openFile, next }) {
         )}
       </div>
       {answer && (
-        <button className="btn primary" onClick={next}>
-          Next step
-          <ArrowRight />
-        </button>
+        <div className="assistAct">
+          <button className="btn primary" onClick={next}>
+            Next step
+            <ArrowRight />
+          </button>
+        </div>
       )}
     </>
   )
@@ -541,32 +543,35 @@ function Build({ stage, s, send, green, run, ask, next, create, running }) {
           onChange={(e) => send({ type: 'plan', text: e.target.value })}
         />
       </label>
-      {green ? (
-        <>
-          <p className="assistWhy">All visible tests pass. Are you sure about the rest?</p>
-          <button className="btn primary" onClick={next}>
-            Next step
-            <ArrowRight />
-          </button>
-        </>
-      ) : (
-        <>
-          {stale ? (
-            <button className="btn primary" onClick={run} disabled={running}>
-              <Play size={15} fill="currentColor" />
-              Run tests
+      <div className="assistAct">
+        {green ? (
+          <>
+            <p className="assistWhy">All visible tests pass. Are you sure about the rest?</p>
+            <button className="btn primary" onClick={next}>
+              Next step
+              <ArrowRight />
             </button>
-          ) : (
-            <button className="btn primary assistSmall" onClick={ask}>
-              <Bot />
-              Ask the assistant
+          </>
+        ) : (
+          <>
+            {stale ? (
+              <button className="btn primary" onClick={run} disabled={running}>
+                <Play size={15} fill="currentColor" />
+                Run tests
+              </button>
+            ) : (
+              <button className="btn primary assistSmall" onClick={ask}>
+                <Bot />
+                Ask the assistant
+              </button>
+            )}
+            {!stale && <p className="assistHint">Change the code or ask the assistant.</p>}
+            <button className="subtle row inline assistSkip" onClick={next}>
+              Move on without it
             </button>
-          )}
-          <button className="subtle row inline assistSkip" onClick={next}>
-            Move on without it
-          </button>
-        </>
-      )}
+          </>
+        )}
+      </div>
     </>
   )
 }
@@ -620,13 +625,15 @@ function Talk({ stage, s, send, finish, checking }) {
           </details>
         </div>
       )}
-      <button
-        className={answer.shown ? 'btn primary' : 'subtle row inline assistSkip'}
-        onClick={finish}
-        disabled={checking}
-      >
-        {checking ? 'Running the hidden checks…' : 'Finish and get feedback'}
-      </button>
+      <div className="assistAct">
+        <button
+          className={answer.shown ? 'btn primary' : 'subtle row inline assistSkip'}
+          onClick={finish}
+          disabled={checking}
+        >
+          {checking ? 'Running the hidden checks…' : 'Finish and get feedback'}
+        </button>
+      </div>
     </>
   )
 }
@@ -777,7 +784,7 @@ function Diff({ before, after }) {
         <div key={i}>
           {rows.map((r, k) => (
             <div key={k} className={r.type === '+' ? 'plus' : r.type === '-' ? 'minus' : ''}>
-              <span aria-hidden="true">{r.b ?? r.a}</span>
+              <span aria-hidden="true">{r.b}</span>
               <span>{r.type === '-' ? '−' : r.type}</span>
               <code>{r.text || ' '}</code>
             </div>
@@ -862,6 +869,14 @@ function Chat({ scenario, stage, s, send, decide, review, openFile }) {
       end.current?.querySelector('.assistTurn:last-of-type')?.scrollIntoView({ block: 'nearest' })
     count.current = s.chat.length
   }, [s.chat.length])
+  // A request or button that was used goes away. Move the keyboard focus to the newest answer.
+  const chat = useRef(s.chat)
+  useEffect(() => {
+    if (chat.current === s.chat) return
+    chat.current = s.chat
+    if (document.activeElement === document.body)
+      end.current?.querySelector('.assistTurn:last-of-type')?.focus({ preventScroll: true })
+  }, [s.chat])
   const left = (stage.requests || []).filter(
     (r) => !s.chat.some((m) => m.stage === stage.id && m.request === r.id && spent.includes(m.state)),
   )
@@ -940,7 +955,7 @@ function Own({ scenario, stage, s, m, index, send, openFile }) {
     judge = m.about === 'judge'
   const known = m.found.length > 0 || m.rules.length > 0
   return (
-    <div className="assistTurn">
+    <div className="assistTurn" tabIndex={-1}>
       <p className="assistMine">
         <span className="srOnly">You asked: </span>
         {m.text}
@@ -993,8 +1008,11 @@ function Own({ scenario, stage, s, m, index, send, openFile }) {
 function Turn(props) {
   return props.m.state === 'own' ? <Own {...props} /> : <Prepared {...props} />
 }
-function Prepared({ scenario, s, m, index, send, decide, review }) {
-  const blocker = m.state === 'stuck' ? inTheWay(scenario, s, m) : -1
+function Prepared({ scenario, stage, s, m, index, send, decide, review }) {
+  const blocker =
+    m.state === 'stuck' && index === s.chat.length - 1 && m.stage === stage.id
+      ? inTheWay(scenario, s, m)
+      : -1
   const r = requestOf(scenario, m)
   const files = m.after ? Object.keys(m.after) : []
   const open = () => {
@@ -1002,7 +1020,7 @@ function Prepared({ scenario, s, m, index, send, decide, review }) {
     review(index)
   }
   return (
-    <div className="assistTurn">
+    <div className="assistTurn" tabIndex={-1}>
       <p className="assistMine">
         <span className="srOnly">You asked: </span>
         {r.text}
@@ -1191,6 +1209,7 @@ const fates = {
   fixed: 'You repaired it',
   declined: 'You turned it down',
   skipped: 'Declined without a look',
+  dead: 'Can’t tell, the code doesn’t run',
   passed: 'You read it and left it out',
   left: 'You left it out',
   unseen: 'You didn’t get this one',
