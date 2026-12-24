@@ -111,7 +111,7 @@ const scenarios = {
     assert.ok(!(await saved(p)).solved?.['first-repeat'], 'reading is not solving')
     await write(p, one.js)
     await press(p, 'Submit')
-    await p.getByText('It comes back tomorrow').waitFor()
+    await p.locator('.problemAfter').getByText('It comes back tomorrow').waitFor()
   },
   async 'a due problem starts fresh and moves on to 10 days'(p) {
     const at = Date.now() - 4 * day
@@ -130,7 +130,7 @@ const scenarios = {
     await p.getByRole('button', { name: 'Show my old code' }).click()
     assert.match(await editor(p).innerText(), /mine/)
     await press(p, 'Submit')
-    await p.getByText('It comes back in 10 days').waitFor()
+    await p.locator('.problemAfter').getByText('It comes back in 10 days').waitFor()
   },
   async 'drafts are kept for each language and can be cleared'(p) {
     await open(p, '/first-repeat')
@@ -261,6 +261,7 @@ function firstRepeat(badges) {
     await p.keyboard.press('ControlOrMeta+Shift+Enter')
     await title(p, /All \d+ tests pass/)
     await p.keyboard.press('Escape')
+    await p.waitForTimeout(2300) // no hurry
     await p.keyboard.press('Tab')
     assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Run examples')
     for (let i = 0; i < 20; i++) {
@@ -269,6 +270,74 @@ function firstRepeat(badges) {
     }
     await p.keyboard.press('Enter')
     await p.waitForFunction(() => !location.hash.includes('first-repeat'))
+  },
+  async 'results are announced, and help and the view survive a reload'(p) {
+    await p.setViewportSize({ width: 390, height: 844 })
+    await open(p, '/first-repeat')
+    await p.getByRole('button', { name: 'Hints', exact: true }).click()
+    for (const name of ['a nudge', 'the idea', 'the steps'])
+      await p.getByRole('button', { name: 'Show ' + name }).click()
+    await p.waitForFunction(() => document.activeElement.matches('.problemHints li:last-child'))
+    await p.getByRole('button', { name: 'Code', exact: true }).click()
+    await p.reload()
+    await p.locator('.problemPage.show-code').waitFor()
+    await write(p, one.js)
+    // A double click must not stop the run it started.
+    await p.locator('.problemActions').getByRole('button', { name: 'Run examples' }).dblclick()
+    await p.locator('.problemBench > [role=status]', { hasText: 'All 2 examples pass' }).waitFor()
+    await press(p, 'Submit')
+    await p.locator('.problemPage > [role=status]', { hasText: 'It comes back tomorrow' }).waitFor()
+  },
+  async 'keys above a phone keyboard'(p) {
+    await p.addInitScript(() => {
+      // A stand-in for the keyboard: the visible part of the page gets smaller.
+      let height
+      const port = Object.defineProperties(new EventTarget(), {
+        height: { get: () => height || innerHeight },
+        width: { get: () => innerWidth },
+        offsetTop: { value: 0 },
+        offsetLeft: { value: 0 },
+        scale: { value: 1 },
+      })
+      Object.defineProperty(window, 'visualViewport', { value: port })
+      window.keyboard = (left) => {
+        height = left
+        port.dispatchEvent(new Event('resize'))
+      }
+      const real = matchMedia
+      window.matchMedia = (q) => (q === '(pointer: coarse)' ? { matches: true } : real(q))
+    })
+    await p.setViewportSize({ width: 390, height: 844 })
+    await open(p, '/first-repeat')
+    await p.getByRole('button', { name: 'Code', exact: true }).click()
+    await p.locator('.cm-line').nth(1).click()
+    await p.evaluate(() => window.keyboard(500))
+    const bar = p.getByRole('group', { name: 'Code keys' })
+    await bar.waitFor()
+    const box = await bar.boundingBox()
+    assert.ok(Math.abs(box.y + box.height - 500) <= 1, 'the row sits on the keyboard')
+    await p.keyboard.type('return Math.max')
+    await bar.getByRole('button', { name: 'Opening parenthesis' }).click()
+    await p.keyboard.type('1')
+    await bar.getByRole('button', { name: 'Closing parenthesis' }).click()
+    await p.keyboard.type(' + 6')
+    assert.match(await editor(p).innerText(), /return Math\.max\(1\) \+ 6\n/)
+    await bar.getByRole('button', { name: 'Run the examples' }).click()
+    await title(p, '1 of 2 examples pass')
+    await bar.waitFor({ state: 'detached' })
+  },
+  async 'the editor and the results share a wide screen'(p) {
+    await open(p, '/two-charges')
+    await press(p, 'Submit')
+    await title(p, /of \d+ tests pass/)
+    await p.waitForTimeout(400)
+    const [over, code, result] = await p.evaluate(() => [
+      document.documentElement.scrollHeight - innerHeight,
+      document.querySelector('.problemEditor').getBoundingClientRect().top,
+      document.querySelector('.problemResult').getBoundingClientRect().top,
+    ])
+    assert.ok(over <= 0, `the page scrolls by ${over} px`)
+    assert.ok(code > 60 && result < 600)
   },
   async 'list: filters, search, mixed practice and unknown ids'(p) {
     await open(p)

@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { EditorView } from '@codemirror/view'
+import { indentMore } from '@codemirror/commands'
 import {
   ArrowLeft,
   ArrowRight,
@@ -13,6 +14,8 @@ import {
   Eye,
   FlaskConical,
   Gauge,
+  IndentIncrease,
+  KeyboardOff,
   Lightbulb,
   Play,
   RotateCcw,
@@ -52,6 +55,105 @@ const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's')
 const time = (ms) =>
   ms < 1 ? 'under 1 ms' : ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(1) + ' seconds'
 
+// A button that goes away after a press hands the focus to what it showed.
+const land = (find) => setTimeout(() => find()?.focus({ preventScroll: true }), 30)
+
+// How much of the screen an on-screen keyboard covers while someone types in the editor.
+function useKeyboard(box) {
+  const [space, set] = useState(null)
+  useEffect(() => {
+    const port = window.visualViewport
+    if (!port || !matchMedia('(pointer: coarse)').matches) return
+    const look = () => {
+      const typing = box.current?.querySelector('.cm-editor')?.contains(document.activeElement)
+      const up = typing && port.scale < 1.1 && innerHeight - port.height > 120
+      set(up ? Math.max(0, Math.round(innerHeight - port.height - port.offsetTop)) : null)
+    }
+    // Moving from the editor to another control takes a moment.
+    const soon = () => setTimeout(look, 60)
+    const el = box.current
+    port.addEventListener('resize', look)
+    port.addEventListener('scroll', look)
+    el.addEventListener('focusin', soon)
+    el.addEventListener('focusout', soon)
+    return () => {
+      port.removeEventListener('resize', look)
+      port.removeEventListener('scroll', look)
+      el.removeEventListener('focusin', soon)
+      el.removeEventListener('focusout', soon)
+    }
+  }, [])
+  return space
+}
+const pairs = { '(': ')', '[': ']', '{': '}', "'": "'" }
+const keyNames = {
+  '(': 'Opening parenthesis',
+  ')': 'Closing parenthesis',
+  '[': 'Opening bracket',
+  ']': 'Closing bracket',
+  '{': 'Opening brace',
+  '}': 'Closing brace',
+  '=': 'Equals',
+  "'": 'Quote',
+  ';': 'Semicolon',
+  ':': 'Colon',
+  '<': 'Less than',
+  '>': 'Greater than',
+  _: 'Underscore',
+}
+// Symbols that hide two layers deep on a phone keyboard, and a way to run without closing it.
+function Keys({ lang, space, getView, run }) {
+  const type = (c) => {
+    const view = getView()
+    if (!view) return
+    const { from, to } = view.state.selection.main
+    const over =
+      from === to && view.state.sliceDoc(from, from + 1) === c && Object.values(pairs).includes(c)
+    const insert = over ? '' : pairs[c] ? c + view.state.sliceDoc(from, to) + pairs[c] : c
+    view.dispatch({
+      changes: { from, to, insert },
+      selection: { anchor: over ? from + 1 : pairs[c] ? from + insert.length - 1 : from + insert.length },
+      userEvent: 'input.type',
+    })
+  }
+  return (
+    <div
+      className="problemTyping row"
+      role="group"
+      aria-label="Code keys"
+      style={{ transform: `translateY(-${space}px)` }}
+      // The editor keeps the focus, so the keyboard stays open.
+      onPointerDown={(e) => e.preventDefault()}
+      onMouseDown={(e) => e.preventDefault()}
+    >
+      <div className="grow">
+        <button aria-label="Indent" onClick={() => getView() && indentMore(getView())}>
+          <IndentIncrease size={19} />
+        </button>
+        {[...(lang === 'py' ? "()[]:=_'{}<>" : "(){}[]=>;'<:")].map((c) => (
+          <button key={c} aria-label={keyNames[c]} onClick={() => type(c)}>
+            {c}
+          </button>
+        ))}
+      </div>
+      <button aria-label="Close the keyboard" onClick={() => getView()?.contentDOM.blur()}>
+        <KeyboardOff size={19} />
+      </button>
+      <button
+        className="btn small primary"
+        aria-label="Run the examples"
+        onClick={() => {
+          getView()?.contentDOM.blur()
+          run()
+        }}
+      >
+        <Play />
+        Run
+      </button>
+    </div>
+  )
+}
+
 // ---- The workbench: editor, tests and results. The interview room uses it as well.
 export function Workbench({
   problem: p,
@@ -70,9 +172,18 @@ export function Workbench({
   const [busy, setBusy] = useState('')
   const box = useRef(),
     panel = useRef(),
+    out = useRef(),
     stop = useRef(),
     latest = useRef()
   latest.current = { code, onResult }
+  const keyboard = useKeyboard(box)
+  const [slowly, setSlowly] = useState(false)
+  // Most runs end before anyone could press Stop, so the button waits a moment.
+  useEffect(() => {
+    if (!busy) return setSlowly(false)
+    const timer = setTimeout(() => setSlowly(true), 350)
+    return () => clearTimeout(timer)
+  }, [busy])
   const halt = () => {
     stop.current?.()
     stop.current = null
@@ -103,10 +214,25 @@ export function Workbench({
   const examples = () => start('run', 'examples')
   const submit = () => start('submit', 'all')
   useEffect(() => {
-    if (run) panel.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' })
+    if (!run) return
+    // On a wide screen the results scroll by themselves, below the editor.
+    if (getComputedStyle(out.current).overflowY === 'auto') out.current.scrollTop = 0
+    else panel.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' })
   }, [run])
+  const getView = () => {
+    const el = box.current?.querySelector('.cm-editor')
+    return el && EditorView.findFromDOM(el)
+  }
+  // Keep the line someone types above the key row.
+  useEffect(() => {
+    if (keyboard === null) return
+    const at = getView()?.coordsAtPos(getView().state.selection.main.head)
+    const port = window.visualViewport
+    const hidden = at ? at.bottom - (port.offsetTop + port.height - 72) : 0
+    if (hidden > 0) scrollBy(0, hidden)
+  }, [keyboard, code])
   const goTo = (line) => {
-    const view = EditorView.findFromDOM(box.current.querySelector('.cm-editor'))
+    const view = getView()
     if (!view) return
     const { from, to } = view.state.doc.line(Math.min(line, view.state.doc.lines))
     view.dispatch({
@@ -116,6 +242,9 @@ export function Workbench({
     view.focus()
   }
   const key = (e) => {
+    // After Escape, Tab moves on, for as long as someone needs. Typing brings indenting back.
+    if (e.target.closest?.('.cm-content') && !['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key))
+      getView()?.setTabFocusMode(e.key === 'Escape')
     if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return
     e.preventDefault()
     e.stopPropagation()
@@ -123,7 +252,13 @@ export function Workbench({
     else examples()
   }
   return (
-    <div className={'problemBench' + (compact ? ' compact' : '')} onKeyDownCapture={key}>
+    <div
+      className={'problemBench' + (compact ? ' compact' : '') + (keyboard === null ? '' : ' typing')}
+      onKeyDownCapture={key}
+    >
+      <p className="srOnly" role="status">
+        {slowly ? 'Running your code.' : !busy && run ? spoken(run, lang) : ''}
+      </p>
       <div className="problemEditor" ref={box}>
         <div className="problemEditorHead row between">
           <div className="pills" role="group" aria-label="Language">
@@ -159,9 +294,14 @@ export function Workbench({
       </div>
       <div className="problemActions row">
         <small className="problemKeys grow" aria-hidden="true">
-          <kbd>{mac ? '⌘' : 'Ctrl'} Enter</kbd> runs, <kbd>{mac ? '⌘ ⇧' : 'Ctrl Shift'} Enter</kbd> submits
+          <span>
+            <kbd>{mac ? '⌘' : 'Ctrl'} Enter</kbd> runs, with <kbd>{mac ? '⇧' : 'Shift'}</kbd> it submits
+          </span>
+          <span>
+            <kbd>Esc</kbd>, then <kbd>Tab</kbd> leaves the editor
+          </span>
         </small>
-        {busy ? (
+        {slowly ? (
           <button className="btn" onClick={halt}>
             <X />
             Stop
@@ -174,20 +314,30 @@ export function Workbench({
             </span>
           </button>
         )}
-        <button className="btn primary" onClick={submit} aria-disabled={busy === 'submit' || undefined}>
+        <button className="btn primary" onClick={submit}>
           <Check />
           {submitLabel}
         </button>
       </div>
-      <div className="problemOut">
+      <div className="problemOut" ref={out}>
         <div ref={panel} className="problemAnchor">
-          <Results run={run} busy={busy} p={p} lang={lang} code={code} goTo={goTo} />
+          <Results run={run} waiting={slowly} p={p} lang={lang} code={code} goTo={goTo} />
         </div>
         {after}
         <OwnTest key={p.id + lang} p={p} lang={lang} run={(args) => start('own', [args])} />
       </div>
+      {keyboard !== null && <Keys lang={lang} space={keyboard} getView={getView} run={examples} />}
     </div>
   )
+}
+// What a screen reader says after a run.
+function spoken(run, lang) {
+  const [, title, more] = headline(run, lang)
+  const { error, line, results } = run.data
+  const bad = results.find((r) => r.error && !r.late)
+  return [title + '.', more, error || bad?.error, line || bad?.line ? `Line ${line || bad.line}.` : '']
+    .filter(Boolean)
+    .join(' ')
 }
 function headline({ kind, data }, lang) {
   const { error, results, passed, total, slow } = data
@@ -224,33 +374,23 @@ function headline({ kind, data }, lang) {
 const largeNote = (r, lang) =>
   r.big
     ? `The large input took ${time(r.ms)}.` +
-      (r.sample > 0 && lang !== 'py' ? ` The sample solution needs ${time(r.sample)}.` : '')
+      (r.sample > 0 && lang !== 'py' && r.ms > 100 && r.ms > 2 * r.sample
+        ? ` The sample solution needs ${time(r.sample)}.`
+        : '')
     : ''
-function Results({ run, busy, p, lang, code, goTo }) {
+const idle = {
+  js: 'Results show up here.',
+  ts: 'Results show up here. Types are for you. They aren’t checked.',
+  py: 'Results show up here. This Python knows what interviews use, not every library.',
+}
+function Results({ run, waiting, p, lang, code, goTo }) {
   const [picked, pick] = useState(0)
-  const [waiting, wait] = useState(false)
   useEffect(() => {
     if (!run) return
     pick(run.data.results.findIndex((r) => !r.ok))
   }, [run])
-  // Most runs end before anyone could read this.
-  useEffect(() => {
-    if (!busy) return wait(false)
-    const timer = setTimeout(() => wait(true), 350)
-    return () => clearTimeout(timer)
-  }, [busy])
-  if (waiting)
-    return (
-      <p className="problemIdle" role="status">
-        Running your code…
-      </p>
-    )
-  if (!run)
-    return (
-      <p className="problemIdle" role="status">
-        Results show up here.
-      </p>
-    )
+  if (waiting) return <p className="problemIdle">Running your code…</p>
+  if (!run) return <p className="problemIdle">{idle[lang]}</p>
   const [mood, title, more] = headline(run, lang)
   const { data } = run
   // When every test passes there is nothing to look into, so the details stay closed.
@@ -259,7 +399,7 @@ function Results({ run, busy, p, lang, code, goTo }) {
   const Icon = { success: CircleCheck, slow: Gauge, miss: XCircle, plain: CircleDot }[mood]
   return (
     <section className={'problemResult ' + mood} key={run.n} aria-label="Results">
-      <div role="status">
+      <div className="problemHeadline">
         <h2 className="row">
           <Icon size={21} />
           {title}
@@ -339,7 +479,12 @@ function Case({ r, p, lang, code, goTo }) {
                 want = r.want?.[i]
               const quiet = (got ?? null) === null && (want ?? null) === null
               return (
-                <li key={i} className={i === off || (r.error && i === r.call) ? 'off' : ''}>
+                <li
+                  key={i}
+                  className={
+                    i === off || (r.error && i === r.call) ? 'off' : off >= 0 && i > off ? 'later' : ''
+                  }
+                >
                   <code>{showCall(p, call, lang)}</code>
                   {!quiet && r.got && (
                     <span>
@@ -366,7 +511,9 @@ function Case({ r, p, lang, code, goTo }) {
                 {show(r.got, lang)}
               </pre>
               {r.got === undefined || (r.got === null && lang === 'py' && r.ok === false) ? (
-                <small>Nothing came back. Is a `return` missing?</small>
+                <small>
+                  <Text>Nothing came back. Is a `return` missing?</Text>
+                </small>
               ) : null}
             </Field>
           )}
@@ -381,13 +528,18 @@ function Case({ r, p, lang, code, goTo }) {
           )}
         </>
       )}
+      {off >= 0 && (r.got[off] ?? null) === null && (
+        <small>
+          <Text>Nothing came back. Is a `return` missing?</Text>
+        </small>
+      )}
       {r.why && !r.ok && (
         <p className="problemWhy">
           <Text>{r.why}</Text>
         </p>
       )}
       <Printed logs={r.logs} />
-      {!r.late && !r.error && (
+      {!r.late && !r.error && r.ok !== false && (
         <small className="problemTime">{r.big ? largeNote(r, lang) : `Took ${time(r.ms)}.`}</small>
       )}
     </div>
@@ -474,6 +626,10 @@ const draftKey = (id, lang) => id + ':' + lang
 // Help used since the page was opened. It decides how soon a solved problem returns.
 const help = new Map()
 const helped = (id) => help.get(id) || { hints: 0, named: false, gave: false }
+// The history entry remembers this page through a reload: the help used and what a phone showed.
+const page = (id) => (history.state?.problem === id ? history.state : {})
+const remember = (id, patch) =>
+  history.replaceState({ ...page(id), ...patch, problem: id }, '', location.href)
 // A draft from before the due date is the old solution. Coming back means starting fresh.
 const isOld = (id, draft) => {
   const s = state().solved[id]
@@ -495,8 +651,13 @@ function following(p, mix) {
 function Problem({ p, mix, theme }) {
   const [lang, setLang] = useState(state().lang)
   const [code, setCode] = useState(() => firstCode(p, lang))
-  const [view, setView] = useState('task') // Phones show the task or the code.
-  const [aid, setAid] = useState(helped(p.id))
+  // Phones show the task or the code.
+  const [view, setView] = useState(page(p.id).view === 'code' ? 'code' : 'task')
+  const [aid, setAid] = useState(() => {
+    const { help: used } = page(p.id)
+    if (used && !help.has(p.id)) help.set(p.id, used)
+    return helped(p.id)
+  })
   const [won, setWon] = useState(null) // the new schedule after solving
   const [asking, ask] = useState(false)
   // Where things stood when the page opened.
@@ -507,8 +668,7 @@ function Problem({ p, mix, theme }) {
     return isOld(p.id, draft) ? draft.code : ''
   })
   const dirty = useRef(null),
-    after = useRef(),
-    top = useRef()
+    after = useRef()
   const known = !!won || (!!before && !back)
   const finished = known || aid.gave
   const store = () => {
@@ -542,6 +702,7 @@ function Problem({ p, mix, theme }) {
   const use = (patch) => {
     const next = { ...helped(p.id), ...patch }
     help.set(p.id, next)
+    remember(p.id, { help: next })
     setAid(next)
   }
   const result = (data, kind) => {
@@ -567,10 +728,12 @@ function Problem({ p, mix, theme }) {
   useEffect(() => {
     if (!won) return
     help.delete(p.id)
+    remember(p.id, { help: undefined })
     celebrate(after.current)
   }, [won])
   const giveUp = () => {
     use({ gave: true })
+    remember(p.id, { view: 'code' })
     setView('code')
     setTimeout(() => {
       after.current?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' })
@@ -578,12 +741,16 @@ function Problem({ p, mix, theme }) {
     }, 30)
   }
   const see = (next) => {
+    remember(p.id, { view: next })
     setView(next)
     scrollTo(0, 0)
   }
   return (
     <main className={'page problemPage show-' + view}>
-      <div className="problemTop" ref={top}>
+      <p className="srOnly" role="status">
+        {won ? 'Solved. ' + when(won) : ''}
+      </p>
+      <div className="problemTop">
         <a className="backLink row subtle" href={mix ? '#problems/mixed' : '#problems'}>
           <ArrowLeft size={17} />
           {mix ? 'Mix' : 'Problems'}
@@ -648,6 +815,7 @@ function Problem({ p, mix, theme }) {
                 onClick={() => {
                   setCode(old)
                   setOld('')
+                  land(() => document.querySelector('.problemEditor .cm-content'))
                 }}
               >
                 Show my old code
@@ -809,20 +977,29 @@ function Questions({ p }) {
 const hintNames = ['A nudge', 'The idea', 'The steps']
 function Hints({ p, aid, use, known, giveUp }) {
   const [sure, setSure] = useState(false)
+  const list = useRef(),
+    named = useRef(),
+    show = useRef()
   const pattern = patternById[p.pattern]
   return (
     <>
       <Fold icon={Lightbulb} title="Hints" note={aid.hints ? `${aid.hints} of 3 used` : undefined}>
-        <ol className="problemHints" aria-live="polite">
+        <ol className="problemHints" aria-live="polite" ref={list}>
           {p.hints.slice(0, aid.hints).map((h, i) => (
-            <li key={h} className="arrive">
+            <li key={h} className="arrive" tabIndex={-1}>
               <b>{hintNames[i]}</b>
               <Text>{h}</Text>
             </li>
           ))}
         </ol>
         {aid.hints < 3 ? (
-          <button className="btn small" onClick={() => use({ hints: aid.hints + 1 })}>
+          <button
+            className="btn small"
+            onClick={() => {
+              use({ hints: aid.hints + 1 })
+              if (aid.hints === 2) land(() => list.current?.lastElementChild)
+            }}
+          >
             <Lightbulb />
             Show {hintNames[aid.hints].toLowerCase()}
           </button>
@@ -832,11 +1009,19 @@ function Hints({ p, aid, use, known, giveUp }) {
       </Fold>
       <Fold icon={Tag} title="Pattern">
         {known || aid.named ? (
-          <PatternNote pattern={pattern} />
+          <div tabIndex={-1} ref={named}>
+            <PatternNote pattern={pattern} />
+          </div>
         ) : (
           <>
             <p>Spotting the pattern is half the work. Name your guess out loud, then check.</p>
-            <button className="btn small" onClick={() => use({ named: true })}>
+            <button
+              className="btn small"
+              onClick={() => {
+                use({ named: true })
+                land(() => named.current)
+              }}
+            >
               <Eye />
               Show the pattern
             </button>
@@ -854,12 +1039,18 @@ function Hints({ p, aid, use, known, giveUp }) {
               <button className="btn small" autoFocus onClick={giveUp}>
                 Yes, show it
               </button>
-              <button className="btn small" onClick={() => setSure(false)}>
+              <button
+                className="btn small"
+                onClick={() => {
+                  setSure(false)
+                  land(() => show.current)
+                }}
+              >
                 Keep trying
               </button>
             </div>
           ) : (
-            <button className="btn small" onClick={() => setSure(true)}>
+            <button className="btn small" ref={show} onClick={() => setSure(true)}>
               Show the solution
             </button>
           )}
@@ -890,6 +1081,7 @@ function when(record) {
 }
 function After({ ref, p, lang, won, before, gave, next, mix }) {
   const [told, tell] = useState(false)
+  const answer = useRef()
   const [open, setOpen] = useState(gave)
   useEffect(() => {
     if (gave) setOpen(true)
@@ -941,11 +1133,17 @@ function After({ ref, p, lang, won, before, gave, next, mix }) {
         <Text>{'“' + p.follow[0] + '”'}</Text>
       </p>
       {told ? (
-        <p className="arrive">
+        <p className="arrive" tabIndex={-1} ref={answer}>
           <Text>{p.follow[1]}</Text>
         </p>
       ) : (
-        <button className="btn small" onClick={() => tell(true)}>
+        <button
+          className="btn small"
+          onClick={() => {
+            tell(true)
+            land(() => answer.current)
+          }}
+        >
           Say your answer, then compare
         </button>
       )}
@@ -997,7 +1195,9 @@ function Row({ p, mix }) {
   )
 }
 // Filters survive a visit to a problem.
-let filters = { query: '', level: '0', status: 'all', pattern: 'all' }
+const every = { query: '', level: '0', status: 'all', pattern: 'all' }
+let filters = every
+let groups = null // ids of the open patterns
 const reasons = {
   back: 'Due again. A short review now saves a long one later.',
   open: 'You started this one.',
@@ -1014,7 +1214,9 @@ function List({ mix, lost }) {
     .filter((p) => isBack(solved[p.id]) && p.id !== next.problem.id)
     .sort((a, b) => solved[a.id].again - solved[b.id].again)
   const shuffled = useMemo(() => mixed(problems, todayKey()), [])
-  const [opened, setOpened] = useState(() => [next.problem.pattern])
+  const [opened, setOpened] = useState(() => groups || [next.problem.pattern])
+  const search = useRef()
+  const fold = (list) => setOpened((groups = list))
   const [more, setMore] = useState(10)
   const set = (patch) => setF({ ...f, ...patch })
   const narrowed = f.query.trim() || f.level !== '0' || f.status !== 'all' || (!mix && f.pattern !== 'all')
@@ -1103,6 +1305,7 @@ function List({ mix, lost }) {
           <Search size={17} aria-hidden="true" />
           <input
             type="search"
+            ref={search}
             aria-label="Search problems"
             placeholder="Search problems"
             value={f.query}
@@ -1140,7 +1343,10 @@ function List({ mix, lost }) {
         {narrowed && (
           <button
             className="subtle accent"
-            onClick={() => setF({ query: '', level: '0', status: 'all', pattern: 'all' })}
+            onClick={() => {
+              setF(every)
+              land(() => search.current)
+            }}
           >
             Clear filters
           </button>
@@ -1172,7 +1378,7 @@ function List({ mix, lost }) {
                   className="row"
                   aria-expanded={open}
                   disabled={!!narrowed}
-                  onClick={() => setOpened(open ? opened.filter((id) => id !== t.id) : [...opened, t.id])}
+                  onClick={() => fold(open ? opened.filter((id) => id !== t.id) : [...opened, t.id])}
                 >
                   <span className="grow">
                     {t.title}
