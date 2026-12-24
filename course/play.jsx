@@ -1,54 +1,57 @@
 import { ArrowRight, Shapes, Zap } from 'lucide-react'
 import { extras } from './progress'
+import { noCode } from './shared'
 import { levels } from './arcade-levels.js'
 
-export function Play() {
+export function Play({ s }) {
   const { arcade, company } = extras
   const won = levels.filter((l) => arcade.levels[l.id]).length
+  const comet = (
+    <a className="panel feature game arcadeCard" key="arcade" href="#arcade">
+      <span className="gameArt" aria-hidden="true">
+        <CometArt />
+      </span>
+      <h2>Comet Coder</h2>
+      <p>
+        Fly through 24 levels of code. Blast the right answer, build a line in order, then debug the boss.
+      </p>
+      <span className="row between gameFoot">
+        <small>{won ? `${won} of ${levels.length} levels cleared` : 'About 3 minutes a level'}</small>
+        <span className="btn primary">
+          {won ? 'Continue' : 'Play'} <ArrowRight />
+        </span>
+      </span>
+    </a>
+  )
+  const runway = (
+    <a className="panel feature game companyCard" key="company" href="#company">
+      <span className="gameArt" aria-hidden="true">
+        <RunwayArt />
+      </span>
+      <h2>Runway</h2>
+      <p>
+        Start a company at a kitchen table. Hire, plan, ship and handle the problems that real teams run
+        into.
+      </p>
+      <span className="row between gameFoot">
+        <small>
+          {company.game
+            ? 'Your company is waiting'
+            : company.best
+              ? 'Best: ' + company.best + ' points'
+              : 'A year takes about 20 minutes'}
+        </small>
+        <span className="btn primary">
+          {company.game ? 'Continue' : 'Play'} <ArrowRight />
+        </span>
+      </span>
+    </a>
+  )
   return (
     <main className="wrap page">
       <h1 tabIndex={-1}>Play</h1>
       <p className="lead">Two games that teach what an interview asks. Your progress saves as you go.</p>
-      <div className="duo games">
-        <a className="panel feature game arcadeCard" href="#arcade">
-          <span className="gameArt" aria-hidden="true">
-            <CometArt />
-          </span>
-          <h2>Comet Coder</h2>
-          <p>
-            Fly through 24 levels of code. Blast the right answer, build a line in order, then debug the
-            boss.
-          </p>
-          <span className="row between gameFoot">
-            <small>{won ? `${won} of ${levels.length} levels cleared` : 'About 3 minutes a level'}</small>
-            <span className="btn primary">
-              {won ? 'Continue' : 'Play'} <ArrowRight />
-            </span>
-          </span>
-        </a>
-        <a className="panel feature game companyCard" href="#company">
-          <span className="gameArt" aria-hidden="true">
-            <RunwayArt />
-          </span>
-          <h2>Runway</h2>
-          <p>
-            Start a company at a kitchen table. Hire, plan, ship and handle the problems that real teams run
-            into.
-          </p>
-          <span className="row between gameFoot">
-            <small>
-              {company.game
-                ? 'Your company is waiting'
-                : company.best
-                  ? 'Best: ' + company.best + ' points'
-                  : 'A year takes about 20 minutes'}
-            </small>
-            <span className="btn primary">
-              {company.game ? 'Continue' : 'Play'} <ArrowRight />
-            </span>
-          </span>
-        </a>
-      </div>
+      <div className="duo games">{noCode(s.path) ? [runway, comet] : [comet, runway]}</div>
       <div className="duo">
         <a className="panel padded row shortcut" href="#playground">
           <Shapes className="accent" />
