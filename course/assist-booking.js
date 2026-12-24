@@ -119,12 +119,12 @@ test('my check', () => {
       look: ['src/zone.js'],
       ask: 'A studio in Berlin is one hour ahead of UTC in winter. What does `fromWall("2026-01-10T00:30", "Europe/Berlin")` stand for?',
       options: [
-        'January 9, 23:30 UTC',
         'January 10, 00:30 UTC',
+        'January 9, 23:30 UTC',
         'January 10, 01:30 UTC',
         'January 10, 00:30 on your own computer',
       ],
-      right: 0,
+      right: 1,
       why: 'Berlin’s clock is ahead, so its wall shows 00:30 when it’s still 23:30 in UTC. `fromWall` subtracts the offset. Your computer’s own zone plays no part.',
       requests: [
         {
@@ -249,6 +249,7 @@ test('touching bookings do not overlap, in either order', () => {
         'If one week clashes, it throws and nothing is saved.',
         'The README’s rule for weekly bookings holds.',
       ],
+      adds: { 'src/repeat.js': '// addWeekly(calendar, first, weeks, zone)\n' },
       tests: {
         'tests/weekly.test.js': code`
 import { test, expect } from 'vitest'

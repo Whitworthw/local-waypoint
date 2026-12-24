@@ -11,6 +11,7 @@ import {
   FileText,
   FlaskConical,
   GitCompare,
+  Minus,
   Play,
   Plus,
   RotateCcw,
@@ -28,13 +29,16 @@ import {
   counted,
   diffLines,
   hunks,
+  inTheWay,
   isBuild,
   isSource,
   isTest,
   judge,
+  maxChat,
   requestOf,
   restore,
   runTests,
+  spent,
   testFiles,
   withPatch,
   reference,
@@ -277,6 +281,7 @@ function Bench({ scenario, s, send, reset, theme }) {
     setView('code')
   }
   const run = () => {
+    if (checking) return
     stop.current?.()
     setRunning(true)
     setView('tests')
@@ -289,6 +294,14 @@ function Bench({ scenario, s, send, reset, theme }) {
     const path = 'tests/mine.test.js'
     if (s.files[path] === undefined) send({ type: 'edit', file: path, text: scenario.starter })
     openFile(path)
+  }
+  const create = (path) => {
+    send({ type: 'edit', file: path, text: stage.adds[path] })
+    openFile(path)
+  }
+  const back = () => {
+    send({ type: 'back' })
+    setView('task')
   }
   const next = () => {
     send({ type: 'next' })
@@ -329,7 +342,7 @@ function Bench({ scenario, s, send, reset, theme }) {
         <button className="icon" aria-label="Start over" title="Start over" onClick={() => setAsking(true)}>
           <RotateCcw />
         </button>
-        <button className="btn small" onClick={run} disabled={running}>
+        <button className="btn small" onClick={run} disabled={running || checking}>
           <Play size={15} fill="currentColor" />
           Run tests
         </button>
@@ -362,12 +375,26 @@ function Bench({ scenario, s, send, reset, theme }) {
       </div>
       <section key={stage.id} className="assistPart is-task" id="assist-task" aria-label="Task">
         <Task
-          {...{ scenario, stage, s, send, green, openFile, run, next, finish, checking, running }}
+          {...{
+            scenario,
+            stage,
+            s,
+            send,
+            green,
+            openFile,
+            run,
+            next,
+            back,
+            create,
+            finish,
+            checking,
+            running,
+          }}
           ask={() => setView('assistant')}
         />
       </section>
       <section className="assistPart is-files" id="assist-files" aria-label="Files">
-        <Files {...{ scenario, s, file, openFile, writeTest }} />
+        <Files {...{ scenario, stage, s, file, openFile, writeTest, create }} />
       </section>
       <section className="assistPart is-code" id="assist-code" aria-label="Code">
         <CodePart key={file} {...{ scenario, s, file, theme, send, run }} />
@@ -381,7 +408,7 @@ function Bench({ scenario, s, send, reset, theme }) {
         aria-label="Assistant"
         tabIndex={-1}
       >
-        <Chat {...{ scenario, stage, s, send, decide }} review={setReview} />
+        <Chat {...{ scenario, stage, s, send, decide, openFile }} review={setReview} />
       </section>
       {review !== null && s.chat[review] && (
         <Review
@@ -411,7 +438,7 @@ function Bench({ scenario, s, send, reset, theme }) {
 
 /* Task */
 function Task(props) {
-  const { scenario, stage, s } = props
+  const { scenario, stage, s, back } = props
   const Part = { question: Question, build: Build, talk: Talk }[stage.kind]
   return (
     <div className="assistTask">
@@ -420,6 +447,12 @@ function Task(props) {
       </small>
       <h2 tabIndex={-1}>{stage.title}</h2>
       <Part {...props} />
+      {s.stage > 0 && (
+        <button className="subtle row inline assistSkip" onClick={back} disabled={props.checking}>
+          <ArrowLeft size={16} />
+          Back to step {s.stage}
+        </button>
+      )}
     </div>
   )
 }
@@ -475,7 +508,7 @@ function Question({ stage, s, send, openFile, next }) {
     </>
   )
 }
-function Build({ stage, s, send, green, run, ask, next, running }) {
+function Build({ stage, s, send, green, run, ask, next, create, running }) {
   const stale = !s.last || s.last.old
   return (
     <>
@@ -489,6 +522,14 @@ function Build({ stage, s, send, green, run, ask, next, running }) {
           </li>
         ))}
       </ul>
+      {Object.keys(stage.adds || {})
+        .filter((p) => s.files[p] === undefined)
+        .map((p) => (
+          <button key={p} className="btn small" onClick={() => create(p)}>
+            <Plus size={16} />
+            Create {base(p)} yourself
+          </button>
+        ))}
       <label className="assistPlan">
         <span>
           Your plan in one line <small>Optional, but interviewers like to hear it.</small>
@@ -593,7 +634,7 @@ function Talk({ stage, s, send, finish, checking }) {
 /* Files and code */
 const original = (scenario, path) =>
   scenario.files[path] ?? scenario.stages.find((v) => v.tests?.[path])?.tests[path]
-function Files({ scenario, s, file, openFile, writeTest }) {
+function Files({ scenario, stage, s, file, openFile, writeTest, create }) {
   const paths = Object.keys(s.files)
   const groups = [
     ['Project', paths.filter((p) => !isTest(p))],
@@ -622,6 +663,14 @@ function Files({ scenario, s, file, openFile, writeTest }) {
           </ul>
         </div>
       ))}
+      {Object.keys(stage.adds || {})
+        .filter((p) => s.files[p] === undefined)
+        .map((p) => (
+          <button key={p} className="btn small" onClick={() => create(p)}>
+            <Plus size={16} />
+            Create {base(p)}
+          </button>
+        ))}
       <button className="btn small" onClick={writeTest}>
         <Plus size={16} />
         {s.files['tests/mine.test.js'] === undefined ? 'Write a test' : 'Open my tests'}
@@ -649,6 +698,20 @@ function CodePart({ scenario, s, file, theme, send, run }) {
         <Readme text={text} />
       ) : compare && changed ? (
         <div className="assistScroll" tabIndex={0} role="region" aria-label={'Changes in ' + file}>
+          {s.start?.[file] !== undefined && s.start[file] !== text && (
+            <div className="assistRestore">
+              <button
+                className="btn small"
+                onClick={() => {
+                  send({ type: 'restore', file })
+                  setCompare(false)
+                }}
+              >
+                <RotateCcw size={15} />
+                Undo this step’s changes to the file
+              </button>
+            </div>
+          )}
           <Diff before={first} after={text} />
         </div>
       ) : (
@@ -790,8 +853,8 @@ function Tests({ s, running, run, writeTest, openFile }) {
 }
 
 /* Assistant */
-const spent = ['said', 'open', 'applied']
-function Chat({ scenario, stage, s, send, decide, review }) {
+function Chat({ scenario, stage, s, send, decide, review, openFile }) {
+  const [own, setOwn] = useState('')
   const end = useRef()
   const count = useRef(s.chat.length)
   useEffect(() => {
@@ -802,6 +865,15 @@ function Chat({ scenario, stage, s, send, decide, review }) {
   const left = (stage.requests || []).filter(
     (r) => !s.chat.some((m) => m.stage === stage.id && m.request === r.id && spent.includes(m.state)),
   )
+  const last = s.chat.at(-1)
+  const offered = last?.state === 'own' && last.stage === stage.id ? last.offers : []
+  const others = left.filter((r) => !offered.includes(r.id))
+  const say = (e) => {
+    e.preventDefault()
+    if (!own.trim()) return
+    send({ type: 'say', text: own })
+    setOwn('')
+  }
   return (
     <>
       <div className="assistHead row between">
@@ -812,35 +884,117 @@ function Chat({ scenario, stage, s, send, decide, review }) {
         {!s.chat.length && (
           <p className="assistHello">
             This app works offline, so there is no live AI here. Pick what you’d ask. The answers were
-            written in advance, and some have a mistake in them.
+            written in advance, and some have a mistake in them. You can also type a question. Then you get
+            what can be looked up in the project.
           </p>
         )}
         <div aria-live="polite">
           {s.chat.map((m, i) => (
-            <Turn key={i} {...{ scenario, s, m, send, decide }} index={i} review={review} />
+            <Turn
+              key={i}
+              {...{ scenario, stage, s, m, send, decide, openFile }}
+              index={i}
+              review={review}
+            />
           ))}
         </div>
-        {left.length > 0 ? (
+        {others.length > 0 ? (
           <div className="assistAsk" role="group" aria-label="Requests">
             <h3>{s.chat.some((m) => m.stage === stage.id) ? 'Ask something else' : 'What do you ask?'}</h3>
-            {left.map((r) => (
+            {others.map((r) => (
               <button key={r.id} onClick={() => send({ type: 'ask', request: r.id })}>
                 {r.text}
               </button>
             ))}
           </div>
-        ) : (
+        ) : left.length > 0 ? null : (
           <p className="assistHello">
             {stage.kind === 'talk'
               ? 'This step is yours. Interviewers want to hear your own words here.'
               : 'You’ve asked everything for this step.'}
           </p>
         )}
+        {s.chat.length < maxChat ? (
+          <form className="assistOwn" onSubmit={say}>
+            <label htmlFor="assist-own">Or ask in your own words</label>
+            <input
+              id="assist-own"
+              value={own}
+              maxLength={400}
+              autoComplete="off"
+              onChange={(e) => setOwn(e.target.value)}
+            />
+            <button className="btn small">Ask</button>
+          </form>
+        ) : (
+          <p className="assistHello">This conversation is full. You can go on in the code.</p>
+        )}
       </div>
     </>
   )
 }
-function Turn({ scenario, s, m, index, send, decide, review }) {
+function Own({ scenario, stage, s, m, index, send, openFile }) {
+  const now = m.stage === stage.id && index === s.chat.length - 1
+  const offers = (stage.requests || []).filter((r) => now && m.offers.includes(r.id))
+  const tests = m.about === 'tests',
+    judge = m.about === 'judge'
+  const known = m.found.length > 0 || m.rules.length > 0
+  return (
+    <div className="assistTurn">
+      <p className="assistMine">
+        <span className="srOnly">You asked: </span>
+        {m.text}
+      </p>
+      <div className="assistReply">
+        <span className="srOnly">The assistant answered: </span>
+        <p>
+          {tests
+            ? 'I can’t run anything. Press “Run tests” at the top, and the results appear under Tests.'
+            : judge
+              ? 'I can’t judge that here. Check it against the rules in the README, and write a test for the case you’re unsure about.'
+              : m.about === 'change'
+                ? 'I can’t write code from your own words here. Change the code yourself, or pick a prepared request.'
+                : known
+                  ? 'Here is what I can look up in the project.'
+                  : 'I can’t answer that here. I’m scripted, and I only know this project. Name a function or a rule, and I’ll look it up.'}
+        </p>
+        {m.found.map((f) => (
+          <div key={f.path + f.line} className="assistFound">
+            <button className="accent" onClick={() => openFile(f.path)}>
+              {f.path}, line {f.line}
+            </button>
+            <pre>{f.code}</pre>
+          </div>
+        ))}
+        {m.rules.length > 0 && (
+          <div>
+            <p>The README says:</p>
+            <ul className="plain">
+              {m.rules.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {offers.length > 0 && (
+          <div className="assistAsk" role="group" aria-label="Prepared requests that are close">
+            <p>{offers.length === 1 ? 'This prepared request is' : 'These prepared requests are'} close:</p>
+            {offers.map((r) => (
+              <button key={r.id} onClick={() => send({ type: 'ask', request: r.id })}>
+                {r.text}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+function Turn(props) {
+  return props.m.state === 'own' ? <Own {...props} /> : <Prepared {...props} />
+}
+function Prepared({ scenario, s, m, index, send, decide, review }) {
+  const blocker = m.state === 'stuck' ? inTheWay(scenario, s, m) : -1
   const r = requestOf(scenario, m)
   const files = m.after ? Object.keys(m.after) : []
   const open = () => {
@@ -859,9 +1013,22 @@ function Turn({ scenario, s, m, index, send, decide, review }) {
         {m.state === 'stuck' && (
           <div className="assistPatch">
             <p>
-              This patch doesn’t fit your version of the code, or it’s already in there. Here is what it
-              wanted to change. Copy what you need.
+              {blocker >= 0
+                ? 'This patch doesn’t fit, because an earlier patch changed the same code. Take that one back and ask again, or copy what you need.'
+                : 'This patch doesn’t fit your version of the code, or it’s already in there. Here is what it wanted to change. Copy what you need.'}
             </p>
+            {blocker >= 0 && (
+              <button
+                className="btn small"
+                onClick={() => {
+                  send({ type: 'undo', chat: blocker })
+                  send({ type: 'ask', request: m.request })
+                }}
+              >
+                <RotateCcw size={15} />
+                Swap the earlier patch for this one
+              </button>
+            )}
             {r.patch.map(([path, from, to], i) => (
               <div key={i}>
                 <strong>{path}</strong>
@@ -1017,12 +1184,14 @@ const marks = {
   yes: [Check, 'Yes'],
   part: [CircleDot, 'Partly'],
   no: [CircleDashed, 'Not yet'],
+  none: [Minus, 'Doesn’t count'],
 }
 const fates = {
   missed: 'Still in your code',
   fixed: 'You repaired it',
   declined: 'You turned it down',
   skipped: 'Declined without a look',
+  passed: 'You read it and left it out',
   left: 'You left it out',
   unseen: 'You didn’t get this one',
 }
@@ -1073,6 +1242,12 @@ function Feedback({ scenario, s, again, resume }) {
         </div>
       </section>
       <h2 className="groupTitle">What you did</h2>
+      {extras.comfort.score && (
+        <p className="muted assistScale">
+          The points add up to your score{a.rows.some((r) => r.state === 'none') && ', scaled up to 100'}.
+          They are our own yardstick, not a company’s.
+        </p>
+      )}
       <ul className="panel assistRows">
         {a.rows.map((r) => {
           const [I, label] = marks[r.state]
@@ -1083,6 +1258,11 @@ function Feedback({ scenario, s, again, resume }) {
                 <strong>{r.title}</strong>
                 <small>{r.text}</small>
               </span>
+              {extras.comfort.score && r.most > 0 && (
+                <small className="assistWorth">
+                  {r.points} of {r.most}
+                </small>
+              )}
             </li>
           )
         })}

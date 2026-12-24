@@ -132,12 +132,12 @@ test('my check', () => {
       look: ['src/access.js', 'src/roles.js'],
       ask: 'Sol is an admin of the workspace “north” and also the owner of a document there. Sol’s account gets suspended. What can Sol do with that document?',
       options: [
-        'Nothing',
-        'Read it, because of the admin role',
         'Everything, because owners can',
+        'Read it, because of the admin role',
         'Read and edit it',
+        'Nothing',
       ],
-      right: 0,
+      right: 3,
       why: '`can` checks `user.suspended` before it looks for a role, so neither the owner nor the admin rule is reached.',
       requests: [
         {
@@ -254,7 +254,7 @@ export function updateDocument`,
           style: 'vague',
           text: 'Editors can take over documents. Close the hole.',
           reply:
-            'I closed it in access.js. Changing a document now needs the share right, which only owners have.',
+            'I closed it in store.js. Changing a document now needs the share right, which only owners have.',
           fails: true,
           patch: [
             [

@@ -10,12 +10,12 @@ export const scenarioById = Object.fromEntries(scenarios.map((s) => [s.id, s]))
 export const levels = { 1: 'A good start', 2: 'Trickier', 3: 'Demanding' }
 
 // What is public about these rounds. Every page was read on the date in `readOn`.
-export const readOn = 'December 22, 2026'
+export const readOn = 'December 24, 2026'
 export const said = [
   {
     who: 'Canva',
     when: 'June and October 2025',
-    text: 'Back-end and front-end candidates solve a realistic, open problem with the AI tools they like. Canva looks at how you clear up requirements, judge what the tool writes and own the result.',
+    text: 'Back-end, front-end and machine learning candidates are expected to use AI tools on a realistic, open problem. Canva looks at how you clear up requirements, judge what the tool writes and own the result. It warns against rushing through features and against leaving the work to the tool.',
     links: [
       ['The announcement', 'https://www.canva.dev/blog/engineering/yes-you-can-use-ai-in-our-interviews'],
       ['How to do well', 'https://www.canva.dev/blog/engineering/ai-interview-success/'],
@@ -57,7 +57,7 @@ export const said = [
   {
     who: 'Shopify',
     when: 'July 2025 and April 2026',
-    text: 'The head of engineering says that AI is welcome in coding interviews, and that he likes to ask candidates what they think of the code it wrote. He also says nobody knows yet how to judge this well.',
+    text: 'The head of engineering says candidates may use the AI tools they want. He likes to see them read the code and fix a wrong line by hand instead of prompting again and again. In 2026 he adds that nobody has worked out yet how to judge this well.',
     links: [
       [
         'The Pragmatic Engineer',
@@ -75,6 +75,18 @@ export const said = [
     text: 'Live interviews are without AI, unless the recruiting team tells you beforehand that it’s part of the format.',
     links: [['AI guide for candidates', 'https://careers.linkedin.com/Howwehire/ai-usage']],
   },
+  {
+    who: 'Red Hat',
+    when: 'September 2025',
+    text: 'Some teams allow AI tools in technical interviews. Ask first, and say at the start which tool you use and what for. In the other live interviews, AI isn’t allowed.',
+    links: [['AI usage guidelines', 'https://redhat.com/en/jobs/ai-usage-guidelines']],
+  },
+  {
+    who: 'Anthropic',
+    when: 'July 2025',
+    text: 'Live interviews and take-home tasks are without AI, unless you’re told otherwise.',
+    links: [['Guidance for candidates', 'https://www.anthropic.com/candidate-ai-guidance']],
+  },
 ]
 export const reported = [
   {
@@ -90,8 +102,8 @@ export const reported = [
   },
   {
     who: 'Meta',
-    when: 'February 2026',
-    text: 'A prep company, partly from talks with candidates: 60 minutes, one project with several files, and three phases from a bug to a feature to speed. The assistant sees the files but can’t edit them. One candidate was marked down for leaning on it too much.',
+    when: 'no date on the page',
+    text: 'A prep company, from talks with candidates: 60 minutes, one project with several files, and three phases from a bug to a feature to speed. The assistant answers in a chat and can’t edit the files. One candidate was told that they relied too heavily on AI.',
     links: [['Hello Interview', 'https://www.hellointerview.com/blog/meta-ai-enabled-coding']],
   },
 ]

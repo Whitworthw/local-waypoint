@@ -125,8 +125,8 @@ test('my check', () => {
       title: 'Get to know the code',
       look: ['src/cart.js', 'src/discounts.js'],
       ask: 'A basket holds two packs of basil seeds and the code WELCOME5. What does `total` return?',
-      options: ['0', '-10', '490', 'It throws an error'],
-      right: 0,
+      options: ['-10', '490', '0', 'It throws an error'],
+      right: 2,
       why: 'Two packs cost 490 cents. `discountFor` takes the smaller of 500 and 490, so the discount is 490 and nothing is left to pay.',
       requests: [
         {
