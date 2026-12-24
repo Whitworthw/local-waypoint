@@ -54,6 +54,8 @@ import {
 import { passes, records, change } from './progress'
 export const num = (i) => String(i + 1).padStart(2, '0')
 export const href = (l) => '#learn/' + l.id
+// Paths to jobs that don't interview with code. Coding practice steps back there.
+export const noCode = (path) => ['hr', 'operations', 'program', 'marketing'].includes(path.id)
 export const icons = {
   team: Columns3,
   growth: ChartNoAxesCombined,

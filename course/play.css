@@ -2542,3 +2542,71 @@ kbd {
   white-space: normal;
   text-align: left;
 }
+
+/* Home for someone new, and Practice for jobs without code */
+.heroNote {
+  max-width: 440px;
+  margin: 0;
+  color: #d1cee3;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.btn.pathSwitch,
+.btn.pathSwitch:hover {
+  border-radius: 12px;
+  background: #b6a0ff;
+  border-color: transparent;
+  color: #211936;
+}
+.hero .heroActions .btn:not(.primary) {
+  background: #322f51e8;
+  border-color: #aea0ea5e;
+  color: #f1f1fa;
+}
+.landing .planCard {
+  border-color: var(--accent);
+  background: var(--wash);
+}
+.labMore > summary {
+  cursor: pointer;
+  padding: 14px 0;
+  min-height: 44px;
+}
+.labMore > summary h2 {
+  display: inline;
+  margin: 0 0 0 6px;
+}
+.labMore > summary small {
+  display: block;
+  margin: 4px 0 0 22px;
+}
+.labMore[open] > summary {
+  margin-bottom: 14px;
+}
+.role .prepare {
+  margin: 18px 0;
+}
+@media (max-width: 800px) {
+  .landing .shortcut.invite {
+    display: flex;
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 620px) {
+  .heroNote {
+    font-size: 15px;
+    max-width: 290px;
+  }
+}
+.planLine {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.planLine .btn {
+  margin-top: 14px;
+}
+@media (max-width: 800px) {
+  .hero:has(.heroNote):before {
+    opacity: 0.4;
+  }
+}

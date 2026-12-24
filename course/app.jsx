@@ -65,19 +65,20 @@ import {
   report,
   extras,
 } from './progress'
-import { Tile, Modal, Pin, LessonLink, Medal, Bar, num, href } from './shared'
+import { Tile, Modal, Pin, LessonLink, Medal, Bar, num, href, noCode } from './shared'
 import { findPages, search, shortcut } from './search.js'
 import { problems } from './bank/index.js'
 import { Lesson, Tutor } from './study'
 import { TutorSetup } from './tutor-setup'
 import { Backup, Updates, UpdateNotice } from './updates'
-import { Today, SprintBar } from './today'
+import { FirstLook, SprintBar, Today, planned, todayItems } from './today'
 import { Quick } from './quick'
 import { Play as PlayHub } from './play'
 import { Arcade } from './arcade'
 import { Company } from './company'
 import { Playground } from './playground'
 import { Careers } from './careers'
+import { roleById } from './careers-data.js'
 import { Problems } from './problems'
 import { Room } from './room'
 import { Assist } from './assist'
@@ -138,8 +139,8 @@ function Header({ active, open }) {
           <button
             className="icon"
             onClick={() => open('search')}
-            aria-label="Search lessons"
-            title={'Search lessons (' + shortcut('K') + ')'}
+            aria-label="Search lessons and pages"
+            title={'Search (' + shortcut('K') + ')'}
           >
             <Search />
           </button>
@@ -276,10 +277,12 @@ function Week({ s }) {
     <section className="panel week">
       <div className="row between">
         <h2>This week</h2>
-        <span className="streak row">
-          <Flame size={16} fill="currentColor" />
-          {s.streak} day streak
-        </span>
+        {s.streak > 0 && (
+          <span className="streak row">
+            <Flame size={16} fill="currentColor" />
+            {s.streak} day streak
+          </span>
+        )}
       </div>
       <div className="weekrow">
         {'MTWTFSS'.split('').map((label, i) => {
@@ -336,6 +339,8 @@ function Badges({ s, full }) {
     </section>
   )
 }
+// Set once a path is picked, so the full course is a real choice too.
+let picked = false
 function PathPicker({ s, close }) {
   return (
     <Modal title="Choose your path" close={close}>
@@ -349,6 +354,7 @@ function PathPicker({ s, close }) {
             key={p.id}
             aria-pressed={p.id === s.path.id}
             onClick={() => {
+              picked = true
               selectPath(p.id)
               close()
               // The new path replaces the button that opened this dialog.
@@ -389,7 +395,9 @@ function PathPicker({ s, close }) {
 }
 function Path({ s, open }) {
   const plan = s.path
-
+  const newcomer = !picked && plan.id === 'all' && !s.last && !s.days.size && !extras.plan.started
+  const withPlan = planned()
+  const first = todayItems(s).find((i) => !i.done && i.id !== 'arcade')
   const u = byUnit[s.next.unit],
     all = plan.count === plan.lessons.length
   const [expanded, set] = useState(() => [u.id])
@@ -397,38 +405,69 @@ function Path({ s, open }) {
   return (
     <main className="wrap landing">
       <section className="hero">
-        <button className="pathSwitch row" aria-haspopup="dialog" onClick={() => open('paths')}>
-          <Route size={16} />
-          {plan.id === 'all' ? 'Choose a role' : 'Switch path'}
-          <ChevronDown size={16} />
-        </button>
+        {!newcomer && (
+          <button className="pathSwitch row" aria-haspopup="dialog" onClick={() => open('paths')}>
+            <Route size={16} />
+            {plan.id === 'all' ? 'Choose a role' : 'Switch path'}
+            <ChevronDown size={16} />
+          </button>
+        )}
         <h1 tabIndex={-1}>{plan.title}</h1>
-        <div className="meta row">
-          <span>
-            <Layers />
-            {plan.modules.length} modules
-          </span>
-          <i />
-          <span>
-            <BookOpen />
-            {plan.lessons.length} lessons
-          </span>
-          <i />
-          <span>
-            <Clock3 />
-            {durationText(duration(plan.lessons))}
-          </span>
-        </div>
-        <div className="row heroActions">
-          <a href={all ? '#progress' : href(s.next)} className="btn primary">
-            {all ? 'Review progress' : s.last ? 'Continue learning' : 'Start learning'}
-            <ArrowRight size={19} />
-          </a>
-          {s.last && !all && <span className="resumeText">{s.next.title}</span>}
-        </div>
+        {newcomer ? (
+          <p className="heroNote">
+            Pick the job you want and see only what it needs. Engineering, design, data, operations and
+            people roles are here.
+          </p>
+        ) : (
+          <div className="meta row">
+            <span>
+              <Layers />
+              {plan.modules.length} modules
+            </span>
+            <i />
+            <span>
+              <BookOpen />
+              {plan.lessons.length} lessons
+            </span>
+            <i />
+            <span>
+              <Clock3 />
+              {durationText(duration(plan.lessons))}
+            </span>
+          </div>
+        )}
+        {newcomer ? (
+          <div className="row heroActions">
+            <button className="btn primary pathSwitch" aria-haspopup="dialog" onClick={() => open('paths')}>
+              Choose a role
+              <ArrowRight size={19} />
+            </button>
+            <a className="btn" href="#plan">
+              I have an interview
+            </a>
+          </div>
+        ) : (
+          !withPlan && (
+            <div className="row heroActions">
+              <a href={all ? '#progress' : first?.href || href(s.next)} className="btn primary">
+                {all
+                  ? 'Review progress'
+                  : first?.id === 'check'
+                    ? 'Start with a quick check'
+                    : s.last
+                      ? 'Continue learning'
+                      : 'Start learning'}
+                <ArrowRight size={19} />
+              </a>
+              {s.last && !all && first?.id !== 'check' && (
+                <span className="resumeText">{first?.id === 'test' ? first.label : s.next.title}</span>
+              )}
+            </div>
+          )
+        )}
       </section>
       <PlanCard s={s} />
-      <Today s={s} />
+      {newcomer ? <FirstLook /> : <Today s={s} />}
       <div className="grid">
         <div>
           <div className="row between outlineTitle">
@@ -460,8 +499,8 @@ function Path({ s, open }) {
           ))}
         </div>
         <aside className="stack">
-          {!extras.plan.started && (
-            <a href="#plan" className="panel shortcut row">
+          {!extras.plan.started && !newcomer && (
+            <a href="#plan" className="panel shortcut row invite">
               <CalendarCheck />
               <span className="grow">
                 <strong>Got an interview?</strong>
@@ -470,14 +509,30 @@ function Path({ s, open }) {
               <ChevronRight />
             </a>
           )}
-          <Summary s={s} scoped />
-          <Week s={s} />
-          <Badges s={s} />
-          <a href="#quick" className="panel shortcut row">
-            <Timer />
+          {!newcomer && (
+            <>
+              <Summary s={s} scoped />
+              <Week s={s} />
+              <Badges s={s} />
+            </>
+          )}
+          <a href="#room" className="panel shortcut row">
+            <Mic />
             <span className="grow">
-              <strong>Short on time?</strong>
-              <small>Take a micro test or cram a module</small>
+              <strong>Practice an interview</strong>
+              <small>A timed round with an interviewer who asks back</small>
+            </span>
+            <ChevronRight />
+          </a>
+          <a href={noCode(plan) ? '#stories' : '#problems'} className="panel shortcut row">
+            {noCode(plan) ? <BookOpen /> : <Puzzle />}
+            <span className="grow">
+              <strong>{noCode(plan) ? 'Story bank' : 'Coding problems'}</strong>
+              <small>
+                {noCode(plan)
+                  ? 'Your best stories, ready to tell'
+                  : problems.length + ' problems in JavaScript, TypeScript or Python'}
+              </small>
             </span>
             <ChevronRight />
           </a>
@@ -587,9 +642,10 @@ function Progress({ s }) {
   )
 }
 const quick = [
+  ['#playground', Shapes, 'Playground', 'Try any idea in HTML, CSS, JavaScript, React or TypeScript.'],
   ['refresher', Timer, '30-minute refresher', 'Predict the output, then write the code.'],
   ['cram', Zap, '10-minute cram', 'Revisit tricky topics from your JavaScript practice.'],
-  ['interview', MessageSquare, 'Mock interview', 'Build a search box, a tree or a card list.'],
+  ['interview', MessageSquare, 'Timed UI build', 'Build a search box, a tree or a card list.'],
   ['drills/uiClosures', Braces, 'Closure crash course', 'Ten UI problems, from a counter to undo.'],
   ['practice', Layers, 'Array practice', 'Move, sort and transform items in a list.'],
   ['trace', Route, 'Step through', 'See how data moves, one step at a time.'],
@@ -597,6 +653,16 @@ const quick = [
   ['modern', Sparkles, 'New in JavaScript & CSS', 'Try newer features with short examples.'],
   ['report', FileText, 'Practice report', 'Review answers and move practice data.'],
 ]
+const Card = ({ to, icon: I, title, action, children }) => (
+  <a className="panel padded feature" href={to}>
+    <I className="accent" />
+    <h2>{title}</h2>
+    <p>{children}</p>
+    <span className="btn">
+      {action} <ArrowRight />
+    </span>
+  </a>
+)
 function Lab({ s }) {
   const solved = Object.keys(extras.problems.solved).length
   const review = s.seen
@@ -605,70 +671,24 @@ function Lab({ s }) {
       return e.some((v) => v.type === 'chat' || (v.type === 'check' && !v.ok) || v.type === 'solution')
     })
     .slice(0, 4)
-  return (
-    <main className="wrap page">
-      <h1 tabIndex={-1}>Practice</h1>
-      <a className="panel padded feature rehearse" href="#room">
-        <Mic className="accent" />
-        <h2>Interview room</h2>
-        <p>
-          A timed round with an interviewer who asks back. At the end you see what went well and the one
-          thing to practice next.
-        </p>
-        <span className="btn primary">
-          Start a round <ArrowRight />
-        </span>
-      </a>
-      <div className="duo pairs">
-        <a className="panel padded feature" href="#problems">
-          <Puzzle className="accent" />
-          <h2>Coding problems</h2>
-          <p>
-            {problems.length} problems in JavaScript, TypeScript or Python.{' '}
-            {solved ? solved + ' solved.' : 'Hints when you’re stuck.'}
-          </p>
-          <span className="btn">
-            Pick a problem <ArrowRight />
-          </span>
-        </a>
-        <a className="panel padded feature" href="#assist">
-          <Bot className="accent" />
-          <h2>Rounds with an AI assistant</h2>
-          <p>Direct an assistant in a small project and catch what it gets wrong.</p>
-          <span className="btn">
-            Open a project <ArrowRight />
-          </span>
-        </a>
-        <a className="panel padded feature" href="#quick">
-          <Zap className="accent" />
-          <h2>Micro tests &amp; crams</h2>
-          <p>Sixty seconds to five minutes. Misses come back until they stick.</p>
-          <span className="btn">
-            Quick round <ArrowRight />
-          </span>
-        </a>
-        <a className="panel padded feature" href="#playground">
-          <Shapes className="accent" />
-          <h2>Playground</h2>
-          <p>Try any idea in HTML, CSS, JavaScript, React or TypeScript and see it run as you type.</p>
-          <span className="btn">
-            Open <ArrowRight />
-          </span>
-        </a>
-      </div>
-      {review.length > 0 && (
-        <section className="panel padded review">
-          <h2>Worth revisiting</h2>
-          <p>Recent lessons where you asked for help, checked a solution or missed a question.</p>
-          {review.map((l) => (
-            <LessonLink l={l} key={l.id} />
-          ))}
-        </section>
-      )}
+  const office = noCode(s.path)
+  const coding = (
+    <>
+      <Card to="#problems" icon={Puzzle} title="Coding problems" action="Pick a problem">
+        {problems.length} problems in JavaScript, TypeScript or Python.{' '}
+        {solved ? solved + ' solved.' : 'Hints when you’re stuck.'}
+      </Card>
+      <Card to="#assist" icon={Bot} title="Rounds with an AI assistant" action="Open a project">
+        Direct an assistant in a small project and catch what it gets wrong.
+      </Card>
+    </>
+  )
+  const lab = (
+    <>
       <h2>JavaScript lab</h2>
       <div className="labGrid">
         {quick.map(([url, I, label, desc]) => (
-          <a key={url} href={labURL(url)} className="panel padded">
+          <a key={url} href={url[0] === '#' ? url : labURL(url)} className="panel padded">
             <I className="accent" />
             <h3>{label}</h3>
             <small>{desc}</small>
@@ -687,6 +707,52 @@ function Lab({ s }) {
           </a>
         ))}
       </div>
+    </>
+  )
+  return (
+    <main className="wrap page">
+      <h1 tabIndex={-1}>Practice</h1>
+      <a className="panel padded feature rehearse" href="#room">
+        <Mic className="accent" />
+        <h2>Interview room</h2>
+        <p>
+          A timed round with an interviewer who asks back. At the end you see what went well and the one
+          thing to practice next.
+        </p>
+        <span className="btn primary">
+          Start a round <ArrowRight />
+        </span>
+      </a>
+      <div className="duo pairs">
+        {!office && coding}
+        <Card to="#stories" icon={BookOpen} title="Story bank" action="Open your stories">
+          Write down your best stories, then tell them out loud in two minutes.
+        </Card>
+        <Card to="#quick" icon={Zap} title="Micro tests &amp; crams" action="Quick round">
+          Sixty seconds to five minutes. Misses come back until they stick.
+        </Card>
+      </div>
+      {review.length > 0 && (
+        <section className="panel padded review">
+          <h2>Worth revisiting</h2>
+          <p>Recent lessons where you asked for help, checked a solution or missed a question.</p>
+          {review.map((l) => (
+            <LessonLink l={l} key={l.id} />
+          ))}
+        </section>
+      )}
+      {office ? (
+        <details className="labMore">
+          <summary>
+            <h2>Coding practice</h2>
+            <small>{s.path.label} interviews rarely need this. It’s here if yours does.</small>
+          </summary>
+          <div className="duo pairs">{coding}</div>
+          {lab}
+        </details>
+      ) : (
+        lab
+      )}
     </main>
   )
 }
@@ -723,21 +789,22 @@ function Find({ close, s }) {
   const matches = query.trim()
     ? search(lessons, query, (l) => byUnit[l.unit].title)
     : [s.next, ...s.seen.filter((l) => l !== s.next).slice(0, 4)]
-  const places = findPages(query, problems)
+  const places = findPages(query, problems, units)
   const count = matches.length + places.length
-  const first = places[0]?.exact || !matches.length ? places[0]?.href : href(matches[0])
+  const titled = matches[0] && matches[0].title.toLowerCase() === query.trim().toLowerCase()
+  const first = places.length && !titled ? places[0].href : matches[0] && href(matches[0])
   return (
     <Modal title="Find a lesson, problem or page" close={close}>
       <input
         placeholder="Search for Grid, SQL, interview room…"
         type="search"
-        aria-label="Find a lesson"
+        aria-label="Find a lesson, problem or page"
         data-autofocus
         value={query}
         onChange={(e) => set(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && count) {
-            location.hash = first || href(matches[0])
+            location.hash = first
             close()
           }
         }}
@@ -751,9 +818,13 @@ function Find({ close, s }) {
       </small>
       {places.map((p) => (
         <a className="row linkline" onClick={close} key={p.href} href={p.href}>
-          <span className="tile">
-            <Compass size={18} />
-          </span>
+          {p.unit ? (
+            <Tile id={p.unit} />
+          ) : (
+            <span className="tile" aria-hidden="true">
+              <Compass size={18} />
+            </span>
+          )}
           <div>
             {p.title}
             <small>{p.kind}</small>
@@ -794,6 +865,13 @@ function App() {
     active = pages[page][0],
     s = stats()
   const close = () => open(null)
+  // A new plan for a role also narrows the full course to that role.
+  const planStarted = useRef(extras.plan.started)
+  useEffect(() => {
+    const { started, role } = extras.plan
+    if (started && !planStarted.current && s.path.id === 'all') selectPath(roleById[role]?.path)
+    planStarted.current = started
+  }, [extras.plan.started])
   useEffect(showCalm)
   useEffect(() => {
     document.documentElement.dataset.page = page

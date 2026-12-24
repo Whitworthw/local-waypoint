@@ -147,7 +147,8 @@ export const roles = [
       ['Design an API that survives retries', 'api-idempotent', 'backend'],
       ['Read and write SQL', 'sql-filter', 'analysis'],
       ['Solve coding questions, also the harder ones', 'pat-spot', 'patterns'],
-      ['Explain a system and its limits', 'system-interview', 'architecture'],
+      ['Write Python without looking things up', 'py-values', 'pyprep'],
+      ['Design a service out loud, with numbers', 'scale-scope', 'scale'],
       ['Ship, watch and roll back', 'vercel-preview', 'vercel'],
     ],
     rounds: [

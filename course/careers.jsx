@@ -2,15 +2,19 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
+  Bot,
   CalendarCheck,
   Check,
   Map as Route,
+  MessageSquare,
   Mic,
+  Puzzle,
   Zap,
 } from 'lucide-react'
-import { countUnit, byUnit, extras, lessonById, passes, paths, selectPath } from './progress'
+import { countUnit, byUnit, extras, keep, lessonById, passes, paths, selectPath } from './progress'
 import { Bar, href } from './shared'
 import { mastery } from './quiz.js'
+import { roundTopics } from './plan-data.js'
 import { cultures, market, missing, readOn, roleById, roles, sources, weeks } from './careers-data.js'
 
 const dateText = (d) =>
@@ -48,6 +52,14 @@ function Overview() {
           <span className="grow">
             <strong>Story bank</strong>
             <small>Your best stories, ready to tell in two minutes</small>
+          </span>
+          <ArrowRight size={18} />
+        </a>
+        <a className="panel padded row shortcut" href="#room">
+          <MessageSquare className="accent" />
+          <span className="grow">
+            <strong>Interview room</strong>
+            <small>A timed round, follow-up questions and a scorecard</small>
           </span>
           <ArrowRight size={18} />
         </a>
@@ -109,12 +121,29 @@ function Overview() {
     </main>
   )
 }
+// The practice pages that fit how this role is interviewed.
+const coded = ['frontend', 'backend', 'manager', 'customer']
+function practiceFor(role) {
+  const topic = roundTopics.role[role.id]?.split(' ')[0]
+  return [
+    [topic ? '#room/' + topic : '#room', MessageSquare, 'Mock round', 'Out loud, with follow-up questions'],
+    ...(coded.includes(role.id)
+      ? [
+          ['#problems', Puzzle, 'Coding problems', 'JavaScript, TypeScript or Python'],
+          ['#assist', Bot, 'Round with an AI assistant', 'Direct it and catch its mistakes'],
+        ]
+      : []),
+    ['#stories', Mic, 'Story bank', 'Your best stories in two minutes'],
+  ]
+}
 function Role({ role }) {
   const next = role.skills.find(([, id]) => !passes(lessonById[id])) || role.skills[0]
   const lesson = lessonById[next[1]]
   const path = paths.find((p) => p.id === role.path)
+  // The setup page starts with this role already picked.
+  const startPlan = () => extras.plan.started || keep('plan', { role: role.id })
   return (
-    <main className="wrap page">
+    <main className="wrap page role">
       <a className="row subtle backLink" href="#careers">
         <ArrowLeft size={16} /> All roles
       </a>
@@ -181,7 +210,25 @@ function Role({ role }) {
         <h2>Prove it</h2>
         <p>{role.task}</p>
       </section>
-      <h2 className="groupTitle">Your four weeks</h2>
+      <h2 className="groupTitle">Practice the interview</h2>
+      <div className="duo pairs prepare">
+        {practiceFor(role).map(([to, I, title, note]) => (
+          <a className="panel padded row shortcut" href={to} key={title}>
+            <I className="accent" />
+            <span className="grow">
+              <strong>{title}</strong>
+              <small>{note}</small>
+            </span>
+            <ArrowRight size={18} />
+          </a>
+        ))}
+      </div>
+      <div className="row between planLine">
+        <h2 className="groupTitle">Your four weeks</h2>
+        <a className="btn small" href="#plan" onClick={startPlan}>
+          <CalendarCheck /> {extras.plan.started ? 'Open your plan' : 'Plan it day by day'}
+        </a>
+      </div>
       <ol className="weeks4">
         {weeks.map(([when, title, text, ids]) => (
           <li className="panel" key={when}>

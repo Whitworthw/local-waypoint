@@ -2475,3 +2475,27 @@ h2.outlineTitle {
 .updates details ul {
   margin-top: 10px;
 }
+
+/* Long modules on a narrow phone: two rows of bars that a finger can still hit. */
+@media (max-width: 620px) {
+  .segments {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(24px, 1fr));
+    gap: 0 5px;
+  }
+}
+.heroActions {
+  flex-wrap: wrap;
+  gap: 12px 18px;
+}
+.summary .row.between > .icon {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px -10px -10px 0;
+}
+.fact a,
+.cultures a,
+.sheet li a {
+  display: inline-block;
+  padding-block: 3px;
+}

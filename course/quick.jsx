@@ -133,13 +133,13 @@ function Run({ kind, unit, list, title, again }) {
           </div>
         )}
         <div className="row wrapButtons">
-          <button className="btn primary" onClick={again}>
+          <a className="btn primary" href="#path">
+            Done for now
+          </a>
+          <button className="btn" onClick={again}>
             <RotateCcw />
             Go again
           </button>
-          <a className="btn" href="#path">
-            Stop here
-          </a>
         </div>
       </section>
     )
@@ -207,6 +207,37 @@ function Sheet({ unit, start }) {
     </section>
   )
 }
+const Tests = ({ list, cards }) => (
+  <div className="testGrid">
+    {list.map((m) => {
+      const k = mastery(m.id, cards)
+      return (
+        <div className="panel testRow" key={m.id}>
+          <div className="row">
+            <Tile id={m.id} />
+            <span className="grow">
+              <strong>{m.title}</strong>
+              <small>
+                {k.known} of {k.total} answered right
+              </small>
+            </span>
+          </div>
+          <Bar value={k.known} max={k.total} />
+          <div className="row">
+            <a className="btn small" href={'#quick/test/' + m.id} aria-label={'Micro test: ' + m.title}>
+              <Zap />
+              Micro test
+            </a>
+            <a className="btn small" href={'#quick/cram/' + m.id} aria-label={'Cram: ' + m.title}>
+              <Flame />
+              Cram
+            </a>
+          </div>
+        </div>
+      )
+    })}
+  </div>
+)
 export function Quick({ rest, s }) {
   const [kind, unit] = rest
   const { cards } = extras.quick
@@ -242,10 +273,8 @@ export function Quick({ rest, s }) {
     )
   }
   const due = dueQuestions(cards).length
-  const groups = [
-    ['On your path', s.path.modules.filter((m) => byModule(m.id).length)],
-    ['Everything else', units.filter((m) => !s.path.modules.includes(m) && byModule(m.id).length)],
-  ]
+  const mine = s.path.modules.filter((m) => byModule(m.id).length)
+  const others = units.filter((m) => !s.path.modules.includes(m) && byModule(m.id).length)
   return (
     <main className="wrap page">
       <h1 tabIndex={-1}>Micro tests</h1>
@@ -278,50 +307,16 @@ export function Quick({ rest, s }) {
           </span>
         </a>
       </div>
-      {groups.map(
-        ([label, mods]) =>
-          mods.length > 0 && (
-            <section key={label}>
-              <h2 className="groupTitle">{label}</h2>
-              <div className="testGrid">
-                {mods.map((m) => {
-                  const k = mastery(m.id, cards)
-                  return (
-                    <div className="panel testRow" key={m.id}>
-                      <div className="row">
-                        <Tile id={m.id} />
-                        <span className="grow">
-                          <strong>{m.title}</strong>
-                          <small>
-                            {k.known} of {k.total} answered right
-                          </small>
-                        </span>
-                      </div>
-                      <Bar value={k.known} max={k.total} />
-                      <div className="row">
-                        <a
-                          className="btn small"
-                          href={'#quick/test/' + m.id}
-                          aria-label={'Micro test: ' + m.title}
-                        >
-                          <Zap />
-                          Micro test
-                        </a>
-                        <a
-                          className="btn small"
-                          href={'#quick/cram/' + m.id}
-                          aria-label={'Cram: ' + m.title}
-                        >
-                          <Flame />
-                          Cram
-                        </a>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </section>
-          ),
+      <h2 className="groupTitle">On your path</h2>
+      <Tests list={mine} cards={cards} />
+      {others.length > 0 && (
+        <details className="labMore">
+          <summary>
+            <h2>Other modules</h2>
+            <small>{others.length} more, if you’re curious</small>
+          </summary>
+          <Tests list={others} cards={cards} />
+        </details>
       )}
     </main>
   )

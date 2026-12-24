@@ -1,9 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { Check, ChevronRight, Timer, X } from 'lucide-react'
+import { Building2, Check, ChevronRight, CodeXml, DoorOpen, Timer, X } from 'lucide-react'
 import { byUnit, day, extras, keep, lessons, records } from './progress'
 import { minutesChoices } from './extras.js'
 import { dailyPlan, dueQuestions } from './quiz.js'
-import { href } from './shared'
+import { hasPlan, localDay } from './plan-engine.js'
+import { problemById, problems } from './bank/index.js'
+import { href, noCode } from './shared'
 
 const sameDay = (at) => {
   if (!at) return false
@@ -105,83 +107,177 @@ function IfThen() {
     </form>
   )
 }
-export function Today({ s }) {
-  const running = useSprint()
+// A plan with a date that hasn't passed decides what comes next. Everything else steps back.
+export const planned = () => hasPlan(extras.plan) && (!extras.plan.date || extras.plan.date >= localDay())
+// Five quiet days or more. Then the way back in is one small step.
+const awayLong = (s) => {
+  if (!s.days.size) return false
+  for (let n = 0; n < 5; n++) if (s.days.has(day(-n))) return false
+  return true
+}
+// The last item of a long day uses the skills in the way an interview does.
+function rehearsal(s) {
+  const { items, runs } = extras.stories
+  if (noCode(s.path)) {
+    const some = items.some((v) => !v.gone)
+    return {
+      label: some ? 'Tell one story out loud' : 'Write down one story',
+      note: 'Story bank · about 5 min',
+      href: '#stories',
+      done: runs.some((r) => sameDay(r.at)) || items.some((v) => !v.gone && sameDay(v.at)),
+    }
+  }
+  const { solved } = extras.problems
+  if (s.count < 10 && !byUnit[s.next.unit].interview && !Object.keys(solved).length)
+    return {
+      label: 'One arcade level',
+      note: 'Same ideas, faster hands',
+      href: '#arcade',
+      done: sameDay(extras.arcade.at),
+    }
+  const today = Object.keys(solved).find((id) => problemById[id] && sameDay(solved[id].at))
+  const p =
+    problemById[today] ||
+    [1, 2, 3].flatMap((n) => problems.filter((v) => v.level === n)).find((v) => !solved[v.id]) ||
+    problems[0]
+  return {
+    label: p.title,
+    note: 'Coding problem · about ' + p.minutes + ' min',
+    href: '#problems/' + p.id,
+    done: !!today,
+  }
+}
+export function todayItems(s) {
   const { minutes } = extras.comfort
   const { cards, runs } = extras.quick
   const due = dueQuestions(cards).length
   const today = runs.filter((r) => sameDay(r.at))
+  const checked = today.some((r) => r.kind === 'check')
+  const check = {
+    id: 'check',
+    label: '60-second check',
+    note: due ? due + ' ready to review' : 'Five quick questions',
+    href: '#quick/check',
+    done: checked,
+  }
+  if (planned()) return [check]
   const passed = lessons.find((l) => sameDay(records[l.id].passed))
-  const items = dailyPlan({ minutes, due: due || today.some((r) => r.kind === 'check'), next: s.next }).map(
-    (item) =>
-      ({
-        check: {
-          ...item,
-          label: '60-second check',
-          note: due ? due + ' ready to review' : 'Five quick questions',
-          href: '#quick/check',
-          done: today.some((r) => r.kind === 'check'),
-        },
-        lesson: {
-          ...item,
-          label: passed ? passed.title : s.next.title,
-          note: 'One lesson · ' + (passed || s.next).minutes + ' min',
-          href: href(passed || s.next),
-          done: !!passed,
-        },
-        test: {
-          ...item,
-          label: byUnit[item.unit]?.title + ' micro test',
-          note: 'Six questions · about 3 min',
-          href: '#quick/test/' + item.unit,
-          done: today.some((r) => r.kind === 'test' || r.kind === 'cram'),
-        },
-        arcade: {
-          ...item,
-          label: 'One arcade level',
-          note: 'Same ideas, faster hands',
-          href: '#arcade',
-          done: sameDay(extras.arcade.at),
-        },
-      })[item.id],
+  const lesson = passed || s.next
+  return dailyPlan({ minutes, due: due || checked || awayLong(s), next: s.next }).map((item) => ({
+    id: item.id,
+    ...{
+      check,
+      lesson: {
+        label: lesson.title,
+        note: 'One lesson · ' + lesson.minutes + ' min',
+        href: href(lesson),
+        done: !!passed,
+      },
+      test: {
+        label: byUnit[item.unit]?.title + ' micro test',
+        note: 'Six questions · about 3 min',
+        href: '#quick/test/' + item.unit,
+        done: today.some((r) => r.kind === 'test' || r.kind === 'cram'),
+      },
+      arcade: item.id === 'arcade' && rehearsal(s),
+    }[item.id],
+  }))
+}
+const List = ({ items, first }) => (
+  <ol className="todayList">
+    {items.map((i) => (
+      <li key={i.id}>
+        <a className={'row' + (i.done ? ' done' : i === first ? ' first' : '')} href={i.href}>
+          {i.icon ? (
+            <i.icon className="accent" size={20} aria-hidden="true" />
+          ) : (
+            <span className="tick">{i.done && <Check size={14} strokeWidth={3} />}</span>
+          )}
+          <span className="grow">
+            {i.label}
+            <small>{i.done ? 'Done' : i.note}</small>
+          </span>
+          <ChevronRight size={17} />
+        </a>
+      </li>
+    ))}
+  </ol>
+)
+// Before anything is chosen or done, three small things that show how the app works.
+export function FirstLook() {
+  const code = lessons[0]
+  const work = byUnit.onboarding.lessons[0]
+  return (
+    <section className="panel today" aria-label="Look around">
+      <h2>Only have a few minutes?</h2>
+      <small>Try one of these. You can choose a role later.</small>
+      <List
+        items={[
+          {
+            id: 'code',
+            icon: CodeXml,
+            label: code.title,
+            note: 'JavaScript · ' + code.minutes + ' min',
+            href: href(code),
+          },
+          {
+            id: 'work',
+            icon: DoorOpen,
+            label: work.title,
+            note: 'No code · ' + work.minutes + ' min',
+            href: href(work),
+          },
+          {
+            id: 'game',
+            icon: Building2,
+            label: 'Run a small company',
+            note: 'A game · stop any time',
+            href: '#company',
+          },
+        ]}
+      />
+    </section>
   )
+}
+export function Today({ s }) {
+  const running = useSprint()
+  const { minutes } = extras.comfort
+  const items = todayItems(s)
   const left = items.filter((i) => !i.done).length
   const first = items.find((i) => !i.done)
+  const short = planned()
+  const [title, note] = short
+    ? left
+      ? ['Short on time?', 'Do this instead. It still counts.']
+      : ['Quick check done', 'That counts as a day of practice.']
+    : !left
+      ? ['Done for today', 'Anything more is a bonus.']
+      : awayLong(s)
+        ? ['Welcome back', 'Everything is where you left it. The first one is enough for today.']
+        : [
+            'Today',
+            left === items.length
+              ? 'Start with the first one. That’s enough.'
+              : left + ' to go. Stopping here still counts.',
+          ]
   return (
     <section className="panel today" aria-label="Today">
       <div className="todayHead">
         <div>
-          <h2>{left ? 'Today' : 'Done for today'}</h2>
-          <small>
-            {left
-              ? left === items.length
-                ? 'Start with the first one. That’s enough.'
-                : left + ' to go. Stopping here still counts.'
-              : 'Anything more is a bonus.'}
-          </small>
+          <h2>{title}</h2>
+          <small>{note}</small>
         </div>
-        <div className="pills" role="group" aria-label="Time you have">
-          {minutesChoices.map((m) => (
-            <button key={m} aria-pressed={m === minutes} onClick={() => keep('comfort', { minutes: m })}>
-              {m} min
-            </button>
-          ))}
-        </div>
+        {!short && (
+          <div className="pills" role="group" aria-label="Time you have">
+            {minutesChoices.map((m) => (
+              <button key={m} aria-pressed={m === minutes} onClick={() => keep('comfort', { minutes: m })}>
+                {m} min
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-      <ol className="todayList">
-        {items.map((i) => (
-          <li key={i.id}>
-            <a className={'row' + (i.done ? ' done' : i === first ? ' first' : '')} href={i.href}>
-              <span className="tick">{i.done && <Check size={14} strokeWidth={3} />}</span>
-              <span className="grow">
-                {i.label}
-                <small>{i.done ? 'Done' : i.note}</small>
-              </span>
-              <ChevronRight size={17} />
-            </a>
-          </li>
-        ))}
-      </ol>
+      <List items={items} first={!short && first} />
       <div className="row todayFoot">
         <IfThen />
         {!running && (
@@ -193,9 +289,11 @@ export function Today({ s }) {
             {minutes}-minute timer
           </button>
         )}
-        <a className="subtle" href="#how">
-          Why it works this way
-        </a>
+        {!short && (
+          <a className="subtle" href="#how">
+            Why it works this way
+          </a>
+        )}
       </div>
     </section>
   )
