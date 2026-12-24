@@ -49,6 +49,8 @@ const half = (a, b) => {
 }
 // x with p digits after the point.
 export function fixed(x, p) {
+  // toFixed is exact too, but rounds a tie up. A tie has few binary digits.
+  if (p <= 100 && x < 1e21 && (x * 2 ** (p + 1)) % 1) return x.toFixed(p)
   const [m, e] = split(x)
   const scale = 10n ** BigInt(p)
   const n = e >= 0 ? (m << BigInt(e)) * scale : half(m * scale, 1n << BigInt(-e))
@@ -135,6 +137,16 @@ function place(body, sign, { fill, align, width, sep, size }) {
   if (align === '^') return fill.repeat(gap >> 1) + sign + body + fill.repeat(gap - (gap >> 1))
   return fill.repeat(gap) + sign + body
 }
+// The same few specs come back again and again.
+const specs = new Map()
+function parseSpec(s) {
+  let m = specs.get(s)
+  if (m === undefined) {
+    if (specs.size > 500) specs.clear()
+    specs.set(s, (m = spec.exec(s)))
+  }
+  return m
+}
 export function format(v, s) {
   if (s === '') return str(v)
   if (v?.$__format__) return v.$__format__(s)
@@ -145,8 +157,8 @@ export function format(v, s) {
     if (v?.format$) return v.format$(s)
     throw typeError(`unsupported format string passed to ${nameOf(v)}.__format__`)
   }
-  const m = spec.exec(s)
-  if (/\.(?!\d)/.test(s.replace(/^[\s\S]?[<>=^]/u, '')))
+  const m = parseSpec(s)
+  if ((!m || m[11] === '.') && /^(?:[^]?[<>=^])?[-+ ]?z?#?0?\d*[,_]?\.(?!\d)/u.test(s))
     throw valueError('Format specifier missing precision')
   if (!m) throw valueError(`Invalid format specifier '${s}' for object of type '${nameOf(v)}'`)
   let [, fill, align, sign = '-', noMinus, alternate, zero, width = '', sep, precision, , type = ''] = m
@@ -264,6 +276,11 @@ setPercent((s, args) => {
       if (all === '%%') return '%'
       if (type === '')
         throw valueError(all === '%' ? `stray % at position ${at}` : `incomplete format at position ${at}`)
+      if (name === undefined && all.length === 2 && i < list.length) {
+        const v = list[i]
+        if (type === 's') return str(list[i++])
+        if (type === 'd' && typeof v === 'number' && Number.isInteger(v)) return String(list[i++])
+      }
       const what = () =>
         name !== undefined
           ? `format argument ${repr(name)}:`
@@ -435,7 +452,8 @@ export function methods(proto, own, table) {
   }
 }
 const space = /[\s\x1c-\x1f\x85]/u
-const cp = (s) => (state.astral ? charList(s) : s)
+// In code that isn’t strict, like the bundle of the app, `this` is an object around the text.
+const cp = (s) => (state.astral ? charList(s + '') : s + '')
 const need = (v, name, n) => {
   if (typeof v !== 'string') throw typeError(`${name}() argument ${n} must be str, not ${nameOf(v)}`)
 }

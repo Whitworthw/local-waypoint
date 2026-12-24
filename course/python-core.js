@@ -95,7 +95,10 @@ export function lineOf(at) {
     if (at.map[+m[1]]) return at.map[+m[1]]
 }
 export let lineMap = null
-export const setMap = (m) => (lineMap = m)
+export const setMap = (m) => {
+  if (m !== lineMap) budget = 100000
+  lineMap = m
+}
 class Place extends Error {}
 const place = () => {
   if (state.track) return { py: state.line, map: lineMap }
@@ -1283,8 +1286,17 @@ function orderItems(op, x, y) {
   }
   return by(op, x.length, y.length)
 }
-export const less = (a, b) =>
-  typeof a === 'number' && typeof b === 'number' ? a < b : tr(order('<', a, b))
+export function less(a, b) {
+  if (typeof a === 'number' && typeof b === 'number') return a < b
+  // The pairs in heaps and sorted lists mostly start with different numbers.
+  if (a instanceof Tuple && b instanceof Tuple && a.constructor === Tuple && b.constructor === Tuple) {
+    const x = a.a[0]
+    const y = b.a[0]
+    if (typeof x === 'number' && typeof y === 'number' && x !== y && x === x && y === y) return x < y
+    return tr(orderItems('<', a.a, b.a))
+  }
+  return tr(order('<', a, b))
+}
 
 // ---------- Hashing ----------
 // Map keys: equal Python values must give the same JavaScript key, and different values different keys.
@@ -2470,7 +2482,12 @@ class DictIter extends Iter {
     if (d.m.size !== this.n) {
       if (this.n < 0) return DONE
       this.n = -2
-      throw err('RuntimeError', 'dictionary changed size during iteration')
+      throw err(
+        'RuntimeError',
+        d.cls === T.OrderedDict
+          ? 'OrderedDict mutated during iteration'
+          : 'dictionary changed size during iteration',
+      )
     }
     const r = this.i.next()
     if (r.done) {
@@ -2573,7 +2590,7 @@ export class PySet {
     this.turn = null
     this.size = 8
     this.placed = 0
-    this.dead = 0
+    this.gone = null
   }
   size$() {
     return this.m.size
@@ -2583,20 +2600,23 @@ export class PySet {
     this.m = b.m
     this.size = b.size
     this.placed = b.placed
-    this.dead = b.dead
+    this.gone = b.gone
     this.turn = null
   }
   drop(h) {
     const { m } = this
     if (!m.has(h)) return false
-    if (m.size + this.dead > 4 && m.size > this.placed && sizeOf(this) !== this.size) settle(this)
-    this.dead++
+    if (typeof h !== 'number' || !few(1)) return m.delete(h)
+    if (m.size + dead(this) > 4 && m.size > this.placed && sizeOf(this) !== this.size) settle(this)
+    this.gone ??= new Set()
+    this.gone.add(h & (this.size - 1))
     return this.m.delete(h)
   }
   add(v) {
     const h = key(v, 'set element')
     if (!this.m.has(h)) {
       this.m.set(h, v)
+      if (this.gone !== null && typeof h === 'number') this.gone.delete(h & (this.size - 1))
       this.turn = null
     }
   }
@@ -2685,9 +2705,9 @@ export function setOf(items, js = PySet, constant = false) {
 }
 function copyInto(s, b) {
   const n = b.m.size
-  if (n > 4 || (n > 1 && (b.size > 8 || b.dead))) {
+  if (n > 4 || (n > 1 && (b.size > 8 || dead(b)))) {
     const size = n > 4 ? fit(n * 2) : 8
-    const order = n < FEW ? setOrder(b) : null
+    const order = few(n) ? setOrder(b) : null
     if (Array.isArray(order) && (order.size !== size || order.dead)) {
       s.m = new Map(order.map((v) => [key(v), v]))
       s.size = size
@@ -2698,7 +2718,7 @@ function copyInto(s, b) {
   if (s !== b) s.m = new Map(b.m)
   s.size = b.size
   s.placed = b.placed
-  s.dead = n && b.dead
+  s.gone = b.gone && new Set(b.gone)
 }
 // Adds all of another set.
 export function addAll(s, b) {
@@ -2707,11 +2727,11 @@ export function addAll(s, b) {
   const more = b.m.size
   if (!n) return copyInto(s, b)
   let from = b.m
-  if (n < FEW && more < FEW) {
-    const fill = n + more + s.dead
+  if (few(n + more)) {
+    const fill = n + more + dead(s)
     if (fill > 4 && fill * 5 >= (sizeOf(s) - 1) * 3) {
       settle(s)
-      s.dead = 0
+      s.gone = null
       s.size = fit((n + more) * 2)
     }
     const order = more > 1 ? setOrder(b) : null
@@ -2741,15 +2761,15 @@ export function setOp(op, a, b) {
   const [x, y] = op === '&' && b.m.size <= a.m.size ? [b, a] : [a, b]
   const want = op === '&'
   for (const [h, v] of x.m) if (y.m.has(h) === want) m.set(h, v)
-  if (m.size > 1 && x.m.size < FEW) reorder(s, x)
+  if (m.size > 1 && few(x.m.size)) reorder(s, x)
   return s
 }
 // Takes out what is in b, and adds the rest of b.
 export function toggle(s, b) {
-  const order = b.m.size < FEW ? setOrder(b) : b.m.values()
+  const order = few(b.m.size) ? setOrder(b) : b.m.values()
   for (const v of order) {
     const h = key(v)
-    if (!s.drop(h)) s.m.set(h, v)
+    if (!s.drop(h)) s.add(v)
   }
 }
 // The elements of s, in the order in which they are found in x.
@@ -2769,7 +2789,7 @@ function reorder(s, x) {
 // shuffles text on every run.
 //
 // A set that was made from another set remembers how: its first `placed` elements went into a table with
-// room for `size`, in that order. `dead` counts the places that elements left behind when they were removed.
+// room for `size`, in that order. `gone` has the places that removed elements left behind.
 const P1 = [0x9e3779b1, 0x85ebca87]
 const P2 = [0xc2b2ae3d, 0x27d4eb4f]
 let high = 0
@@ -2832,29 +2852,33 @@ function hashOf(v) {
   low = Number(h & 4294967295n)
   return true
 }
-// The order of a set this small is worked out again when it is copied. Larger sets take the short way.
-const FEW = 65
+// The order is worked out again when a small set is copied or changed. A program that does this a lot would
+// get slow, so it stops after a while, and the order may then differ from CPython.
+let budget = 0
+const few = (n) => n < 100 && budget > 0 && (budget -= n) > 0
 const fit = (n) => {
   let size = 8
   while (size <= n) size *= 2
   return size
 }
 const grown = (used) => fit(used > 50000 ? used * 2 : used * 4)
+const dead = (s) => (s.gone ? s.gone.size : 0)
 // The size of the table that CPython would have now.
 function sizeOf(s) {
-  let { size, dead } = s
+  let { size } = s
+  let left = dead(s)
   for (;;) {
-    const full = Math.max(Math.ceil(((size - 1) * 3) / 5) - dead, s.placed + 1)
+    const full = Math.max(Math.ceil(((size - 1) * 3) / 5) - left, s.placed + 1)
     if (s.m.size < full) return size
     size = grown(full)
-    dead = 0
+    left = 0
   }
 }
 // Fixes the size of the table. Called before elements leave, because a table never gets smaller.
 function settle(s) {
-  const order = s.m.size < FEW ? setOrder(s) : null
+  const order = few(s.m.size) ? setOrder(s) : null
   const size = sizeOf(s)
-  if (size !== s.size) s.dead = 0
+  if (size !== s.size) s.gone = null
   s.size = size
   s.placed = s.m.size
   if (Array.isArray(order)) s.m = new Map(order.map((v) => [key(v), v]))
@@ -2873,7 +2897,7 @@ export function setOrder(s) {
     lows[at++] = low
   }
   const size = s.size
-  let { dead } = s
+  let left = dead(s)
   let mask = size - 1
   let table = new Int32Array(size).fill(-1)
   const place = (k) => {
@@ -2895,8 +2919,8 @@ export function setOrder(s) {
   for (let k = 0; k < n; k++) {
     place(k)
     const used = k + 1
-    if (used > s.placed && (used + dead) * 5 >= mask * 3) {
-      dead = 0
+    if (used > s.placed && (used + left) * 5 >= mask * 3) {
+      left = 0
       const old = table
       const next = grown(used)
       table = new Int32Array(next).fill(-1)
@@ -2908,7 +2932,7 @@ export function setOrder(s) {
   let k = 0
   for (let i = 0; i <= mask; i++) if (table[i] >= 0) out[k++] = all[table[i]]
   out.size = mask + 1
-  out.dead = dead
+  out.dead = left
   return out
 }
 export function popSet(s) {
@@ -3099,22 +3123,25 @@ const objectDunder = {
     return 16
   },
 }
+// In code that isn’t strict, like the bundle of the app, `this` is an object around a number or text.
+const bare = (v) => v.valueOf()
 const op1 = (f) =>
   function (b) {
-    return f(this, b)
+    return f(bare(this), b)
   }
 const valueDunder = {
   __repr__() {
-    if (this instanceof Dict) return dictRepr(this)
-    if (this instanceof Tuple) return tupleRepr(this)
-    if (this instanceof Exc) return this.cls.cname + '(' + this.$args.a.map(repr).join(', ') + ')'
-    return Array.isArray(this) ? '[' + this.map(repr).join(', ') + ']' : repr(this)
+    if (bare(this) instanceof Dict) return dictRepr(bare(this))
+    if (bare(this) instanceof Tuple) return tupleRepr(bare(this))
+    if (bare(this) instanceof Exc)
+      return bare(this).cls.cname + '(' + bare(this).$args.a.map(repr).join(', ') + ')'
+    return Array.isArray(bare(this)) ? '[' + bare(this).map(repr).join(', ') + ']' : repr(bare(this))
   },
   __str__() {
-    return this instanceof Exc ? excText(this) : valueDunder.__repr__.call(this)
+    return bare(this) instanceof Exc ? excText(bare(this)) : valueDunder.__repr__.call(bare(this))
   },
   __hash__() {
-    return hooks.hash(this)
+    return hooks.hash(bare(this))
   },
   __eq__: op1((a, b) => {
     const like = (x) =>
@@ -3137,21 +3164,21 @@ const valueDunder = {
 }
 const sized = {
   __len__() {
-    return this instanceof Dict ? this.m.size : len(this)
+    return bare(this) instanceof Dict ? bare(this).m.size : len(bare(this))
   },
   __iter__() {
-    return this instanceof Dict ? this[Symbol.iterator]() : iter(this)
+    return bare(this) instanceof Dict ? bare(this)[Symbol.iterator]() : iter(bare(this))
   },
   __contains__(v) {
-    return this instanceof Dict ? this.m.has(key(v)) : contains(this, v)
+    return bare(this) instanceof Dict ? bare(this).m.has(key(v)) : contains(bare(this), v)
   },
 }
 const items = {
   __getitem__(i) {
-    if (!(this instanceof Dict))
-      return this instanceof Tuple ? getitem(new Tuple(this.a), i) : getitem(this, i)
-    const v = this.m.get(key(i))
-    return v === undefined ? this.miss(i) : v
+    if (!(bare(this) instanceof Dict))
+      return bare(this) instanceof Tuple ? getitem(new Tuple(bare(this).a), i) : getitem(bare(this), i)
+    const v = bare(this).m.get(key(i))
+    return v === undefined ? bare(this).miss(i) : v
   },
 }
 const setters = {
@@ -3182,19 +3209,19 @@ const asked = (f) => (a, b) => {
 }
 const maths = {
   __bool__() {
-    return truthy(this)
+    return truthy(bare(this))
   },
   __neg__() {
-    return neg(this)
+    return neg(bare(this))
   },
   __abs__() {
-    return less(this, 0) ? neg(this) : this
+    return less(bare(this), 0) ? neg(bare(this)) : bare(this)
   },
   __int__() {
-    return T.int(this)
+    return T.int(bare(this))
   },
   __float__() {
-    return T.float(this)
+    return T.float(bare(this))
   },
   __ne__: op1(ne),
 }
@@ -3205,7 +3232,7 @@ for (const [op, n] of Object.entries(names))
   }
 maths.__divmod__ = op1(asked((a, b) => new Tuple([floordiv(a, b), mod(a, b)])))
 maths.__round__ = function (n) {
-  return hooks.round(this, n ?? null)
+  return hooks.round(bare(this), n ?? null)
 }
 maths.__trunc__ = maths.__int__
 const nextDunder = {

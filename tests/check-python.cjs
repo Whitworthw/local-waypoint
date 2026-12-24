@@ -11,7 +11,19 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { spawnSync } = require('node:child_process')
-const P = require('../course/python.js')
+const { buildSync } = require('esbuild')
+
+// The same bundle as in the app. It isn't strict there, so `this` in a method of a number is an object.
+const bundle = buildSync({
+  entryPoints: [path.join(__dirname, '../course/python.js')],
+  bundle: true,
+  minify: true,
+  write: false,
+  target: 'es2022',
+  format: 'iife',
+  globalName: 'WaypointPython',
+}).outputFiles[0].text
+const P = new Function(bundle + ';return WaypointPython')()
 
 const file = path.join(__dirname, 'python-cases.json')
 const SPLIT = '\x1f'

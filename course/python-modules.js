@@ -506,7 +506,7 @@ const counted = (name, a) => {
     )
 }
 function tally(c, src, kw, sign = 1) {
-  const change = (k, n) => c.put(k, sign > 0 ? add(c.get(k) ?? 0, n) : C.sub(c.get(k) ?? 0, n))
+  const change = (k, n) => c.put(k, sign > 0 ? add(n, c.get(k) ?? 0) : C.sub(c.get(k) ?? 0, n))
   if (src === null) src = undefined
   if (src instanceof Dict) for (const [k, v] of [...src.entries()]) change(k, v)
   else if (src !== undefined) {
@@ -910,7 +910,7 @@ const heap = (before, tail) => ({
     return top
   },
   [`heapify${tail} 1`](h) {
-    needList(h, 'heapify')
+    needList(h, 'heapify' + tail)
     for (let i = (h.length >> 1) - 1; i >= 0; i--) siftUp(h, i, before)
     return null
   },

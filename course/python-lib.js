@@ -379,7 +379,7 @@ methods(Dict.prototype, 'dict', {
   },
   'pop 1 2'(k, or) {
     if (!arguments.length) throw typeError('pop expected at least 1 argument, got 0')
-    const v = this.get(k)
+    const v = this.m.size ? this.get(k) : undefined
     if (v === undefined) {
       if (or !== undefined) return or
       throw err('KeyError', k)
@@ -567,24 +567,25 @@ methods(PySet.prototype, 'set', {
     return null
   },
 })
-// Numbers
+// Numbers. In code that isn’t strict, like the bundle of the app, `this` is an object around the number.
+const bare = (v) => v.valueOf()
 const numberMethods = {
   'bit_length 0'() {
-    return whole(this).toString(2).replace('-', '').replace(/^0$/, '').length
+    return whole(bare(this)).toString(2).replace('-', '').replace(/^0$/, '').length
   },
   'bit_count 0'() {
-    return whole(this).toString(2).replace(/[^1]/g, '').length
+    return whole(bare(this)).toString(2).replace(/[^1]/g, '').length
   },
   'is_integer 0'() {
-    const v = floatValue(this)
+    const v = floatValue(bare(this))
     return typeof v !== 'number' || (Number.isFinite(v) && isInt(v))
   },
   'conjugate 0'() {
-    return typeof this === 'boolean' ? +this : this
+    return whole(bare(this))
   },
   'as_integer_ratio 0'() {
-    if (!isFloat(this)) return new Tuple([+this === this || typeof this === 'bigint' ? this : +this, 1])
-    let x = floatValue(this)
+    if (!isFloat(bare(this))) return new Tuple([whole(bare(this)), 1])
+    let x = floatValue(bare(this))
     if (x !== x) throw valueError('cannot convert NaN to integer ratio')
     if (!Number.isFinite(x)) throw err('OverflowError', 'cannot convert Infinity to integer ratio')
     let d = 1n
@@ -610,7 +611,7 @@ for (const k of ['bit_length', 'bit_count']) {
   Object.defineProperty(Number.prototype, '$' + k, {
     configurable: true,
     get() {
-      return typeof this === 'number' && !isInt(this) ? undefined : f
+      return Number.isInteger(+this) ? f : undefined
     },
   })
 }
@@ -623,8 +624,9 @@ for (const [k, or] of [
     Object.defineProperty(p, '$' + k, {
       configurable: true,
       get() {
-        if (isFloat(this)) return k === 'imag' ? new Float(0) : undefined
-        return or === null ? (typeof this === 'boolean' ? +this : this) : or
+        const v = bare(this)
+        if (isFloat(v)) return k === 'imag' ? new Float(0) : undefined
+        return or === null ? whole(v) : or
       },
     })
 function copyTable(t) {
@@ -643,7 +645,7 @@ function copyTable(t) {
 for (const p of [Number.prototype, BigInt.prototype, Boolean.prototype, Float.prototype])
   Object.defineProperty(p, '$real', {
     get() {
-      return typeof this === 'boolean' ? +this : this
+      return whole(bare(this))
     },
   })
 Object.defineProperty(C.Slice.prototype, '$indices', {
@@ -721,11 +723,25 @@ function sortNow(a, _, by, reverse) {
 // and a __lt__ that prints shows the same lines: find a run that is in order, then insert the rest one by one.
 function bySteps(a, keys, reverse) {
   const n = a.length
-  const items = Array.from(a, (v, i) => ({ k: keys[i], v }))
-  if (reverse) items.reverse()
-  const lower = (i, j) => less(items[i].k, items[j].k)
+  const own = a === keys
+  // Two lists, because objects that hold both would take longer to make than to sort.
+  const k = Array.from(keys)
+  const v = own ? k : Array.from(a)
+  if (reverse) {
+    k.reverse()
+    if (!own) v.reverse()
+  }
+  const lower = (i, j) => less(k[i], k[j])
+  const swap = (list, i, j) => {
+    const x = list[i]
+    list[i] = list[j]
+    list[j] = x
+  }
   const flip = (from, to) => {
-    for (to--; from < to; from++, to--) [items[from], items[to]] = [items[to], items[from]]
+    for (to--; from < to; from++, to--) {
+      swap(k, from, to)
+      if (!own) swap(v, from, to)
+    }
   }
   let run = 1
   while (run < n && !lower(run, run - 1)) run++
@@ -745,19 +761,24 @@ function bySteps(a, keys, reverse) {
     while (run < n && !lower(run, run - 1)) run++
   }
   for (; run < n; run++) {
-    const item = items[run]
+    const by = k[run]
+    const item = v[run]
     let from = 0
     let to = run
     while (from < to) {
       const mid = (from + to) >> 1
-      if (less(item.k, items[mid].k)) to = mid
+      if (less(by, k[mid])) to = mid
       else from = mid + 1
     }
-    items.copyWithin(from + 1, from, run)
-    items[from] = item
+    for (let i = run; i > from; i--) {
+      k[i] = k[i - 1]
+      if (!own) v[i] = v[i - 1]
+    }
+    k[from] = by
+    v[from] = item
   }
-  if (reverse) items.reverse()
-  for (let i = 0; i < n; i++) a[i] = items[i].v
+  if (reverse) v.reverse()
+  for (let i = 0; i < n; i++) a[i] = v[i]
   return a
 }
 function general(a, keys, reverse) {
