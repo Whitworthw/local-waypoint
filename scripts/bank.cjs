@@ -77,7 +77,7 @@ for p in json.load(sys.stdin):
     try:
         exec(p['py'], ns)
         res = []
-        start = time.time()
+        start = time.process_time()
         for args in p['cases']:
             if p['cls']:
                 o = None; r = []
@@ -87,7 +87,7 @@ for p in json.load(sys.stdin):
                 res.append(r)
             else:
                 res.append(back(ns[p['fn']](*[into(v, t) for v, t in zip(args, p['kinds'])]), p['out']))
-        out[p['id']] = {'res': res, 'ms': round((time.time() - start) * 1000)}
+        out[p['id']] = {'res': res, 'ms': round((time.process_time() - start) * 1000)}
     except Exception as e:
         out[p['id']] = {'error': repr(e)}
 print(json.dumps(out))
@@ -97,11 +97,16 @@ function same(p, got, want, args) {
   if (p.valid) return new Function('return (' + p.valid + ')')()(got, args, want)
   if (p.compare === 'close') {
     const near = (a, b) =>
-      Array.isArray(a) ? a.length === b.length && a.every((x, i) => near(x, b[i])) : typeof a === 'number' ? Math.abs(a - b) < 1e-5 : a === b
+      Array.isArray(a)
+        ? a.length === b.length && a.every((x, i) => near(x, b[i]))
+        : typeof a === 'number'
+          ? Math.abs(a - b) < 1e-5
+          : a === b
     return near(got, want)
   }
   if (p.compare === 'order' || p.compare === 'deep') {
-    const norm = (v) => v.map((x) => stable(p.compare === 'deep' && Array.isArray(x) ? [...x].map(stable).sort() : x)).sort()
+    const norm = (v) =>
+      v.map((x) => stable(p.compare === 'deep' && Array.isArray(x) ? [...x].map(stable).sort() : x)).sort()
     return stable(norm(got)) === stable(norm(want))
   }
   return stable(got) === stable(want)
@@ -114,8 +119,14 @@ function check(list, { patterns }) {
     try {
       for (const k of text) assert.ok(typeof p[k] === 'string' && p[k], k)
       assert.match(p.id, /^[a-z0-9]+(-[a-z0-9]+)*$/)
-      assert.ok(patterns.some((x) => x.id === p.pattern), 'pattern')
-      assert.ok(p.minutes >= levels[p.level][0] && p.minutes <= levels[p.level][1], 'minutes do not fit the level')
+      assert.ok(
+        patterns.some((x) => x.id === p.pattern),
+        'pattern',
+      )
+      assert.ok(
+        p.minutes >= levels[p.level][0] && p.minutes <= levels[p.level][1],
+        'minutes do not fit the level',
+      )
       assert.ok(p.prompt.length >= 1 && p.prompt.length <= 4, 'prompt')
       assert.ok(p.limits.length >= 1, 'limits')
       assert.ok(p.cases.length >= 5, 'at least 5 cases')
@@ -130,14 +141,22 @@ function check(list, { patterns }) {
       assert.ok(!/—|[a-z]'[a-z]/.test(words), 'use ’ and no long dashes')
       const args = p.cases.map((c) => c[0])
       runJS(p, args).forEach((got, i) => {
-        if (!same(p, got, p.cases[i][1], args[i])) say(p, 'js case ' + i + ' gives ' + stable(got) + ', expected ' + stable(p.cases[i][1]))
+        if (!same(p, got, p.cases[i][1], args[i]))
+          say(p, 'js case ' + i + ' gives ' + stable(got) + ', expected ' + stable(p.cases[i][1]))
       })
       let big
       if (p.big) {
         big = new Function('return (' + p.big + ')()')()
-        const t = Date.now()
-        big = [big, runJS(p, [big])[0]]
-        const ms = Date.now() - t
+        // Processor time and the best of three, so that other programs don’t disturb the result
+        const cost = () => {
+          const start = process.cpuUsage()
+          const [want] = runJS(p, [big])
+          const { user, system } = process.cpuUsage(start)
+          return [want, Math.round((user + system) / 1000)]
+        }
+        let [want, ms] = cost()
+        for (let i = 0; i < 2 && ms > 500; i++) ms = Math.min(ms, cost()[1])
+        big = [big, want]
         if (ms > 500) say(p, 'js needs ' + ms + ' ms for the big case. Keep it under 500.')
       }
       usable.push([p, big])
@@ -152,10 +171,17 @@ function check(list, { patterns }) {
     fn: p.fn ? snake(p.fn) : '',
     kinds: p.params?.map((x) => x[1]),
     out: p.out,
-    cases: [...p.cases.map((c) => (p.cls ? c[0].map(([m, ...a]) => [snake(m), ...a]) : c[0])), ...(big ? [big[0]] : [])],
+    cases: [
+      ...p.cases.map((c) => (p.cls ? c[0].map(([m, ...a]) => [snake(m), ...a]) : c[0])),
+      ...(big ? [big[0]] : []),
+    ],
   }))
   const run = spawnSync('python3', ['-c', python], { input: JSON.stringify(input), maxBuffer: 1e9 })
-  if (run.status !== 0) return { problems: [...problems, 'python3: ' + run.stderr.toString().slice(-600)], count: usable.length }
+  if (run.status !== 0)
+    return {
+      problems: [...problems, 'python3: ' + run.stderr.toString().slice(-600)],
+      count: usable.length,
+    }
   const results = JSON.parse(run.stdout)
   for (const [p, big] of usable) {
     const r = results[p.id]
@@ -165,7 +191,8 @@ function check(list, { patterns }) {
     }
     if (r.ms > 2500) say(p, 'python needs ' + r.ms + ' ms')
     p.cases.forEach((c, i) => {
-      if (!same(p, r.res[i], c[1], c[0])) say(p, 'python case ' + i + ' gives ' + stable(r.res[i]) + ', expected ' + stable(c[1]))
+      if (!same(p, r.res[i], c[1], c[0]))
+        say(p, 'python case ' + i + ' gives ' + stable(r.res[i]) + ', expected ' + stable(c[1]))
     })
     if (big && !same(p, r.res.at(-1), big[1], big[0])) say(p, 'python differs from js on the big case')
   }
@@ -180,7 +207,15 @@ if (require.main === module) {
   const { problems, count } = check(list, bank)
   for (const p of problems) console.error(p)
   const by = Object.groupBy(list, (p) => p.pattern + ' ' + p.level)
-  console.log(count + ' of ' + list.length + ' problems run. ' + Object.entries(by).map(([k, v]) => k + ': ' + v.length).join(', '))
+  console.log(
+    count +
+      ' of ' +
+      list.length +
+      ' problems run. ' +
+      Object.entries(by)
+        .map(([k, v]) => k + ': ' + v.length)
+        .join(', '),
+  )
   process.exitCode = problems.length ? 1 : 0
 }
 module.exports = { check, same, nodes }

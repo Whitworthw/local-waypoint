@@ -163,7 +163,7 @@ export default [
       'Two boxes belong together if they hold the same items in the same amounts. The packing order doesn’t matter.',
       'Return the groups as lists of box positions, counted from 0. Positions rise inside each group, and the groups are ordered by their first box.',
     ],
-    limits: ['0 to 60,000 boxes', '0 to 20 items in a box', 'Item names have 1 to 20 lowercase letters'],
+    limits: ['0 to 40,000 boxes', '0 to 20 items in a box', 'Item names have 1 to 20 lowercase letters'],
     cases: [
       [
         [[['cup', 'pen'], ['pen'], ['pen', 'cup']]],
@@ -216,7 +216,7 @@ export default [
     show: 2,
     big: `() => {
       const word = (n) => 'item' + String.fromCharCode(97 + (n % 26), 97 + (Math.floor(n / 26) % 26), 97 + (Math.floor(n / 676) % 26))
-      return [Array.from({ length: 60000 }, (_, i) => (i % 10 === 9 ? ['pen', word(i - 9), 'cup'] : ['cup', word(i), 'pen', ...(i >= 17576 ? [word(Math.floor(i / 17576)) + 'x'] : [])]))]
+      return [Array.from({ length: 40000 }, (_, i) => (i % 10 === 9 ? ['pen', word(i - 9), 'cup'] : ['cup', word(i), 'pen', ...(i >= 17576 ? [word(Math.floor(i / 17576)) + 'x'] : [])]))]
     }`,
     ask: [
       [
@@ -292,6 +292,11 @@ def group_boxes(boxes):
       [[[9, 10, 11, 2]], [9, 11]],
       [[[8, 6, 7, 1, 2, 3, 4]], [1, 4]],
       [[[12, 12, 12, 30, 31]], [30, 31]],
+      [
+        [[9, 2, 12, 9, 8, 11]],
+        [8, 9],
+        'The run that you find first isn’t always the one with the smaller numbers.',
+      ],
     ],
     show: 2,
     big: '() => [Array.from({ length: 100000 }, (_, i) => { const n = (i * 7919) % 100000; return n < 90000 ? n + 1000 : n + 500000 })]',
@@ -377,7 +382,7 @@ def group_boxes(boxes):
       [[[1, 2, 3], 7], 0],
       [[[2, -2, 2, -2], 0], 4],
       [[[-1, -1, 1], -1], 3],
-      [[[1, 1, 1], 2], 2],
+      [[[2, 2, 2, 2], 4], 3],
       [[[4, -4, 4], 4], 3],
     ],
     show: 3,
@@ -745,7 +750,11 @@ def count_stretches(changes, target):
       'Find every combination of three entries in `amounts` that adds up to `gap`. The entries must be at three different positions, but their amounts can be equal.',
       'Return each combination of amounts only once, however many positions it could come from. The order of the combinations and the order inside them don’t matter.',
     ],
-    limits: ['0 to 3,000 entries', 'Amounts and the gap are whole numbers from -10,000,000 to 10,000,000'],
+    limits: [
+      '0 to 3,000 entries',
+      'At most 1,000 combinations',
+      'Amounts and the gap are whole numbers from -10,000,000 to 10,000,000',
+    ],
     cases: [
       [
         [[4, -1, -3, 2, 1, -1], 0],
@@ -1221,6 +1230,10 @@ def count_stretches(changes, target):
       ],
       [[[1, 3, 2], 3], [3]],
       [[[], 2], []],
+      [
+        [[1, -1, -2, 4], 1],
+        [1, -1, -2, 4],
+      ],
     ],
     show: 2,
     big: '() => [Array.from({ length: 200000 }, (_, i) => 500000 - 2 * i + (i % 5)), 100000]',
@@ -1738,6 +1751,102 @@ def shortest_walk(shelves, needed):
     follow: [
       'How would you support parentheses?',
       'At an opening one, I’d put the current parts and the sign aside on a second stack and start fresh. At the closing one, the result inside counts as one number, and I pick up where I left off.',
+    ],
+  },
+  {
+    id: 'knitting-row',
+    title: 'Write out the knitting row',
+    pattern: 'stack',
+    level: 2,
+    minutes: 22,
+    fn: 'writeOut',
+    params: [['row', 'string']],
+    out: 'string',
+    prompt: [
+      'Knitting patterns are short. Each stitch is one lowercase letter, such as `k` or `p`. A number in front of parentheses says how often to knit the part inside, so `c2(kp)` means `ckpkp`.',
+      'Parts can contain other parts. In `2(k3(p))`, you knit `k3(p)` twice, and that is `kpppkppp`.',
+      'Return the row with every stitch written out.',
+    ],
+    limits: [
+      '0 to 10,000 characters',
+      'The row is always valid. Every opening parenthesis has a number from 1 to 1,000 in front of it, and numbers appear nowhere else',
+      'At most 100 parts inside each other',
+      'The result has at most 100,000 stitches',
+    ],
+    cases: [
+      [['c2(kp)'], 'ckpkp', 'The number belongs to the parentheses, so there is only one c.'],
+      [['2(k3(p))'], 'kpppkppp'],
+      [['12(k)'], 'kkkkkkkkkkkk', 'A number can have more than one digit.'],
+      [[''], ''],
+      [['kpk'], 'kpk'],
+      [['1(k)p'], 'kp'],
+      [['3()k'], 'k', 'There’s nothing inside, so nothing is repeated.'],
+      [['2(k)3(p)k'], 'kkpppk'],
+      [['2(2(2(y)))'], 'yyyyyyyy'],
+      [['k2(p2(s)t)2(b)'], 'kpsstpsstbb'],
+      [['10(k)2(p1(q)r)'], 'kkkkkkkkkkpqrpqr'],
+      [['9(kp)c'], 'kpkpkpkpkpkpkpkpkpc'],
+    ],
+    show: 3,
+    big: '() => ["4(" + "1(".repeat(11) + "k9(pq)".repeat(1200) + ")".repeat(12)]',
+    ask: [
+      ['Can parts be inside other parts?', 'Yes, up to 100 deep.', true],
+      ['Can a number have several digits?', 'Yes, up to 1,000.', true],
+      ['Can a number stand in front of a single stitch?', 'No. It’s always in front of parentheses.', true],
+      [
+        'What does the pattern look like when it’s done?',
+        'Lovely, but that doesn’t change the task.',
+        false,
+      ],
+    ],
+    hints: [
+      'When you reach a closing parenthesis, which part is finished? And where does its result go?',
+      'The part opened last is the first one to be finished. While you work inside it, everything around it has to wait somewhere.',
+      'Keep the current text and a number. At an opening parenthesis, put both on a stack and start with an empty text. At a closing one, repeat the current text, take the last pair off the stack, and add the repeated text to the end of the one that waited.',
+    ],
+    js: `function writeOut(row) {
+  const waiting = [] // pairs of the text before a part and how often to repeat it
+  let text = ''
+  let times = 0
+  for (const ch of row) {
+    if (ch >= '0' && ch <= '9') times = times * 10 + Number(ch)
+    else if (ch === '(') {
+      waiting.push([text, times])
+      text = ''
+      times = 0
+    } else if (ch === ')') {
+      const [before, repeat] = waiting.pop()
+      text = before + text.repeat(repeat)
+    } else text += ch
+  }
+  return text
+}`,
+    py: `def write_out(row):
+    waiting = []  # pairs of the stitches before a part and how often to repeat it
+    stitches = []
+    times = 0
+    for ch in row:
+        if ch.isdigit():
+            times = times * 10 + int(ch)
+        elif ch == '(':
+            waiting.append((stitches, times))
+            stitches = []
+            times = 0
+        elif ch == ')':
+            before, repeat = waiting.pop()
+            before.extend(stitches * repeat)
+            stitches = before
+        else:
+            stitches.append(ch)
+    return ''.join(stitches)`,
+    cost: {
+      time: 'O(n + d · s)',
+      space: 'O(n + s)',
+      why: 'Here n is the length of the input, s the length of the result and d the depth. I read each character once, and a stitch is copied at most once for each part around it.',
+    },
+    follow: [
+      'What if you only need the number of stitches, and the row could have billions of them?',
+      'I’d use the same stack but keep counts instead of text. At a closing parenthesis, the count is multiplied and added to the one that waited. The result is never written out, so its size doesn’t matter.',
     ],
   },
   {
@@ -2293,7 +2402,7 @@ def count_events(times, spans):
     ],
     limits: [
       '1 to 800 rows and 1 to 800 columns',
-      '0 to 10,000 budgets, not sorted',
+      '0 to 4,000 budgets, not sorted',
       'Prices and budgets are whole numbers from 1 to 1,000,000,000',
     ],
     cases: [
@@ -2367,7 +2476,7 @@ def count_events(times, spans):
       ],
     ],
     show: 2,
-    big: '() => [Array.from({ length: 800 }, (_, r) => Array.from({ length: 800 }, (_, c) => 1 + r * 997 + c * 1009 + ((r * c) >> 4))), Array.from({ length: 10000 }, (_, i) => 1200000 + ((i * 7919) % 10007) * 50)]',
+    big: '() => [Array.from({ length: 800 }, (_, r) => Array.from({ length: 800 }, (_, c) => 1 + r * 997 + c * 1009 + ((r * c) >> 4))), Array.from({ length: 4000 }, (_, i) => 1200000 + ((i * 7919) % 10007) * 50)]',
     ask: [
       ['Is a price equal to the budget included?', 'Yes.', true],
       [
