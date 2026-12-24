@@ -23,7 +23,14 @@ export const patterns = [
 export const levels = ['Warm-up', 'Standard', 'Hard']
 
 export const snake = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()
-const pyTypes = { number: 'int', string: 'str', boolean: 'bool', tree: 'TreeNode | None', list: 'ListNode | None', void: 'None' }
+const pyTypes = {
+  number: 'int',
+  string: 'str',
+  boolean: 'bool',
+  tree: 'TreeNode | None',
+  list: 'ListNode | None',
+  void: 'None',
+}
 const pyType = (t) => (t.endsWith('[]') ? 'list[' + pyType(t.slice(0, -2)) + ']' : pyTypes[t] || t)
 const jsType = (t) => ({ tree: 'TreeNode | null', list: 'ListNode | null' })[t] || t
 const nodes = {

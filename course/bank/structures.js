@@ -435,6 +435,106 @@ export default [
     ],
   },
   {
+    id: 'call-goes-round',
+    title: 'The call that goes round and round',
+    pattern: 'linked',
+    level: 2,
+    minutes: 20,
+    fn: 'loopSize',
+    params: [
+      ['next', 'number[]'],
+      ['start', 'number'],
+    ],
+    out: 'number',
+    prompt: [
+      'In a phone system, every desk either answers calls or forwards them to one other desk. `next[i]` is the desk that gets the calls of desk `i`, or `-1` if someone answers at desk `i`. Desks are numbered from 0.',
+      'A call comes in at desk `start`. If someone answers in the end, return `0`. If the call goes round forever, return the number of desks in the loop.',
+      'Desks that the call passes only once, on its way into the loop, don’t count. Try to use only constant extra memory, and don’t change `next`.',
+    ],
+    limits: [
+      '1 to 200,000 desks',
+      '`start` is the number of a desk',
+      'Each `next[i]` is -1 or the number of a desk. A desk can even forward to itself',
+    ],
+    cases: [
+      [
+        [[2, 0, 3, 4, 2], 1],
+        3,
+        'The call goes 1, 0, 2, 3, 4 and back to 2. Desks 2, 3 and 4 are the loop.',
+      ],
+      [[[1, 2, -1], 0], 0, 'Someone answers at desk 2.'],
+      [[[1, 0, 3, -1], 2], 0, 'Desks 0 and 1 are a loop, but this call never gets there.'],
+      [[[-1], 0], 0],
+      [[[0], 0], 1, 'A desk that forwards to itself is a loop of one.'],
+      [[[1, 1], 0], 1],
+      [[[1, 2, 3, 0], 2], 4],
+      [[[4, 0, 1, 2, 3, 0], 5], 5],
+      [[[3, 5, 0, 1, 2, 3], 4], 3],
+      [[[1, 2, 3, 4, 5, 3], 0], 3],
+    ],
+    show: 3,
+    big: '() => [Array.from({ length: 200000 }, (_, i) => (i === 199999 ? 60000 : i + 1)), 0]',
+    ask: [
+      [
+        'Is the first desk always part of the loop?',
+        'No. The call can pass other desks before it gets there.',
+        true,
+      ],
+      ['Can a desk forward to itself?', 'Yes. That’s a loop of one desk.', true],
+      [
+        'May I keep a set of the desks I’ve seen?',
+        'That works, and it’s a fair first answer. Then try it without the set.',
+        true,
+      ],
+      ['What is the call about?', 'Nobody will ever know. It doesn’t change the task.', false],
+    ],
+    hints: [
+      'Read `next` as a linked list: each desk is a node with one link. How could you notice that you’re going in circles without writing down where you’ve been?',
+      'Two walkers with different speeds: on a circular track, the faster one catches up with the slower one. If the track has an end, the faster one simply arrives.',
+      'Move one pointer by one desk and the other by two. If the fast one reaches -1, return 0. If they meet, they’re inside the loop. Leave one there, walk the other around until it’s back, and count the steps.',
+    ],
+    js: `function loopSize(next, start) {
+  let slow = start
+  let fast = start
+  do {
+    if (next[fast] === -1 || next[next[fast]] === -1) return 0
+    slow = next[slow]
+    fast = next[next[fast]]
+  } while (slow !== fast)
+
+  // Both are in the loop now, so one more round measures it.
+  let size = 1
+  for (let desk = next[slow]; desk !== slow; desk = next[desk]) size++
+  return size
+}`,
+    py: `def loop_size(next, start):
+    slow = fast = start
+    while True:
+        if next[fast] == -1 or next[next[fast]] == -1:
+            return 0
+        slow = next[slow]
+        fast = next[next[fast]]
+        if slow == fast:
+            break
+
+    # Both are in the loop now, so one more round measures it.
+    size = 1
+    desk = next[slow]
+    while desk != slow:
+        desk = next[desk]
+        size += 1
+    return size`,
+    cost: {
+      time: 'O(n)',
+      space: 'O(1)',
+      why: 'Once the slow pointer is in the loop, the gap to the fast one shrinks by one with every step. So they meet within one round, and the count takes one more.',
+    },
+    follow: [
+      'How would you find the first desk of the loop?',
+      'After the two pointers meet, I put one back at the start and move both one desk at a time. They meet again exactly where the loop begins. That works because the way from the start to the loop is as long as the way from the meeting point to it, apart from full rounds.',
+    ],
+  },
+  {
     id: 'warehouse-walk',
     title: 'Up one aisle, down the next',
     pattern: 'linked',
@@ -583,7 +683,11 @@ export default [
       'In this company, nobody has more than two direct reports, so the org chart is a binary tree. The person at the top is the root.',
       'Return the number of levels in the chart: the number of people on the longest way down from the top, counting both ends.',
     ],
-    limits: ['0 to 10,000 people', 'At most 500 levels'],
+    limits: [
+      '0 to 10,000 people',
+      'At most 500 levels',
+      'Employee numbers are whole numbers from 1 to 1,000,000',
+    ],
     cases: [
       [[[1, 2, 3, null, 4]], 3, 'The longest way down is 1, 2, 4.'],
       [[[1, 2]], 2],
@@ -1380,8 +1484,8 @@ export default [
       'Profits are whole numbers from -1,000 to 1,000',
     ],
     cases: [
-      [[[5, 4, 8, 11, null, 13, 4]], 41, 'The line 11, 4, 5, 8, 13 goes up to the root and down again.'],
-      [[[-10, 9, 20, null, null, 15, 7]], 42, 'The line 15, 20, 7 leaves out the root.'],
+      [[[6, 3, 5, 9, null, -2, 12]], 35, 'The line 9, 3, 6, 5, 12 goes up to the root and down again.'],
+      [[[-20, 8, 7, 13, 4]], 25, 'The line 13, 8, 4 leaves out the root.'],
       [[[-3]], -3, 'You have to pick at least one cabinet.'],
       [[[-8, -2, -5]], -2],
       [[[2, -1]], 2],
@@ -1557,7 +1661,7 @@ export default [
       'Return the smallest number of steps to the dock, or `-1` if the robot can’t get there.',
     ],
     limits: [
-      '1 to 400 rows with 1 to 400 tiles each',
+      '1 to 300 rows with 1 to 300 tiles each',
       'All rows have the same length',
       'The map has exactly one `R` and one `D`',
     ],
@@ -1574,11 +1678,11 @@ export default [
     ],
     show: 2,
     big: `() => {
-      const floor = Array.from({ length: 400 }, (_, row) =>
-        Array.from({ length: 400 }, (_, col) => (row % 4 === 1 && col % 5 === 2 ? '#' : '.')),
+      const floor = Array.from({ length: 300 }, (_, row) =>
+        Array.from({ length: 300 }, (_, col) => (row % 4 === 1 && col % 5 === 2 ? '#' : '.')),
       )
       floor[0][0] = 'R'
-      floor[399][399] = 'D'
+      floor[299][299] = 'D'
       return [floor.map((row) => row.join(''))]
     }`,
     ask: [
@@ -1844,31 +1948,36 @@ def trips_to_desk(count, shuttles, desks):
       'Return all tasks in an order that respects every pair. If several orders work, any of them is fine.',
       'If no order works because tasks wait for each other in a circle, return an empty list.',
     ],
-    limits: ['1 to 80,000 tasks', '0 to 160,000 pairs. A pair can appear more than once.'],
+    limits: [
+      '1 to 80,000 tasks',
+      '0 to 160,000 pairs. A pair can appear more than once, and `task` and `first` can be the same.',
+    ],
     cases: [
       [
         [
-          4,
+          5,
           [
-            [1, 0],
-            [2, 0],
-            [3, 1],
-            [3, 2],
+            [0, 3],
+            [1, 3],
+            [4, 0],
+            [4, 1],
+            [2, 4],
           ],
         ],
-        [0, 1, 2, 3],
-        'Task 0 comes first and task 3 last. 0, 2, 1, 3 is right, too.',
+        [3, 0, 1, 4, 2],
+        'Task 3 comes first and task 2 last. 3, 1, 0, 4, 2 is right, too.',
       ],
       [
         [
-          2,
+          3,
           [
             [0, 1],
-            [1, 0],
+            [1, 2],
+            [2, 1],
           ],
         ],
         [],
-        'Each task waits for the other one.',
+        'Tasks 1 and 2 wait for each other, so none of the three can start.',
       ],
       [[1, []], [0]],
       [
@@ -2429,7 +2538,7 @@ def launch_order(count, needs):
       'Return the smallest number of minutes from `start` to `goal`, or `-1` if there’s no way.',
     ],
     limits: [
-      '1 to 80,000 hubs and 0 to 160,000 roads',
+      '1 to 50,000 hubs and 0 to 100,000 roads',
       'Roads take 1 to 100,000 minutes, and waits are 0 to 1,000 minutes',
       'Two hubs can have several roads between them',
     ],
@@ -2525,12 +2634,64 @@ def launch_order(count, needs):
         ],
         60,
       ],
+      [
+        [
+          [7, 5, 5, 0],
+          [
+            [3, 0, 1],
+            [2, 0, 6],
+            [1, 3, 12],
+            [1, 3, 4],
+            [1, 0, 2],
+            [3, 0, 6],
+            [2, 1, 11],
+            [2, 1, 7],
+            [1, 3, 1],
+            [1, 2, 7],
+          ],
+          3,
+          2,
+        ],
+        13,
+      ],
+      [
+        [
+          [3, 3, 2],
+          [
+            [2, 1, 11],
+            [2, 0, 5],
+            [2, 1, 9],
+            [2, 0, 4],
+            [2, 1, 1],
+          ],
+          2,
+          0,
+        ],
+        4,
+      ],
+      [
+        [
+          [3, 3, 2],
+          [
+            [2, 1, 11],
+            [2, 0, 5],
+            [2, 1, 9],
+            [2, 1, 6],
+            [2, 0, 4],
+            [2, 0, 9],
+            [2, 1, 1],
+          ],
+          2,
+          0,
+        ],
+        4,
+      ],
     ],
     show: 2,
     big: `() => {
       let s = 3
       const next = (max) => (s = (s * 48271) % 2147483647) % max
-      const hubs = 80000
+      const hubs = 50000
       const roads = []
       for (let i = hubs - 2; i >= 0; i--) {
         roads.push([i, i + 1, 1 + next(1000)])
@@ -2702,7 +2863,7 @@ def largest_invoices(amounts, k):
       'Return the indexes of the `k` crews that are nearest in a straight line, the nearest first. If two crews are equally far away, the one with the lower index comes first. If there are fewer than `k` crews, return all of them.',
     ],
     limits: [
-      '0 to 100,000 crews',
+      '0 to 70,000 crews',
       'Coordinates are whole numbers from -10,000 to 10,000',
       '`k` is at least 1',
     ],
@@ -2815,7 +2976,7 @@ def largest_invoices(amounts, k):
     big: `() => {
       let s = 9
       const next = () => ((s = (s * 48271) % 2147483647) % 20001) - 10000
-      return [Array.from({ length: 100000 }, () => [next(), next()]), [12, -7], 90000]
+      return [Array.from({ length: 70000 }, () => [next(), next()]), [12, -7], 60000]
     }`,
     ask: [
       ['What if two crews are equally far away?', 'The lower index comes first.', true],
@@ -2866,6 +3027,101 @@ def nearest_crews(crews, site, k):
     ],
   },
   {
+    id: 'noisiest-alerts',
+    title: 'The noisiest alerts',
+    pattern: 'heaps',
+    level: 2,
+    minutes: 18,
+    fn: 'noisiest',
+    params: [
+      ['alerts', 'string[]'],
+      ['k', 'number'],
+    ],
+    out: 'string[]',
+    prompt: [
+      'The people on call want to fix the alerts that wake them most often. `alerts` lists the name of every alert that went off this month, in order of time.',
+      'Return the `k` names that appear most often, the most frequent first. If two names appear equally often, the one that comes first in the alphabet goes first.',
+      'If there are fewer than `k` different names, return all of them.',
+    ],
+    limits: ['0 to 100,000 alerts', 'Names have 1 to 20 lowercase letters', '1 ≤ k ≤ 1,000'],
+    cases: [
+      [
+        [['disk', 'login', 'disk', 'queue', 'login', 'disk'], 2],
+        ['disk', 'login'],
+        'Three times `disk`, twice `login`, once `queue`.',
+      ],
+      [
+        [['memory', 'cpu', 'backup'], 2],
+        ['backup', 'cpu'],
+        'All of them went off once, so the alphabet decides.',
+      ],
+      [[[], 3], []],
+      [[['disk', 'disk'], 5], ['disk']],
+      [
+        [['cpu', 'disk', 'disk', 'cpu', 'api'], 3],
+        ['cpu', 'disk', 'api'],
+      ],
+      [[['z', 'z', 'z', 'a', 'a', 'm'], 1], ['z']],
+      [
+        [['b', 'c', 'a', 'c', 'b', 'd', 'd'], 3],
+        ['b', 'c', 'd'],
+      ],
+      [
+        [['db', 'd', 'dba', 'db', 'd', 'dba'], 2],
+        ['d', 'db'],
+        'A name comes before a longer one that starts with it.',
+      ],
+      [
+        [['x', 'y', 'x', 'y', 'y', 'w', 'w', 'w', 'w', 'v'], 4],
+        ['w', 'y', 'x', 'v'],
+      ],
+    ],
+    show: 2,
+    big: '() => { const name = (n) => "abcdefghij"[n % 10] + "abcdefghij"[Math.floor(n / 10) % 10] + "abcdefghij"[Math.floor(n / 100) % 10] + "abcdefghij"[Math.floor(n / 1000) % 10] + "abcdefghij"[Math.floor(n / 10000)]; return [Array.from({ length: 100000 }, (_, i) => name(i % 3 ? (i * 7919) % 70001 : i % 40000)), 1000] }',
+    ask: [
+      [
+        'What if two alerts went off equally often?',
+        'The one that comes first in the alphabet goes first.',
+        true,
+      ],
+      [
+        'Can there be fewer than k different alerts?',
+        'Yes. Return all of them then, in the same order.',
+        true,
+      ],
+      ['Do you want the counts too?', 'No, only the names.', true],
+      ['Who is on call tonight?', 'That doesn’t change the task.', false],
+    ],
+    hints: [
+      'These are two tasks. What do you need to know about each name before you can compare any of them?',
+      'Count first. After that, only the different names matter, and there may be far fewer of them than alerts.',
+      'Count each name in a map. Sort the names by count, highest first, and by alphabet for equal counts. Take the first `k`. If `k` is small, a heap that never holds more than `k` names saves you the full sort.',
+    ],
+    js: `function noisiest(alerts, k) {
+  const counts = new Map()
+  for (const name of alerts) counts.set(name, (counts.get(name) ?? 0) + 1)
+  return [...counts.keys()]
+    .sort((a, b) => counts.get(b) - counts.get(a) || (a < b ? -1 : 1))
+    .slice(0, k)
+}`,
+    py: `from collections import Counter
+
+
+def noisiest(alerts, k):
+    counts = Counter(alerts)
+    # The minus puts high counts first, and equal counts fall back to the name.
+    return sorted(counts, key=lambda name: (-counts[name], name))[:k]`,
+    cost: {
+      time: 'O(n + u log u)',
+      space: 'O(u)',
+      why: 'I count n alerts in one pass and then sort only the u different names. With a heap of size k, the second part would be O(u log k).',
+    },
+    follow: [
+      'Can you avoid sorting completely if ties can go in any order?',
+      'Yes. No count is larger than n, so I put each name into a bucket for its count and read the buckets from the top. That’s O(n) time and O(n) memory.',
+    ],
+  },
+  {
     id: 'shortest-ticket-next',
     title: 'Shortest ticket next',
     pattern: 'heaps',
@@ -2880,7 +3136,7 @@ def nearest_crews(crews, site, k):
       'Return the indexes of the tickets in the order in which the agent works on them.',
     ],
     limits: [
-      '0 to 100,000 tickets, not sorted by arrival',
+      '0 to 60,000 tickets, not sorted by arrival',
       'Arrivals are whole numbers from 0 to 1,000,000',
       'Tickets take 1 to 1,000 minutes',
     ],
@@ -2965,12 +3221,26 @@ def nearest_crews(crews, site, k):
         [0, 2, 3, 4, 1],
         'Ticket 1 waits a long time, because shorter tickets keep coming in.',
       ],
+      [
+        [
+          [
+            [9, 1],
+            [9, 5],
+            [1, 5],
+            [7, 5],
+            [2, 1],
+            [1, 2],
+            [8, 3],
+          ],
+        ],
+        [5, 4, 2, 0, 6, 1, 3],
+      ],
     ],
     show: 2,
     big: `() => {
       let s = 13
       const next = (max) => (s = (s * 48271) % 2147483647) % max
-      return [Array.from({ length: 100000 }, () => [next(1000), 1 + next(1000)])]
+      return [Array.from({ length: 60000 }, () => [next(1000), 1 + next(1000)])]
     }`,
     ask: [
       [
@@ -3070,6 +3340,8 @@ def ticket_order(tickets):
       [[[5, 4, 3, 2, 1]], [5, 4.5, 4, 3.5, 3]],
       [[[100, 9, 20, 1000]], [100, 54.5, 20, 60], 'Sorted as numbers: 9, 20, 100, 1000.'],
       [[[2, 9, 9, 1, 1, 1, 3]], [2, 5.5, 9, 5.5, 2, 1.5, 2]],
+      [[[9, 2, 9, 7, 7, 1]], [9, 5.5, 9, 8, 7, 7]],
+      [[[3, 8, 6, 4, 6, 6]], [3, 5.5, 6, 5, 6, 6]],
     ],
     show: 2,
     big: `() => {
@@ -3147,8 +3419,8 @@ def live_median(times):
       'There can be thousands of teams, so think about how you find the next timestamp.',
     ],
     limits: [
-      '0 to 20,000 feeds',
-      '0 to 200,000 timestamps in total',
+      '0 to 12,000 feeds',
+      '0 to 100,000 timestamps in total',
       'Timestamps are whole numbers from 0 to 1,000,000,000',
     ],
     cases: [
@@ -3167,7 +3439,7 @@ def live_median(times):
       let s = 19
       const next = (max) => (s = (s * 48271) % 2147483647) % max
       return [
-        Array.from({ length: 20000 }, () => {
+        Array.from({ length: 12000 }, () => {
           let time = next(1000000)
           return Array.from({ length: 8 }, () => (time += next(1000000)))
         }),
@@ -3184,7 +3456,7 @@ def live_median(times):
       ['How many people are in a team?', 'That doesn’t change the task.', false],
     ],
     hints: [
-      'With two feeds, you’d compare the two front nodes. What’s slow about doing that with 20,000 of them?',
+      'With two feeds, you’d compare the two front nodes. What’s slow about doing that with 12,000 of them?',
       'Only the front node of each feed can be next. Keep these fronts in a structure that always knows the smallest one.',
       'Put the first node of every feed that isn’t empty into a min-heap. JavaScript has no built-in heap, so write a small one. Take out the smallest node, attach it to the result, and put its next node into the heap if there is one. Stop when the heap is empty.',
     ],

@@ -27,7 +27,7 @@ export default [
       'Two tools often report the same outage, so reports can overlap. They come in no particular order.',
       'Return how many minutes the service was down. A minute counts once, however many reports cover it.',
     ],
-    limits: ['0 to 100,000 reports', '0 ≤ start < end ≤ 1,000,000,000'],
+    limits: ['0 to 60,000 reports', '0 ≤ start < end ≤ 1,000,000,000'],
     cases: [
       [
         [
@@ -104,7 +104,7 @@ export default [
       ],
     ],
     show: 2,
-    big: '() => [Array.from({ length: 100000 }, (_, i) => { const k = (i * 7919) % 100000; return [k * 9000, k * 9000 + 6000 + (k % 7) * 1000] })]',
+    big: '() => [Array.from({ length: 60000 }, (_, i) => { const k = (i * 7919) % 60000; return [k * 9000, k * 9000 + 6000 + (k % 7) * 1000] })]',
     ask: [
       ['Are the reports sorted?', 'No. They arrive in any order.', true],
       ['Can one report sit completely inside another?', 'Yes, and it adds nothing then.', true],
@@ -335,13 +335,14 @@ export default [
       [
         [
           [
-            [0, 30],
-            [5, 10],
-            [15, 20],
+            [8, 20],
+            [10, 14],
+            [14, 18],
+            [19, 25],
           ],
         ],
         2,
-        'The two short visits can share a dock, but not with the long one.',
+        'The first truck stays long. The other three can take turns at a second dock.',
       ],
       [
         [
@@ -511,12 +512,13 @@ export default [
       [
         [
           [
-            [1, 2],
-            [1, 2],
-            [1, 2],
+            [3, 7],
+            [3, 7],
+            [3, 7],
+            [3, 7],
           ],
         ],
-        2,
+        3,
       ],
       [
         [
@@ -759,6 +761,13 @@ export default [
         ],
         2,
       ],
+      [
+        [
+          [4, 4, 5, 4, 2, 4],
+          [5, 4, 3, 4, 1, 0],
+        ],
+        1,
+      ],
     ],
     show: 3,
     big: '() => { const n = 100000; const charge = Array(n).fill(1); const use = Array(n).fill(0); use[n - 2] = n; charge[n - 1] = n; return [charge, use] }',
@@ -867,13 +876,13 @@ export default [
       ],
       [
         [
-          100,
-          10,
+          90,
+          15,
           [
-            [10, 60],
-            [20, 30],
-            [30, 30],
-            [60, 40],
+            [5, 20],
+            [15, 30],
+            [40, 10],
+            [45, 50],
           ],
         ],
         2,
@@ -925,6 +934,35 @@ export default [
           ],
         ],
         -1,
+      ],
+      [
+        [
+          28,
+          6,
+          [
+            [1, 3],
+            [6, 6],
+            [13, 8],
+            [20, 5],
+            [21, 6],
+            [27, 9],
+          ],
+        ],
+        4,
+      ],
+      [
+        [
+          26,
+          11,
+          [
+            [4, 2],
+            [5, 8],
+            [6, 5],
+            [11, 2],
+            [20, 7],
+          ],
+        ],
+        3,
       ],
     ],
     show: 3,
@@ -1035,7 +1073,7 @@ def fewest_charges(distance, charged, chargers):
       'One of them, `late`, joins a little after the start and can’t go first. If everyone is on time, `late` is an empty string.',
       'Return all orders that work. Each order holds every name exactly once. The orders can come in any sequence. If no order works, return an empty list.',
     ],
-    limits: ['1 to 7 different names', '`late` is one of the names or an empty string'],
+    limits: ['1 to 7 different names of 1 to 20 letters', '`late` is one of the names or an empty string'],
     cases: [
       [
         [['Ada', 'Ben', 'Cleo'], 'Ben'],
@@ -1170,23 +1208,24 @@ def fewest_charges(distance, charged, chargers):
     out: 'number[][]',
     prompt: [
       'A shop sells coffee filters in packs of fixed sizes. A customer wants exactly `total` filters. You can use each pack size as often as you like, or not at all.',
-      'Return every combination of packs that adds up to exactly `total`. Write a combination as a list of pack sizes. `[2, 3, 3]` and `[3, 2, 3]` are the same combination, so return only one of them.',
+      'Return every combination of packs that adds up to exactly `total`. Write a combination as a list of pack sizes. `[3, 3, 6]` and `[3, 6, 3]` are the same combination, so return only one of them.',
       'The combinations, and the sizes inside each one, can be in any order. If nothing works, return an empty list.',
     ],
     limits: ['1 to 10 different sizes', '1 ≤ size, total ≤ 100', 'At most 1,000 combinations'],
     cases: [
       [
-        [[2, 3, 5], 8],
+        [[3, 4, 6], 12],
         [
-          [2, 2, 2, 2],
-          [2, 3, 3],
-          [3, 5],
+          [3, 3, 3, 3],
+          [3, 3, 6],
+          [4, 4, 4],
+          [6, 6],
         ],
       ],
       [[[4, 6], 9], [], 'Even sizes never add up to 9.'],
       [
-        [[7, 3, 2], 7],
-        [[7], [2, 2, 3]],
+        [[8, 3, 2], 8],
+        [[8], [2, 3, 3], [2, 2, 2, 2]],
       ],
       [[[5], 5], [[5]]],
       [[[5], 15], [[5, 5, 5]]],
@@ -1283,7 +1322,7 @@ def fewest_charges(distance, charged, chargers):
       'Return every different bag you could pack from these gifts. The empty bag counts, and so does the bag with everything. Each bag can only appear once.',
       'The bags, and the gifts inside each bag, can be in any order.',
     ],
-    limits: ['0 to 24 items', 'At most 1,000 different bags'],
+    limits: ['0 to 24 items, with names of 1 to 20 lowercase letters', 'At most 1,000 different bags'],
     cases: [
       [
         [['mug', 'pen', 'mug']],
@@ -1417,8 +1456,8 @@ def welcome_bags(items):
       [['99', 1, 50], []],
       [['5050', 2, 50], ['50-50']],
       [
-        ['101023', 4, 255],
-        ['1-0-10-23', '1-0-102-3', '10-1-0-23', '10-10-2-3', '101-0-2-3'],
+        ['110020', 4, 110],
+        ['1-10-0-20', '11-0-0-20', '1-100-2-0', '110-0-2-0'],
       ],
       [
         ['1234', 2, 999],
@@ -1514,7 +1553,12 @@ def welcome_bags(items):
       'You trace a word with your finger: start on any tile, then move to the tile above, below, left or right. You can’t move diagonally, and you can use each tile only once per word.',
       'Return `true` if you can trace `word`, and `false` if not.',
     ],
-    limits: ['1 to 100 rows and columns', '1 to 60 letters in `word`', 'Only the letters A to Z'],
+    limits: [
+      '1 to 100 rows and columns',
+      '1 to 60 letters in `word`',
+      'Walls with more than 20 tiles have mixed letters, so most paths end after a few steps',
+      'Only the letters A to Z',
+    ],
     cases: [
       [
         [['PLAN', 'OTES', 'REAM'], 'TEAM'],
@@ -1536,6 +1580,7 @@ def welcome_bags(items):
       [[['AB', 'BB', 'AA', 'BA'], 'ABABAABB'], true],
       [[['ABCD'], 'ABD'], false],
       [[['AAB', 'AXA', 'AAA'], 'AAAAAAAB'], true, 'The way leads around the whole wall.'],
+      [[['CBBC', 'BCBA', 'ABAA', 'CCCA'], 'BCABC'], true],
     ],
     show: 3,
     big: "() => { const word = Array.from({ length: 60 }, (_, i) => 'QRSTUVW'[(i * i) % 7]).join(''); const rows = Array.from({ length: 99 }, (_, r) => Array.from({ length: 100 }, (_, c) => 'QRSTUVW'[(r * 3 + c * 5 + r * c) % 7]).join('')); return [[...rows, 'X'.repeat(40) + word], word] }",
@@ -1699,7 +1744,7 @@ def welcome_bags(items):
     },
     follow: [
       'How would you make it faster?',
-      'I’d store the taken columns and diagonals as bits in three numbers. Then one operation gives me all free spots in a row. On a floor without pillars, I’d also count only half of the first row and double it.',
+      'I’d store the taken columns and diagonals as bits in three numbers. Then one operation gives me all free spots in a row. On a floor without pillars, I’d also count only the left half of the first row and double it. If n is odd, I’d add the middle spot once.',
     ],
   },
 
@@ -1774,6 +1819,83 @@ def welcome_bags(items):
     follow: [
       'How would you also return the days themselves?',
       'I’d walk back through the totals. If a day’s total is the same as the one before, the day was skipped. Otherwise I note the day and jump back past the rest.',
+    ],
+  },
+  {
+    id: 'steepest-section',
+    title: 'Where the race gets hard',
+    pattern: 'dynamic',
+    level: 2,
+    minutes: 18,
+    fn: 'biggestGain',
+    params: [['changes', 'number[]']],
+    out: 'number',
+    prompt: [
+      'A bike race goes up and down. `changes[i]` is how many meters higher the end of kilometer `i` is than its start. It’s negative if the road goes down.',
+      'The organizers want to time the hardest section: one or more kilometers in a row in which the riders gain the most height, all ups and downs added together.',
+      'Return the gain of that section. If the road only goes down, return the gain of the section that loses the least.',
+    ],
+    limits: ['1 to 200,000 kilometers', 'Each change is a whole number from -1,000 to 1,000'],
+    cases: [
+      [[[30, -50, 40, -10, 60, -80, 20]], 90, '40 - 10 + 60. The short descent in between is worth it.'],
+      [[[-30, -10, -20]], -10, 'The section needs at least one kilometer.'],
+      [[[25]], 25],
+      [[[-5]], -5],
+      [[[10, 20, 30]], 60],
+      [[[50, -60, 40]], 50],
+      [[[-20, 70, -10, 0]], 70],
+      [[[8, -3, 5, -20, 9, -1, 1]], 10],
+      [[[0, -4, 0]], 0],
+      [[[15, -14, 2, -1, 14, -40, 13]], 16],
+    ],
+    show: 2,
+    big: '() => [Array.from({ length: 200000 }, (_, i) => ((i * 7919 + (i >> 5) * 13) % 2001) - 1000)]',
+    ask: [
+      [
+        'Can the section have a descent in the middle?',
+        'Yes, if the climb after it makes up for that.',
+        true,
+      ],
+      [
+        'Can I return 0 for a road that only goes down?',
+        'No. The section has at least one kilometer, so the answer can be negative.',
+        true,
+      ],
+      ['Do you need the start and the end of the section?', 'No, only the gain.', true],
+      [
+        'How long is the race?',
+        'The length of the list tells you, up to 200,000 kilometers. Pack a snack.',
+        false,
+      ],
+    ],
+    hints: [
+      'Stand at the end of one kilometer. What’s the best section that ends exactly here?',
+      'It either continues the best section that ended one kilometer earlier, or it starts fresh with this one. When is starting fresh better?',
+      'Keep two numbers: the best gain that ends here and the best gain so far. For each kilometer, the first one becomes the larger of this change alone and this change plus the old value. Then update the second. Start both with the first kilometer.',
+    ],
+    js: `function biggestGain(changes) {
+  let endingHere = -Infinity
+  let best = -Infinity
+  for (const change of changes) {
+    endingHere = Math.max(change, endingHere + change)
+    best = Math.max(best, endingHere)
+  }
+  return best
+}`,
+    py: `def biggest_gain(changes):
+    ending_here = best = changes[0]
+    for change in changes[1:]:
+        ending_here = max(change, ending_here + change)
+        best = max(best, ending_here)
+    return best`,
+    cost: {
+      time: 'O(n)',
+      space: 'O(1)',
+      why: 'Each kilometer needs two comparisons, and the answer for one of them depends only on the one before.',
+    },
+    follow: [
+      'What if the race is a loop, and the section can cross the finish line?',
+      'Then there are two cases. Either the section doesn’t cross the line, which is this solution, or the part that’s left out is one stretch in the middle. For that, I find the stretch with the lowest gain and subtract it from the total. If every change is negative, only the first case counts.',
     ],
   },
   {
@@ -1863,13 +1985,13 @@ def welcome_bags(items):
       [
         [
           [
-            [1, 3, 1],
-            [2, 8, 1],
-            [4, 1, 1],
+            [2, 1, 6],
+            [5, 1, 3],
+            [1, 4, 2],
           ],
         ],
-        7,
-        'Along the top row and then down: 1 + 3 + 1 + 1 + 1.',
+        9,
+        'Right, down, right, down: 2 + 1 + 1 + 3 + 2.',
       ],
       [
         [
@@ -2226,7 +2348,7 @@ def longest_climb(scores):
       'Two colleagues take over a project. `hours` holds the estimate for each open task. Every task goes to exactly one of them, and tasks can’t be shared.',
       'Return the smallest possible difference between their total hours. One of them may end up with no tasks at all.',
     ],
-    limits: ['0 to 100 tasks', '1 ≤ hours[i] ≤ 500'],
+    limits: ['0 to 60 tasks', '1 ≤ hours[i] ≤ 500'],
     cases: [
       [[[8, 7, 6, 5, 4]], 0, '8 + 7 and 6 + 5 + 4 are both 15.'],
       [[[1, 1, 10]], 8, 'The long task alone is more than all the others.'],
@@ -2240,7 +2362,7 @@ def longest_climb(scores):
       [[[20, 14, 13, 12, 1]], 4],
     ],
     show: 2,
-    big: '() => [Array.from({ length: 100 }, (_, i) => 101 + ((i * 7919) % 397))]',
+    big: '() => [Array.from({ length: 60 }, (_, i) => 101 + ((i * 7919) % 397))]',
     ask: [
       ['Do both need the same number of tasks?', 'No, only the hours count.', true],
       ['Do all tasks have to be handed out?', 'Yes.', true],
@@ -2559,17 +2681,18 @@ def longest_climb(scores):
       [
         [
           [
-            [1, 2, 3],
-            [4, 5, 6],
-            [7, 8, 9],
+            [5, 0, 0],
+            [5, 0, 0],
+            [5, 5, 5],
           ],
           1,
         ],
         [
-          [7, 4, 1],
-          [8, 5, 2],
-          [9, 6, 3],
+          [5, 5, 5],
+          [5, 0, 0],
+          [5, 0, 0],
         ],
+        'It was a capital L. Now its long side is at the top.',
       ],
       [
         [
@@ -2704,22 +2827,22 @@ def longest_climb(scores):
       [
         [
           [
-            [1, 2, 3],
-            [4, 5, 6],
-            [7, 8, 9],
+            [10, 20, 30],
+            [80, 90, 40],
+            [70, 60, 50],
           ],
         ],
-        [1, 2, 3, 6, 9, 8, 7, 4, 5],
+        [10, 20, 30, 40, 50, 60, 70, 80, 90],
       ],
       [
         [
           [
-            [1, 2, 3, 4],
-            [5, 6, 7, 8],
-            [9, 10, 11, 12],
+            [7, 3, 9, 1],
+            [2, 8, 4, 6],
+            [5, 1, 3, 2],
           ],
         ],
-        [1, 2, 3, 4, 8, 12, 11, 10, 9, 5, 6, 7],
+        [7, 3, 9, 1, 6, 2, 3, 1, 5, 2, 8, 4],
         'The last ring is a single row, and each box still counts once.',
       ],
       [[[[4]]], [4]],
@@ -2849,7 +2972,7 @@ def longest_climb(scores):
     prompt: [
       'An event app makes ticket codes. It starts with 1 and multiplies by `base` exactly `steps` times. The code is the remainder when you divide the result by `size`.',
       'With a base of 3, 4 steps and a size of 10, the result is 81 and the code is 1.',
-      'Return the code. The full result can have more digits than any computer could store, so you can’t compute it first. Don’t use a built-in function that does the whole job.',
+      'Return the code. The full result can have far more digits than your computer can store, so you can’t compute it first. Don’t use a built-in function that does the whole job.',
     ],
     limits: ['1 ≤ base ≤ 1,000,000,000', '0 ≤ steps ≤ 1,000,000,000,000,000', '1 ≤ size ≤ 10,000,000'],
     cases: [
@@ -2939,6 +3062,10 @@ def longest_climb(scores):
       [
         [99999999999],
         'nine hundred ninety-nine million nine hundred ninety-nine thousand nine hundred ninety-nine dollars and ninety-nine cents',
+      ],
+      [
+        [2054135786],
+        'twenty million five hundred forty-one thousand three hundred fifty-seven dollars and eighty-six cents',
       ],
     ],
     show: 3,
@@ -3211,7 +3338,7 @@ class ViewCounter:
     limits: [
       '1 ≤ limit ≤ 10,000',
       '1 ≤ id ≤ 1,000,000,000',
-      'A name has at least one letter',
+      'Names have 1 to 20 letters',
       'Up to 100,000 calls',
     ],
     cases: [
@@ -3420,7 +3547,7 @@ class ProfileCache:
     ],
     limits: [
       '0 ≤ time ≤ 1,000,000,000',
-      'Names and values have at least one letter',
+      'Names and values have 1 to 20 letters',
       'Up to 100,000 calls. Your `get` should be faster than reading the whole history of a setting',
     ],
     cases: [
@@ -3605,7 +3732,7 @@ class SettingsHistory:
       '`remove(name)` returns `false` if the name isn’t there. Otherwise it takes the name off the list and returns `true`. The person in the last place then moves into the free place. Everyone else stays where they are.',
       '`pick(number)` gets a number from a random generator and returns the name in place `number` modulo the current size, or an empty string if the list is empty. All three methods should take constant time on average.',
     ],
-    limits: ['0 ≤ number ≤ 1,000,000,000', 'Names have at least one letter', 'Up to 100,000 calls'],
+    limits: ['0 ≤ number ≤ 1,000,000,000', 'Names have 1 to 20 letters', 'Up to 100,000 calls'],
     cases: [
       [
         [
@@ -3781,6 +3908,257 @@ class SettingsHistory:
     follow: [
       'Is it a fair draw if you take a random number modulo the size?',
       'Almost. If the range of the generator isn’t a multiple of the size, the first places come up slightly more often. With a large range you won’t notice. For a strict draw, I’d throw away numbers from the uneven end and draw again.',
+    ],
+  },
+  {
+    id: 'drafts-inside-drafts',
+    title: 'A price list with drafts',
+    pattern: 'design',
+    level: 2,
+    minutes: 25,
+    cls: 'PriceList',
+    methods: [
+      ['constructor', []],
+      [
+        'set',
+        [
+          ['item', 'string'],
+          ['price', 'number'],
+        ],
+        'void',
+      ],
+      ['remove', [['item', 'string']], 'boolean'],
+      ['get', [['item', 'string']], 'number'],
+      ['open', [], 'void'],
+      ['keep', [], 'boolean'],
+      ['discard', [], 'boolean'],
+    ],
+    prompt: [
+      'A café edits its prices and sometimes changes its mind. Build a `PriceList`. `set(item, price)` adds an item or changes its price. `remove(item)` takes it off the list and returns `true`, or `false` if it isn’t there. `get(item)` returns the current price, or `-1` if there is none.',
+      '`open()` starts a draft. From then on, all changes belong to it, and `get` already shows them. `discard()` ends the draft and undoes everything that changed since it was opened. `keep()` ends it and leaves the changes in place.',
+      'You can open a draft while another one is open. `keep` and `discard` always end the one opened last. If you keep an inner draft and later discard the outer one, the inner changes are undone as well.',
+      '`keep` and `discard` return `true`, or `false` if no draft is open. Opening a draft shouldn’t copy the whole list.',
+    ],
+    limits: ['0 ≤ price ≤ 1,000,000', 'Item names have 1 to 20 lowercase letters', 'Up to 100,000 calls'],
+    cases: [
+      [
+        [
+          ['constructor'],
+          ['set', 'tea', 3],
+          ['open'],
+          ['set', 'tea', 4],
+          ['get', 'tea'],
+          ['discard'],
+          ['get', 'tea'],
+        ],
+        [null, null, null, null, 4, true, 3],
+        'The draft shows 4. Without it, the price is 3 again.',
+      ],
+      [
+        [
+          ['constructor'],
+          ['open'],
+          ['set', 'tea', 3],
+          ['open'],
+          ['set', 'tea', 5],
+          ['keep'],
+          ['get', 'tea'],
+          ['discard'],
+          ['get', 'tea'],
+        ],
+        [null, null, null, null, null, true, 5, true, -1],
+        'The inner draft was kept, but the outer one was discarded, and it held all the changes.',
+      ],
+      [
+        [['constructor'], ['keep'], ['discard'], ['get', 'tea'], ['remove', 'tea']],
+        [null, false, false, -1, false],
+      ],
+      [
+        [
+          ['constructor'],
+          ['set', 'cake', 6],
+          ['open'],
+          ['remove', 'cake'],
+          ['get', 'cake'],
+          ['discard'],
+          ['get', 'cake'],
+        ],
+        [null, null, null, true, -1, true, 6],
+        'An undo brings removed items back.',
+      ],
+      [
+        [
+          ['constructor'],
+          ['open'],
+          ['set', 'pie', 0],
+          ['get', 'pie'],
+          ['keep'],
+          ['get', 'pie'],
+          ['discard'],
+        ],
+        [null, null, null, 0, true, 0, false],
+        'A price of 0 is a real price.',
+      ],
+      [
+        [
+          ['constructor'],
+          ['set', 'tea', 1],
+          ['open'],
+          ['set', 'tea', 2],
+          ['set', 'tea', 3],
+          ['remove', 'tea'],
+          ['set', 'tea', 4],
+          ['discard'],
+          ['get', 'tea'],
+        ],
+        [null, null, null, null, null, true, null, true, 1],
+      ],
+      [
+        [
+          ['constructor'],
+          ['set', 'tea', 1],
+          ['open'],
+          ['set', 'tea', 2],
+          ['open'],
+          ['set', 'tea', 3],
+          ['discard'],
+          ['get', 'tea'],
+          ['keep'],
+          ['get', 'tea'],
+          ['keep'],
+        ],
+        [null, null, null, null, null, null, true, 2, true, 2, false],
+      ],
+      [
+        [
+          ['constructor'],
+          ['open'],
+          ['open'],
+          ['set', 'pie', 7],
+          ['keep'],
+          ['open'],
+          ['set', 'tea', 2],
+          ['remove', 'pie'],
+          ['keep'],
+          ['get', 'pie'],
+          ['discard'],
+          ['get', 'tea'],
+          ['get', 'pie'],
+        ],
+        [null, null, null, null, true, null, null, true, true, -1, true, -1, -1],
+      ],
+    ],
+    show: 2,
+    ask: [
+      ['Does `get` show changes from an open draft?', 'Yes, right away.', true],
+      [
+        'What if I keep an inner draft and discard the outer one?',
+        'Then the inner changes are gone, too.',
+        true,
+      ],
+      ['Can a price be 0?', 'Yes. So don’t mix up a price of 0 with a missing item.', true],
+      ['How good is the cake?', 'Excellent, but that doesn’t change the task.', false],
+    ],
+    hints: [
+      'You could copy the whole list for every draft. What would you need to remember if you may only store what changed?',
+      'Before each change, write down what was there before. Read backward, these notes undo everything. Drafts end in reverse order, just like the parts of a stack.',
+      'Keep one map with the current prices, one list of notes with the item and its old price, and a stack that holds the length of the notes at each `open`. To discard, take notes off the end and restore them until that length is reached. To keep, just take the length off the stack. The notes stay, because an outer draft may still need them.',
+    ],
+    js: `class PriceList {
+  constructor() {
+    this.prices = new Map()
+    this.notes = [] // pairs of an item and its price before a change
+    this.drafts = [] // how many notes there were when each draft was opened
+  }
+  note(item) {
+    if (this.drafts.length) this.notes.push([item, this.prices.get(item)])
+  }
+  set(item, price) {
+    this.note(item)
+    this.prices.set(item, price)
+  }
+  remove(item) {
+    if (!this.prices.has(item)) return false
+    this.note(item)
+    return this.prices.delete(item)
+  }
+  get(item) {
+    return this.prices.get(item) ?? -1
+  }
+  open() {
+    this.drafts.push(this.notes.length)
+  }
+  keep() {
+    if (!this.drafts.length) return false
+    this.drafts.pop()
+    if (!this.drafts.length) this.notes = []
+    return true
+  }
+  discard() {
+    if (!this.drafts.length) return false
+    const length = this.drafts.pop()
+    while (this.notes.length > length) {
+      const [item, price] = this.notes.pop()
+      if (price === undefined) this.prices.delete(item)
+      else this.prices.set(item, price)
+    }
+    return true
+  }
+}`,
+    py: `class PriceList:
+    def __init__(self):
+        self.prices = {}
+        self.notes = []  # pairs of an item and its price before a change
+        self.drafts = []  # how many notes there were when each draft was opened
+
+    def note(self, item):
+        if self.drafts:
+            self.notes.append((item, self.prices.get(item)))
+
+    def set(self, item, price):
+        self.note(item)
+        self.prices[item] = price
+
+    def remove(self, item):
+        if item not in self.prices:
+            return False
+        self.note(item)
+        del self.prices[item]
+        return True
+
+    def get(self, item):
+        return self.prices.get(item, -1)
+
+    def open(self):
+        self.drafts.append(len(self.notes))
+
+    def keep(self):
+        if not self.drafts:
+            return False
+        self.drafts.pop()
+        if not self.drafts:
+            self.notes = []
+        return True
+
+    def discard(self):
+        if not self.drafts:
+            return False
+        length = self.drafts.pop()
+        while len(self.notes) > length:
+            item, price = self.notes.pop()
+            if price is None:
+                self.prices.pop(item, None)
+            else:
+                self.prices[item] = price
+        return True`,
+    cost: {
+      time: 'O(1) on average per call',
+      space: 'O(n)',
+      why: 'One discard can undo many changes, but each change is written down once and undone at most once.',
+    },
+    follow: [
+      'What if two people have drafts open at the same time?',
+      'One shared list of notes no longer works, because the drafts don’t end in reverse order. I’d give each draft its own changes on top of the kept prices. When someone keeps a draft, I’d check if a price they changed was changed by someone else since they started, and let them decide.',
     ],
   },
   {
