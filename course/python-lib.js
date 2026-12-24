@@ -57,7 +57,8 @@ const {
 } = C
 const valueError = (m) => err('ValueError', m)
 const isInt = Number.isInteger
-const numeric = (v) => typeof v === 'number' || typeof v === 'bigint' || typeof v === 'boolean' || v instanceof Float
+const numeric = (v) =>
+  typeof v === 'number' || typeof v === 'bigint' || typeof v === 'boolean' || v instanceof Float
 export const isFloat = (v) => (typeof v === 'number' ? !isInt(v) : v instanceof Float)
 const floatValue = (v) => (v instanceof Float ? v.v : v)
 const norm = (x) => (x <= 9007199254740991n && x >= -9007199254740991n ? Number(x) : x)
@@ -67,7 +68,7 @@ export function options(name, kw, defaults) {
   if (!kw) return defaults
   const out = { ...defaults }
   for (const [k, v] of kw) {
-    if (!(k in defaults)) throw typeError(`${name}() got an unexpected keyword argument '${k}'`)
+    if (!(k in defaults)) throw C.unknown(name, k, Object.keys(defaults))
     out[k] = v
   }
   return out
@@ -89,6 +90,13 @@ defineType('type', type, Hidden)
 defineType('EnumType', () => null, class {}, T.type)
 defineType('ABCMeta', () => null, class {}, T.type)
 
+// Digits of other scripts also count: int('٣') is 3.
+const digits = (s) =>
+  s.replace(/\p{Nd}/gu, (c) => {
+    let k = 0
+    while (/\p{Nd}/u.test(String.fromCodePoint(c.codePointAt(0) - k - 1))) k++
+    return String(k % 10)
+  })
 function parseInteger(s, base) {
   const bad = () => valueError(`invalid literal for int() with base ${base}: ${repr(s)}`)
   let t = s.trim().toLowerCase()
@@ -97,19 +105,28 @@ function parseInteger(s, base) {
     negative = t[0] === '-'
     t = t.slice(1)
   }
+  if (/[^\0-\x7f]/.test(t)) t = digits(t)
   const prefix = { '0x': 16, '0o': 8, '0b': 2 }[t.slice(0, 2)]
   let b = base
   if (prefix && (base === 0 || base === prefix)) {
     b = prefix
     t = t.slice(2).replace(/^_/, '')
-  } else if (base === 0) b = 10
+  } else if (base === 0) {
+    b = 10
+    if (/^0[0_]*[1-9]/.test(t)) throw bad()
+  }
   if (!/^[\da-z]+(?:_[\da-z]+)*$/.test(t)) throw bad()
   t = t.replaceAll('_', '')
   if (b === 10) {
     if (!/^\d+$/.test(t)) throw bad()
     const n = t.length < 16 ? +t : norm(BigInt(t))
-    if (t.length > 4300) throw valueError('Exceeds the limit (4300 digits) for integer string conversion: value has ' + t.length + ' digits; use sys.set_int_max_str_digits() to increase the limit')
-    return negative ? 0 - 0 === n ? 0 : typeof n === 'bigint' ? -n : 0 - n : n
+    if (t.length > 4300)
+      throw valueError(
+        'Exceeds the limit (4300 digits) for integer string conversion: value has ' +
+          t.length +
+          ' digits; use sys.set_int_max_str_digits() to increase the limit',
+      )
+    return negative ? (0 - 0 === n ? 0 : typeof n === 'bigint' ? -n : 0 - n) : n
   }
   let n = 0n
   for (const c of t) {
@@ -134,7 +151,9 @@ export function int(v, base) {
   if (typeof v === 'number' || v instanceof Float) return truncate(v)
   if (v?.$__int__) return v.$__int__()
   if (v?.$__index__) return v.$__index__()
-  throw typeError(`int() argument must be a string, a bytes-like object or a real number, not '${nameOf(v)}'`)
+  throw typeError(
+    `int() argument must be a string, a bytes-like object or a real number, not '${nameOf(v)}'`,
+  )
 }
 export function truncate(v, f = Math.trunc) {
   if (typeof v === 'boolean') return +v
@@ -146,13 +165,15 @@ export function truncate(v, f = Math.trunc) {
   return Number.isSafeInteger(r) ? r + 0 : BigInt(r)
 }
 defineType('int', int, class {})
+int.names = ['', 'base']
 Object.defineProperty(Number.prototype, 'cls', { value: T.int, writable: true, configurable: true })
 const bool = (v) => (v === undefined ? false : truthy(v))
 defineType('bool', bool, class {}, T.int)
 const float = (v) => {
   if (v === undefined) return new Float(0)
   if (typeof v === 'string') {
-    const t = v.trim().toLowerCase()
+    let t = v.trim().toLowerCase()
+    if (/[^\0-\x7f]/.test(t)) t = digits(t)
     const special = /^([-+]?)(inf|infinity|nan)$/.exec(t)
     if (special) return special[2] === 'nan' ? NaN : special[1] === '-' ? -Infinity : Infinity
     if (!/^[-+]?(?:\d+(?:_\d+)*\.?(?:\d+(?:_\d+)*)?|\.\d+(?:_\d+)*)(?:e[-+]?\d+)?$/.test(t))
@@ -166,11 +187,28 @@ const float = (v) => {
   throw typeError(`float() argument must be a string or a real number, not '${nameOf(v)}'`)
 }
 defineType('float', float, Float)
-defineType('str', (v) => (v === undefined ? '' : str(v)), String)
+defineType(
+  'str',
+  (v, encoding) => {
+    if (encoding !== undefined)
+      throw typeError(
+        typeof encoding === 'string'
+          ? `decoding to str: need a bytes-like object, ${nameOf(v)} found`
+          : `str() argument 'encoding' must be str, not ${nameOf(encoding)}`,
+      )
+    return v === undefined ? '' : str(v)
+  },
+  String,
+)
+T.str.names = ['object', 'encoding', 'errors']
 const list = (v) => (v === undefined ? [] : Array.isArray(v) ? v.slice() : [...it(v)])
 defineType('list', (v) => (Array.isArray(v) && v.cls.user ? [...v] : list(v)), Array)
 const tuple = (v) =>
-  v === undefined ? new Tuple([]) : v instanceof Tuple && !v.cls.user ? v : new Tuple(Array.isArray(v) ? [...v] : [...it(v)])
+  v === undefined
+    ? new Tuple([])
+    : v instanceof Tuple && !v.cls.user
+      ? v
+      : new Tuple(Array.isArray(v) ? [...v] : [...it(v)])
 defineType('tuple', tuple, Tuple)
 const kwType = (f) => {
   f.kw = true
@@ -185,9 +223,19 @@ const dict = kwType((...a) => {
   return d
 })
 defineType('dict', dict, Dict)
-const set = (v) => (v === undefined ? new PySet() : setOf(it(v)))
+const set = (v) =>
+  v === undefined ? new PySet() : setOf(v instanceof Dict || v instanceof PySet ? v : it(v))
 defineType('set', set, PySet)
-defineType('frozenset', (v) => (v === undefined ? new FrozenSet() : v instanceof FrozenSet ? v : setOf(it(v), FrozenSet)), FrozenSet)
+defineType(
+  'frozenset',
+  (v) =>
+    v === undefined
+      ? new FrozenSet()
+      : v instanceof FrozenSet
+        ? v
+        : setOf(v instanceof Dict || v instanceof PySet ? v : it(v), FrozenSet),
+  FrozenSet,
+)
 defineType('property', C.property, Hidden)
 defineType('staticmethod', C.staticMethod, class {})
 defineType('classmethod', C.classMethod, class {})
@@ -196,7 +244,12 @@ T.range.max = 3
 export const limits = { int: 2, bool: 1, float: 1, str: 3, list: 1, tuple: 1, set: 1, frozenset: 1 }
 
 // What a subclass of a built-in type does with its arguments.
-const startWith = (proto, f) => Object.defineProperty(proto, '$__init__', { value: Object.assign(f, { self: true, kw: true, bi: true, cname: '__init__' }), writable: true, configurable: true })
+const startWith = (proto, f) =>
+  Object.defineProperty(proto, '$__init__', {
+    value: Object.assign(f, { self: true, kw: true, bi: true, cname: '__init__' }),
+    writable: true,
+    configurable: true,
+  })
 startWith(Array.prototype, function (v) {
   this.length = 0
   if (v !== undefined) extend(this, it(v))
@@ -294,7 +347,7 @@ methods(Tuple.prototype, 'tuple', {
 })
 methods(Range.prototype, 'range', {
   'index 1'(v) {
-    if (!this.has$(v)) throw valueError(`${repr(v)} is not in range`)
+    if (!this.has$(v)) throw valueError('range.index(x): x not in range')
     return (Number(floatValue(v)) - this.$start) / this.$step
   },
   'count 1'(v) {
@@ -326,7 +379,7 @@ methods(Dict.prototype, 'dict', {
   },
   'pop 1 2'(k, or) {
     if (!arguments.length) throw typeError('pop expected at least 1 argument, got 0')
-    const v = this.get(k)
+    const v = this.m.size ? this.get(k) : undefined
     if (v === undefined) {
       if (or !== undefined) return or
       throw err('KeyError', k)
@@ -372,6 +425,7 @@ Dict.prototype.take$ = function ([h, v]) {
 Object.defineProperty(Dict.prototype, 'take$', { enumerable: false })
 dict.$fromkeys = Object.assign(
   (keys, v = null) => {
+    if (keys === undefined) throw typeError('fromkeys expected at least 1 argument, got 0')
     const d = new Dict()
     for (const k of it(keys)) d.put(k, v)
     return d
@@ -396,42 +450,83 @@ for (const V of [Keys, Values, Items])
       { self: true, bi: true },
     ),
   })
-const others = (a) => a.map((x) => (x instanceof PySet ? x : setOf(it(x))))
+// The message names only the value itself in these methods.
+const plain = (f) => {
+  try {
+    return f()
+  } catch (e) {
+    throw e.unhashable ? typeError(`unhashable type: '${e.unhashable}'`) : e
+  }
+}
+const others = (a) => a.map((x) => (x instanceof PySet ? x : plain(() => setOf(it(x)))))
 const reading = {
   'copy 0'() {
-    return this.constructor === FrozenSet ? this : setOf(this, this.constructor === FrozenSet ? FrozenSet : PySet)
+    return this.constructor === FrozenSet
+      ? this
+      : setOf(this, this.constructor === FrozenSet ? FrozenSet : PySet)
   },
   'union 0 *'(...a) {
-    return others(a).reduce((x, y) => setOp('|', x, y), setOf(this, this instanceof FrozenSet ? FrozenSet : PySet))
+    const s = setOf(this, this instanceof FrozenSet ? FrozenSet : PySet)
+    for (const b of a)
+      if (b instanceof PySet) C.addAll(s, b)
+      else for (const v of it(b)) s.add(v)
+    return s
   },
   'intersection 0 *'(...a) {
-    return others(a).reduce((x, y) => setOp('&', x, y), setOf(this, this instanceof FrozenSet ? FrozenSet : PySet))
+    const js = this instanceof FrozenSet ? FrozenSet : PySet
+    if (!a.length) return setOf(this, js)
+    let s = this
+    for (const b of a) {
+      if (b instanceof PySet) s = setOp('&', s, b)
+      else {
+        const r = new js()
+        for (const v of plain(() => [...it(b)].filter((x) => s.m.has(key(x, 'set element'))))) r.add(v)
+        s = r
+      }
+    }
+    return s
   },
   'difference 0 *'(...a) {
-    return others(a).reduce((x, y) => setOp('-', x, y), setOf(this, this instanceof FrozenSet ? FrozenSet : PySet))
+    const js = this instanceof FrozenSet ? FrozenSet : PySet
+    let s = a[0] instanceof PySet ? setOp('-', this, a[0]) : setOf(this, js)
+    a.forEach((b, i) => {
+      if (i || !(b instanceof PySet)) for (const v of it(b)) s.del(v)
+    })
+    return s
   },
   'symmetric_difference 1'(b) {
-    return setOp('^', this, others([b])[0])
+    return setOp('^', this, b instanceof PySet ? b : setOf(it(b)))
   },
   'issubset 1'(b) {
     return this.cmp$('<=', others([b])[0])
   },
   'issuperset 1'(b) {
-    return this.cmp$('>=', others([b])[0])
+    if (b instanceof PySet) return this.cmp$('>=', b)
+    for (const v of it(b)) if (!this.m.has(key(v, 'set element'))) return false
+    return true
   },
   'isdisjoint 1'(b) {
-    for (const v of it(b)) if (this.has$(v)) return false
+    for (const v of it(b)) if (this.m.has(key(v, 'set element'))) return false
     return true
   },
 }
 methods(FrozenSet.prototype, 'frozenset', reading)
 const replace = (s, r) => {
-  s.m = r.m
-  s.turn = null
+  s.become(r)
   return null
 }
 methods(PySet.prototype, 'set', {
-  ...Object.fromEntries(Object.entries(reading).map(([k, f]) => [k, (0, { f(...a) { return f.apply(this, a) } }).f])),
+  ...Object.fromEntries(
+    Object.entries(reading).map(([k, f]) => [
+      k,
+      (0,
+      {
+        f(...a) {
+          return f.apply(this, a)
+        },
+      }).f,
+    ]),
+  ),
   'add 1'(v) {
     this.add(v)
     return null
@@ -449,56 +544,118 @@ methods(PySet.prototype, 'set', {
     return C.popSet(this)
   },
   'clear 0'() {
-    this.m.clear()
-    this.turn = null
+    this.become(new PySet())
     return null
   },
   'update 0 *'(...a) {
     for (const b of a)
-      if (b instanceof PySet) {
-        for (const [h, v] of b.m) if (!this.m.has(h)) this.m.set(h, v)
-        this.turn = null
-      } else for (const v of it(b)) this.add(v)
+      if (b instanceof PySet) C.addAll(this, b)
+      else for (const v of it(b)) this.add(v)
     return null
   },
   'intersection_update 0 *'(...a) {
     return replace(this, reading['intersection 0 *'].apply(this, a))
   },
   'difference_update 0 *'(...a) {
-    return replace(this, reading['difference 0 *'].apply(this, a))
+    for (const b of a) for (const v of b === this ? [...it(b)] : it(b)) this.del(v)
+    this.turn = null
+    return null
   },
   'symmetric_difference_update 1'(b) {
-    return replace(this, setOp('^', this, others([b])[0]))
+    C.toggle(this, b instanceof PySet && b !== this ? b : setOf(b === this ? b : it(b)))
+    this.turn = null
+    return null
   },
 })
-// Numbers
+// Numbers. In code that isn’t strict, like the bundle of the app, `this` is an object around the number.
+const bare = (v) => v.valueOf()
 const numberMethods = {
   'bit_length 0'() {
-    return whole(this).toString(2).replace('-', '').replace(/^0$/, '').length
+    return whole(bare(this)).toString(2).replace('-', '').replace(/^0$/, '').length
   },
   'bit_count 0'() {
-    return whole(this).toString(2).replace(/[^1]/g, '').length
+    return whole(bare(this)).toString(2).replace(/[^1]/g, '').length
   },
   'is_integer 0'() {
-    const v = floatValue(this)
+    const v = floatValue(bare(this))
     return typeof v !== 'number' || (Number.isFinite(v) && isInt(v))
+  },
+  'conjugate 0'() {
+    return whole(bare(this))
+  },
+  'as_integer_ratio 0'() {
+    if (!isFloat(bare(this))) return new Tuple([whole(bare(this)), 1])
+    let x = floatValue(bare(this))
+    if (x !== x) throw valueError('cannot convert NaN to integer ratio')
+    if (!Number.isFinite(x)) throw err('OverflowError', 'cannot convert Infinity to integer ratio')
+    let d = 1n
+    while (!isInt(x)) {
+      x *= 2
+      d *= 2n
+    }
+    return new Tuple([norm(BigInt(x)), norm(d)])
   },
 }
 const whole = (v) => {
-  if (isFloat(v)) throw err('AttributeError', "'float' object has no attribute 'bit_length'")
   return typeof v === 'boolean' ? +v : v
 }
-for (const p of [Number.prototype, BigInt.prototype, Boolean.prototype]) methods(p, 'int', { ...copyTable(numberMethods) })
-methods(Float.prototype, 'float', { 'is_integer 0': copyTable(numberMethods)['is_integer 0'] })
+for (const p of [Number.prototype, BigInt.prototype, Boolean.prototype])
+  methods(p, 'int', { ...copyTable(numberMethods) })
+{
+  const { 'bit_length 0': _, 'bit_count 0': __, ...rest } = copyTable(numberMethods)
+  methods(Float.prototype, 'float', rest)
+}
+// A float that isn’t whole is a number in JavaScript too, but it has no methods of an int.
+for (const k of ['bit_length', 'bit_count']) {
+  const f = Number.prototype['$' + k]
+  Object.defineProperty(Number.prototype, '$' + k, {
+    configurable: true,
+    get() {
+      return Number.isInteger(+this) ? f : undefined
+    },
+  })
+}
+for (const [k, or] of [
+  ['numerator', null],
+  ['denominator', 1],
+  ['imag', 0],
+])
+  for (const p of [Number.prototype, BigInt.prototype, Boolean.prototype, Float.prototype])
+    Object.defineProperty(p, '$' + k, {
+      configurable: true,
+      get() {
+        const v = bare(this)
+        if (isFloat(v)) return k === 'imag' ? new Float(0) : undefined
+        return or === null ? whole(v) : or
+      },
+    })
 function copyTable(t) {
-  return Object.fromEntries(Object.entries(t).map(([k, f]) => [k, (0, { f() { return f.call(this) } }).f]))
+  return Object.fromEntries(
+    Object.entries(t).map(([k, f]) => [
+      k,
+      (0,
+      {
+        f() {
+          return f.call(this)
+        },
+      }).f,
+    ]),
+  )
 }
 for (const p of [Number.prototype, BigInt.prototype, Boolean.prototype, Float.prototype])
   Object.defineProperty(p, '$real', {
     get() {
-      return typeof this === 'boolean' ? +this : this
+      return whole(bare(this))
     },
   })
+Object.defineProperty(C.Slice.prototype, '$indices', {
+  value: Object.assign(
+    function (n) {
+      return new Tuple(C.bounds(idx(n), this.$start, this.$stop, this.$step).slice(0, 3))
+    },
+    { self: true, bi: true, cname: 'indices', own: 'slice', min: 1, max: 1 },
+  ),
+})
 // Types find their methods on these.
 T.int.proto = Number.prototype
 T.bool.proto = Boolean.prototype
@@ -521,11 +678,26 @@ const order = (a, b) => {
   if (a instanceof Tuple && b instanceof Tuple) {
     const x = a.a[0]
     const y = b.a[0]
-    if (typeof x === 'number' && typeof y === 'number' && x !== y && x === x && y === y) return x < y ? -1 : 1
+    if (typeof x === 'number' && typeof y === 'number' && x !== y && x === x && y === y)
+      return x < y ? -1 : 1
   }
   return less(a, b) ? -1 : less(b, a) ? 1 : 0
 }
 export function sortList(a, by, reverse) {
+  if (by === null || !a.length) return sortNow(a, a, by, reverse)
+  // While it sorts, the list looks empty, as in CPython.
+  const all = a.splice(0)
+  try {
+    sortNow(all, all, by, reverse)
+  } finally {
+    const changed = a.length
+    a.length = 0
+    for (let i = 0; i < all.length; i++) a.push(all[i])
+    if (changed) throw valueError('list modified during sort')
+  }
+  return a
+}
+function sortNow(a, _, by, reverse) {
   if (a.length < 2) {
     if (by !== null && a.length) callable(by)(a[0])
     return a
@@ -547,13 +719,78 @@ export function sortList(a, by, reverse) {
   for (let i = 0; i < a.length; i++) keys[i] = f(a[i])
   return general(a, keys, reverse)
 }
+// The same comparisons as CPython in a list this short, so that values without an order give the same message
+// and a __lt__ that prints shows the same lines: find a run that is in order, then insert the rest one by one.
+function bySteps(a, keys, reverse) {
+  const n = a.length
+  const own = a === keys
+  // Two lists, because objects that hold both would take longer to make than to sort.
+  const k = Array.from(keys)
+  const v = own ? k : Array.from(a)
+  if (reverse) {
+    k.reverse()
+    if (!own) v.reverse()
+  }
+  const lower = (i, j) => less(k[i], k[j])
+  const swap = (list, i, j) => {
+    const x = list[i]
+    list[i] = list[j]
+    list[j] = x
+  }
+  const flip = (from, to) => {
+    for (to--; from < to; from++, to--) {
+      swap(k, from, to)
+      if (!own) swap(v, from, to)
+    }
+  }
+  let run = 1
+  while (run < n && !lower(run, run - 1)) run++
+  if (run < n && !(run > 1 && lower(0, run - 1))) {
+    // It goes down. Equal items keep their order.
+    if (run > 1) flip(0, run)
+    let equal = 0
+    for (run++; run < n; run++) {
+      if (lower(run, run - 1)) {
+        if (equal) flip(run - equal - 1, run)
+        equal = 0
+      } else if (lower(run - 1, run)) break
+      else equal++
+    }
+    if (equal) flip(run - equal - 1, run)
+    flip(0, run)
+    while (run < n && !lower(run, run - 1)) run++
+  }
+  for (; run < n; run++) {
+    const by = k[run]
+    const item = v[run]
+    let from = 0
+    let to = run
+    while (from < to) {
+      const mid = (from + to) >> 1
+      if (less(by, k[mid])) to = mid
+      else from = mid + 1
+    }
+    for (let i = run; i > from; i--) {
+      k[i] = k[i - 1]
+      if (!own) v[i] = v[i - 1]
+    }
+    k[from] = by
+    v[from] = item
+  }
+  if (reverse) v.reverse()
+  for (let i = 0; i < n; i++) a[i] = v[i]
+  return a
+}
 function general(a, keys, reverse) {
   const n = a.length
   const kind = kindOf(keys)
   const items = new Array(n)
   const compare = kind === 'n' ? byNumber : kind === 's' ? byText : order
-  // The same first comparisons as CPython, so that values without an order give the same message.
-  if (!kind) for (let i = 1; i < n; i++) if (reverse) less(keys[n - 1 - i], keys[n - i]); else less(keys[i], keys[i - 1])
+  if (!kind && n < 64) return bySteps(a, keys, reverse)
+  if (!kind)
+    for (let i = 1; i < n; i++)
+      if (reverse) less(keys[n - 1 - i], keys[n - i])
+      else less(keys[i], keys[i - 1])
   for (let i = 0; i < n; i++) items[i] = { k: keys[i], v: a[i] }
   items.sort(reverse ? (x, y) => compare(y.k, x.k) : (x, y) => compare(x.k, y.k))
   for (let i = 0; i < n; i++) a[i] = items[i].v
@@ -572,7 +809,8 @@ function best(name, sign) {
     const kw = lastKw(a)
     const o = options(name, kw, { key: null, default: undefined })
     if (!a.length) throw typeError(`${name} expected at least 1 argument, got 0`)
-    if (a.length > 1 && o.default !== undefined) throw typeError(`Cannot specify a default for ${name}() with multiple positional arguments`)
+    if (a.length > 1 && o.default !== undefined)
+      throw typeError(`Cannot specify a default for ${name}() with multiple positional arguments`)
     const by = o.key === null ? null : callable(o.key)
     let top
     let topKey
@@ -591,10 +829,12 @@ function best(name, sign) {
   return f
 }
 export function isInstance(v, t) {
-  if (t === null) return v === null
   if (t instanceof Tuple) return t.a.some((x) => isInstance(v, x))
+  if (t instanceof C.Union) return t.a.some((x) => isInstance(v, x))
+  if (t instanceof C.Alias) throw typeError('isinstance() argument 2 cannot be a parameterized generic')
   if (t?.check$) return t.check$(v)
-  if (typeof t !== 'function' || !t.mro) throw typeError('isinstance() arg 2 must be a type, a tuple of types, or a union')
+  if (typeof t !== 'function' || !t.mro)
+    throw typeError('isinstance() arg 2 must be a type, a tuple of types, or a union')
   return typeOf(v).mro.includes(t)
 }
 export function sum(items, from) {
@@ -606,31 +846,26 @@ export function sum(items, from) {
   if (typeof total === 'number' || total instanceof Float) {
     const all = Array.isArray(i) ? i : [...i]
     let at = 0
-    let floats = isFloat(total)
-    if (!floats) {
-      for (; at < all.length; at++) {
-        const v = all[at]
-        if (typeof v !== 'number' || !isInt(v)) break
-        const r = total + v
-        if (!Number.isSafeInteger(r)) break
-        total = r
-      }
-      if (at === all.length) return total
-      if (isFloat(all[at])) floats = true
+    // Whole numbers first. The first float is added as usual.
+    while (at < all.length && !isFloat(total)) {
+      const v = all[at++]
+      const r = typeof v === 'number' && typeof total === 'number' && isInt(v) ? total + v : NaN
+      total = Number.isSafeInteger(r) ? r : add(total, v)
+      if (typeof total !== 'number' && typeof total !== 'bigint' && !(total instanceof Float)) break
     }
-    if (floats) {
+    if (isFloat(total) && at < all.length) {
       let s = Number(total)
       let c = 0
       for (; at < all.length; at++) {
         const v = all[at]
-        if (isFloat(v)) {
-          const x = Number(v)
-          const t = s + x
-          if (Math.abs(s) >= Math.abs(x)) c += s - t + x
-          else c += x - t + s
-          s = t
-        } else if (typeof v === 'number' || typeof v === 'boolean') s += +v
-        else break
+        if (typeof v !== 'number' && !(v instanceof Float) && typeof v !== 'boolean') {
+          if (typeof v !== 'bigint' || BigInt.asIntN(64, v) !== v) break
+        }
+        const x = Number(v)
+        const t = s + x
+        if (Math.abs(s) >= Math.abs(x)) c += s - t + x
+        else c += x - t + s
+        s = t
       }
       if (c && Number.isFinite(c)) s += c
       total = flt(s)
@@ -725,7 +960,8 @@ export function hash(v) {
   }
   if (typeof v === 'object' && v.$__hash__) {
     const h = v.$__hash__()
-    if (typeof h !== 'number' && typeof h !== 'bigint' && typeof h !== 'boolean') throw typeError('__hash__ method should return an integer')
+    if (typeof h !== 'number' && typeof h !== 'bigint' && typeof h !== 'boolean')
+      throw typeError('__hash__ method should return an integer')
     return hash(h)
   }
   let k
@@ -738,9 +974,11 @@ export function hash(v) {
   return typeof k === 'string' ? hash(k) : C.idOf(v)
 }
 hooks.hash = hash
+hooks.round = round
 const inBase = (base, prefix) => (v) => {
   if (v?.$__index__) v = v.$__index__()
-  if (!numeric(v) || isFloat(v)) throw typeError(`'${nameOf(v)}' object cannot be interpreted as an integer`)
+  if (!numeric(v) || isFloat(v))
+    throw typeError(`'${nameOf(v)}' object cannot be interpreted as an integer`)
   v = typeof v === 'boolean' ? +v : v
   return (v < 0 ? '-' : '') + prefix + (v < 0 ? -v : v).toString(base)
 }
@@ -775,7 +1013,10 @@ function print(...a) {
 function pow(a, b, m = null) {
   if (m === null) return operate('**', a, b)
   for (const v of [a, b, m]) {
-    if (!numeric(v)) throw typeError(`unsupported operand type(s) for ** or pow(): '${nameOf(a)}', '${nameOf(b)}', '${nameOf(m)}'`)
+    if (!numeric(v))
+      throw typeError(
+        `unsupported operand type(s) for ** or pow(): '${nameOf(a)}', '${nameOf(b)}', '${nameOf(m)}'`,
+      )
     if (isFloat(v)) throw typeError('pow() 3rd argument not allowed unless all arguments are integers')
   }
   let [x, e, n] = [big(a), big(b), big(m)]
@@ -806,10 +1047,13 @@ function pow(a, b, m = null) {
 export function reversed(v) {
   if (Array.isArray(v)) {
     let i = v.length
-    return new Iter(() => (--i >= 0 && i < v.length ? { done: false, value: v[i] } : ((i = 0), DONE)), 'list_reverseiterator')
+    return new Iter(
+      () => (--i >= 0 && i < v.length ? { done: false, value: v[i] } : ((i = 0), DONE)),
+      'list_reverseiterator',
+    )
   }
-  if (typeof v === 'string') return iter([...v].reverse())
-  if (v instanceof Tuple) return iter([...v.a].reverse())
+  if (typeof v === 'string') return iterator(iter([...v].reverse()).next, 'reversed')
+  if (v instanceof Tuple) return iterator(iter([...v.a].reverse()).next, 'reversed')
   if (v?.$__reversed__) return iter(v.$__reversed__())
   if (v?.back$) return v.back$()
   if (v?.members$) return iter([...it(v)].reverse())
@@ -834,7 +1078,8 @@ export function zip(...a) {
         if (strict) {
           const s = (n) => (n > 1 ? `arguments 1-${n}` : 'argument 1')
           if (i) throw valueError(`zip() argument ${i + 1} is shorter than ${s(i)}`)
-          for (let j = 1; j < all.length; j++) if (!all[j].next().done) throw valueError(`zip() argument ${j + 1} is longer than ${s(j)}`)
+          for (let j = 1; j < all.length; j++)
+            if (!all[j].next().done) throw valueError(`zip() argument ${j + 1} is longer than ${s(j)}`)
         }
         return DONE
       }
@@ -892,11 +1137,56 @@ const never = (name, why) => () => {
 }
 export const B = {}
 // 'name min max' and optional parameter names.
+const pythonStyle = new Set(['copy', 'random', 're', 'json', 'statistics', 'dataclasses'])
+const homes = {
+  math: 'math',
+  heapq: '_heapq',
+  bisect: '_bisect',
+  functools: '_functools',
+  operator: '_operator',
+  itertools: 'itertools',
+}
+// Functions of a module are often called through a name of the learner’s, so they count their arguments themselves.
+function checked(f, min, max, kw) {
+  if (!min && max === Infinity) return f
+  const wrong = (n) => C.arity(g, n)
+  let g
+  if (kw || max > 3)
+    g = (...a) => {
+      const n = a.length - (a[a.length - 1] instanceof KW ? 1 : 0)
+      if (n < min || n > max) wrong(n)
+      return f(...a)
+    }
+  else if (max === 1)
+    g = function (a) {
+      if (arguments.length > max || arguments.length < min) wrong(arguments.length)
+      return f(a)
+    }
+  else if (max === 2)
+    g = function (a, b) {
+      if (arguments.length > max || arguments.length < min) wrong(arguments.length)
+      return f(a, b)
+    }
+  else
+    g = function (a, b, c) {
+      if (arguments.length > max || arguments.length < min) wrong(arguments.length)
+      return f(a, b, c)
+    }
+  for (const k of Object.keys(f)) g[k] = f[k]
+  return g
+}
 export function functions(into, table, module) {
   for (const spec in table) {
     const [name, min, max, ...names] = spec.split(' ')
-    const f = table[spec]
+    const f = module
+      ? checked(table[spec], +min, max === '*' ? Infinity : +(max ?? min), names[0] === 'kw')
+      : table[spec]
     Object.assign(f, { bi: true, cname: name, min: +min, max: max === '*' ? Infinity : +(max ?? min) })
+    if (module) {
+      f.style = pythonStyle.has(module) && names.length && names[0] !== 'kw' ? 'py' : 'c'
+      if (homes[module]) f.home = homes[module] + '.'
+      if (module === 'random') f.qual = 'Random.' + name
+    }
     if (names[0] === 'kw') f.kw = true
     else if (names.length) f.names = names
     if (module) f.from$ = module
@@ -937,13 +1227,15 @@ functions(B, {
   'dir 1'(o) {
     const out = new Set()
     for (let p = o?.mro ? o.proto : o; p && p !== Object.prototype; p = Object.getPrototypeOf(p))
-      for (const k of Object.getOwnPropertyNames(p)) if (k[0] === '$' && p[k] !== undefined) out.add(k.slice(1))
+      for (const k of Object.getOwnPropertyNames(p))
+        if (k[0] === '$' && p[k] !== undefined) out.add(k.slice(1))
     return [...out].sort(byText)
   },
   'divmod 2'(a, b) {
     const r = C.userBinary('divmod()', a, b)
     if (r !== C.NotImplemented) return r
-    if (!numeric(a) || !numeric(b)) throw typeError(`unsupported operand type(s) for divmod(): '${nameOf(a)}' and '${nameOf(b)}'`)
+    if (!numeric(a) || !numeric(b))
+      throw typeError(`unsupported operand type(s) for divmod(): '${nameOf(a)}' and '${nameOf(b)}'`)
     return new Tuple([C.floordiv(a, b), C.mod(a, b)])
   },
   'enumerate 1 2 iterable start': enumerate,
@@ -963,7 +1255,7 @@ functions(B, {
   'isinstance 2': isInstance,
   'issubclass 2'(a, b) {
     if (!a?.mro) throw typeError('issubclass() arg 1 must be a class')
-    if (b instanceof Tuple) return b.a.some((x) => a.mro.includes(x))
+    if (b instanceof Tuple || b instanceof C.Union) return b.a.some((x) => B.issubclass(a, x))
     if (!b?.mro) throw typeError('issubclass() arg 2 must be a class, a tuple of classes, or a union')
     return a.mro.includes(b)
   },
@@ -990,7 +1282,9 @@ functions(B, {
   },
   'sum 1 2 kw': sum,
   'vars 1'(o) {
-    return attr(o, '__dict__')
+    const d = attr(o, '__dict__', null)
+    if (d === null) throw typeError('vars() argument must have __dict__ attribute')
+    return d
   },
   'zip 0 * kw': zip,
   'input 0 1': never('input', 'Pass values to your function instead.'),
@@ -1008,22 +1302,38 @@ functions(B, {
   'memoryview 0 *': never('memoryview'),
   'help 0 *': never('help'),
   'exit 0 1'(v) {
-    throw err('SystemExit', v ?? null)
+    throw v === undefined ? err('SystemExit') : err('SystemExit', v)
   },
 })
 B.quit = B.exit
+B.round.count = (n) =>
+  n
+    ? `round() takes at most 2 arguments (${n} given)`
+    : "round() missing required argument 'number' (pos 1)"
 B.sorted.count = (n) => `sorted expected 1 argument, got ${n}`
-B.enumerate.count = (n) => (n ? `enumerate() takes at most 2 arguments (${n} given)` : "enumerate() missing required argument 'iterable'")
+B.enumerate.count = (n) =>
+  n
+    ? `enumerate() takes at most 2 arguments (${n} given)`
+    : "enumerate() missing required argument 'iterable'"
 Array.prototype.$sort.count = () => 'sort() takes no positional arguments'
+for (const k of ['$split', '$rsplit'])
+  String.prototype[k].count = (n) => `${k.slice(1)}() takes at most 2 arguments (${n} given)`
 String.prototype.$replace.count = (n) =>
-  n < 2 ? `replace() takes at least 2 positional arguments (${n} given)` : `replace() takes at most 3 arguments (${n} given)`
+  n < 2
+    ? `replace() takes at least 2 positional arguments (${n} given)`
+    : `replace() takes at most 3 arguments (${n} given)`
 const missing = new Obj()
-for (const name of 'object type int bool float str list tuple dict set frozenset property staticmethod classmethod range slice'.split(' '))
+for (const name of 'object type int bool float str list tuple dict set frozenset property staticmethod classmethod range slice'.split(
+  ' ',
+))
   B[name] = T[name]
-B.super = Object.assign((a, b) => {
-  if (a === undefined) throw err('RuntimeError', 'super(): no arguments')
-  return new C.Super(a, b)
-}, { mro: undefined, bi: true, cname: 'super' })
+B.super = Object.assign(
+  (a, b) => {
+    if (a === undefined) throw err('RuntimeError', 'super(): no arguments')
+    return new C.Super(a, b)
+  },
+  { mro: undefined, bi: true, cname: 'super' },
+)
 for (const name of C.errorNames) B[name] = T[name]
 B.IOError = T.OSError
 B.NotImplemented = C.NotImplemented
