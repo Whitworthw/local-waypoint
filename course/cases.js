@@ -300,7 +300,8 @@ const result = plan(
         ],
         correct: 1,
         hint: 'Which door does turning off the account close? Which one may still be open?',
-        takeaway: 'SSO controls who gets in. Session length, and SCIM that also ends sessions, control who stays in.',
+        takeaway:
+          'SSO controls who gets in. Session length, and SCIM that also ends sessions, control who stays in.',
         challenge: 'Explain SSO to the head of operations in four sentences.',
         model:
           'Your staff use the account they already have, so there is no extra password to forget. Your IT team keeps control, because their rules for passwords and second factors apply here too. When someone leaves, IT turns off one account and that person can no longer sign in. To end open sessions quickly and turn off the account in our app as well, we set up one more connection with your team.',

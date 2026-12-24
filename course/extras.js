@@ -99,13 +99,19 @@ const cleaners = {
     const solved = {}
     for (const [id, s] of Object.entries(isObject(v.solved) ? v.solved : {}))
       if (isId(id) && isObject(s) && at(s.at))
-        solved[id] = { at: s.at, lang: oneOf(s.lang, languages, 'js'), hints: count(s.hints, 9), again: at(s.again) }
+        solved[id] = {
+          at: s.at,
+          lang: oneOf(s.lang, languages, 'js'),
+          hints: count(s.hints, 9),
+          again: at(s.again),
+        }
     const drafts = {}
     for (const [id, d] of Object.entries(isObject(v.drafts) ? v.drafts : {}).slice(0, 600))
       if (/^[a-z0-9-]{1,60}:(js|ts|py)$/.test(id) && isObject(d) && typeof d.code === 'string')
         drafts[id] = { code: text(d.code, 40000), at: at(d.at) }
     const tries = {}
-    for (const [id, n] of Object.entries(isObject(v.tries) ? v.tries : {})) if (isId(id)) tries[id] = count(n, 9999)
+    for (const [id, n] of Object.entries(isObject(v.tries) ? v.tries : {}))
+      if (isId(id)) tries[id] = count(n, 9999)
     return { solved, drafts, tries, lang: oneOf(v.lang, languages, 'js'), at: at(v.at) }
   },
   // Interview room. The engine in room-engine.js checks its own open session.
