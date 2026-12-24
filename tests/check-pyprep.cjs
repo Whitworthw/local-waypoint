@@ -931,11 +931,16 @@ globalThis.PY_ENGINE = buildSync({
   format: 'iife',
   globalName: 'WaypointPython',
 }).outputFiles[0].text
-const { pythonBody } = require('../course/runner.js')
+const { pythonBody, pythonExprs } = require('../course/runner.js')
+const { make } = require('../course/python.js')
 for (const l of unit) {
   let data
   const self = { postMessage: (d) => (data = d) }
-  vm.runInNewContext(pythonBody(l.solution, l.tests), { self }, { timeout: 5000 })
+  vm.runInNewContext(
+    pythonBody(make(l.solution, pythonExprs(l.tests)), l.tests),
+    { self },
+    { timeout: 5000 },
+  )
   assert.equal(data.error, undefined, l.id + ' in the page')
   assert.ok(data.output && data.checks.length === l.tests.length, l.id + ' in the page')
   assert.ok(

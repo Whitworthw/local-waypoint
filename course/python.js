@@ -314,19 +314,19 @@ const accepts = (name, n) => {
   return arities.get(name)?.every((f) => n >= f.min && n <= f.max)
 }
 
-// Chrome, Node and Firefox tell the line of generated code in a stack. Safari doesn’t, so there the
+// Chrome, Node and Firefox tell the line of generated code in a stack. Safari drops a function from the
+// stack at `return f()`, so lines would be missing and endless recursion would never end. There the
 // generated code keeps the line itself.
 function readsLines() {
+  const limit = Error.stackTraceLimit
+  if (limit !== undefined) Error.stackTraceLimit = 100
+  const down = (n) => (n ? down(n - 1) : new Error('here').stack || '')
+  const places = (text) => text.match(/:\d+:\d+\)?$/gm)?.length ?? 0
   try {
-    // Safari drops a function from the stack at `return f()`, so endless recursion there would never end.
-    ;(0, eval)(
-      '(()=>{"use strict";const f=()=>{null.x};\nconst g=()=>f();\ng()})()\n//# sourceURL=waypoint.py',
-    )
-  } catch (e) {
-    const { stack } = e
-    return core.lineOf({ stack, map: [0, 1] }) === 1 && core.lineOf({ stack, map: [0, 0, 2] }) === 2
+    return places(down(6)) - places(down(0)) === 6
+  } finally {
+    if (limit !== undefined) Error.stackTraceLimit = limit
   }
-  return false
 }
 state.track = !readsLines()
 export const trackLines = (on) => (state.track = on)
@@ -350,16 +350,17 @@ class ListNode:
         return f"ListNode({self.val!r})"
 `
 let ready = null
-function nodeClasses() {
+function nodeClasses(made) {
   if (!ready) {
-    const { hook } = compile(nodes)
+    const { hook } = made ? launch(made, made.nodes) : compile(nodes)
     ready = { TreeNode: hook('$TreeNode'), ListNode: hook('$ListNode') }
   }
   return ready
 }
-function translate(source) {
+// `more` names are there when the program runs, besides the built-in ones.
+function translate(source, more = ready) {
   const compiler = new Compiler({
-    builtins: ready ? { ...B, ...ready } : B,
+    builtins: more ? { ...B, ...more } : B,
     limits,
     exportsOf,
     arities: accepts,
@@ -372,27 +373,97 @@ function translate(source) {
 }
 // The JavaScript for a program. Throws a PySyntaxError when the program isn’t right.
 export const check = (source) => translate(source).code
-function compile(source) {
-  const { compiler, code, map } = translate(source)
+// Runs the function that a program was turned into.
+function launch({ map }, f) {
   core.setMap(map)
   let hook
-  const f = (0, eval)(code + '\n//# sourceURL=waypoint.py')
-  const run = () => f({ ...helpers, hook: (h) => (hook = h) }, ready ? { ...B, ...ready } : B, state)
   try {
-    run()
+    f({ ...helpers, hook: (h) => (hook = h) }, ready ? { ...B, ...ready } : B, state)
   } catch (e) {
     throw caught(e)
   }
-  return { compiler, hook, map }
+  return { hook, map }
+}
+// For Node: tests and tools can look at any expression later. The page uses make() instead,
+// because its security policy forbids eval.
+function compile(source) {
+  const { compiler, code, map } = translate(source)
+  const open = code.replace('R.hook(E);', () => 'const E=s=>eval(s);R.hook(E);')
+  const f = (0, eval)(open + '\n//# sourceURL=waypoint.py')
+  const { hook } = launch({ map }, f)
+  return {
+    hook,
+    map,
+    declared: compiler.declared,
+    find: (expr) => compiler.expression(parseExpression(expr)),
+  }
+}
+
+// ---------- Without eval ----------
+// Turns a program, and the expressions that session.eval may get, into the text of a JavaScript object.
+// Put it into a script at the top of its first line and pass the object to start() as `made`.
+export function make(source, exprs = []) {
+  const wrong = (e) => ({ message: e.message, line: e.line, type: e.type })
+  // The last line of the function: a way in for the names and expressions. It is hoisted.
+  const close = ({ code, compiler }, list) => {
+    const known = [...compiler.declared].map((n) => `case ${JSON.stringify('$' + n)}:return $${n};`)
+    const errors = {}
+    const found = list.map((expr, i) => {
+      try {
+        return `case ${i}:return ${compiler.expression(parseExpression(expr))};`
+      } catch (e) {
+        if (!(e instanceof PySyntaxError)) throw e
+        errors[i] = wrong(e)
+        return ''
+      }
+    })
+    const end = code.lastIndexOf('})')
+    return {
+      errors,
+      text: `${code.slice(0, end)}\nfunction E(x){switch(x){${known.join('')}${found.join('')}}}})`,
+    }
+  }
+  try {
+    const own = close(translate(nodes, null), []).text
+    const program = translate(source, { TreeNode: undefined, ListNode: undefined })
+    const { text, errors } = close(program, exprs)
+    const head = `{nodes:${own},\nrun:`
+    const first = head.split('\n').length - 1
+    // Line numbers count from the top of the script.
+    const map = [...Array(first).fill(0), ...program.map.map((n) => n || 0)]
+    return `${head}${text},\nmap:${JSON.stringify(map)},track:${state.track},declared:${JSON.stringify([...program.compiler.declared])},exprs:${JSON.stringify(exprs)},errors:${JSON.stringify(errors)}}`
+  } catch (e) {
+    return `{error:${JSON.stringify(e instanceof PySyntaxError ? wrong(e) : { message: describe(e), type: '' })}}`
+  }
+}
+const syntaxError = ({ message, line, type }) => new PySyntaxError(message, line, type)
+function open(made) {
+  if (made.error) throw syntaxError(made.error)
+  state.track = made.track
+  made.map.anyFile = true
+  nodeClasses(made)
+  const { hook, map } = launch(made, made.run)
+  return {
+    hook,
+    map,
+    declared: new Set(made.declared),
+    find(expr) {
+      const i = made.exprs.indexOf(expr)
+      if (i < 0) throw Error('This expression was not made ahead of time: ' + expr)
+      if (made.errors[i]) throw syntaxError(made.errors[i])
+      return i
+    },
+  }
 }
 
 // ---------- The session ----------
-export function start(source, { print = () => {} } = {}) {
+// `made` is the object from make(). Without it, the source is compiled here, which needs eval.
+export function start(source, { print = () => {}, made } = {}) {
   if ('stackTraceLimit' in Error) Error.stackTraceLimit = 40
   clearLine()
   state.current = null
   state.out = print
-  nodeClasses()
+  if (!made) nodeClasses()
   // Whatever runs, finish the last line of output and report Python errors.
   const guard = (f) => {
     state.out = print
@@ -404,20 +475,20 @@ export function start(source, { print = () => {} } = {}) {
       flush()
     }
   }
-  const { compiler, hook, map } = guard(() => compile(source))
+  const { hook, map, declared, find } = guard(() => (made ? open(made) : compile(source)))
   const at = (f) =>
     guard(() => {
       core.setMap(map)
       return f()
     })
-  const has = (name) => compiler.declared.has(name) && hook('$' + name) !== undefined
+  const has = (name) => declared.has(name) && hook('$' + name) !== undefined
   const get = (name) => {
     if (has(name)) return hook('$' + name)
     return ready[name] ?? B[name] ?? core.unboundName(name, 'G')
   }
   const into = (v, kind) => fromJs(v, kind, get)
   return {
-    eval: (expr) => at(() => hook(compiler.expression(parseExpression(expr)))),
+    eval: (expr) => at(() => hook(find(expr))),
     truthy: (v) => at(() => core.truthy(v)),
     repr: (v) => at(() => core.repr(v)),
     has,
@@ -530,6 +601,7 @@ export function describe(e) {
   } catch {
     return String(e?.message || e)
   }
+  if (e.type === '') return e.message
   const name = e instanceof PySyntaxError ? e.type : e.cls.cname
   let message
   try {

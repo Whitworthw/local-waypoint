@@ -91,8 +91,9 @@ export function lineOf(at) {
   if (at.py) return at.py
   if (!at.map) return undefined
   // The start of a function has no line: a call with wrong arguments belongs to the caller.
-  for (const m of (at.stack || '').matchAll(/waypoint\.py[^:\n]*:(\d+)/g))
-    if (at.map[+m[1]]) return at.map[+m[1]]
+  // Compiled ahead of time, the program is part of a script that has no name of its own.
+  const place = at.map.anyFile ? /:(\d+):\d+\)?$/gm : /waypoint\.py[^:\n)]*:(\d+)/g
+  for (const m of (at.stack || '').matchAll(place)) if (at.map[+m[1]]) return at.map[+m[1]]
 }
 export let lineMap = null
 export const setMap = (m) => {

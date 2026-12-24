@@ -4,8 +4,8 @@
 
 ### Added
 
-- 30 lessons in two new modules: back-end system design and Python for interviews.
-- **Problems**: 85 original coding problems in 14 patterns, with tests in JavaScript, TypeScript and Python.
+- 37 lessons in two new modules: back-end system design and Python for interviews.
+- **Problems**: 90 original coding problems in 14 patterns, with tests in JavaScript, TypeScript and Python.
 - Python runs in the browser, offline, in a small interpreter written for this app. It covers the parts of Python used in interviews, not the whole language.
 - **Interview room**: timed rounds, follow-up questions and a scorecard.
 - **Rounds with an AI assistant**: six projects where a scripted assistant helps and is sometimes wrong.

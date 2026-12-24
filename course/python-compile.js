@@ -222,7 +222,7 @@ export class Compiler {
     const vars = [...names.map((n) => '$' + n), ...this.temps(this.module)]
     return this.lay(
       `(function(R,B,S){"use strict";const {${this.helpers}}=R;\n` +
-        `${vars.length ? `var ${vars.join(',')};` : ''}const E=s=>eval(s);R.hook(E);${this.constants()}${code}\x010\x02})`,
+        `${vars.length ? `var ${vars.join(',')};` : ''}R.hook(E);${this.constants()}${code}\x010\x02})`,
     )
   }
   constants() {

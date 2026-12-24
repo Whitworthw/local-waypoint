@@ -2,6 +2,7 @@ import { transform } from 'sucrase'
 import { parse } from 'acorn'
 import { simple } from 'acorn-walk'
 import { snake } from './bank/index.js'
+import { closePython, makePython, pythonScript } from './python-page.js'
 
 // Runs a learner's solution against the tests of a problem. No React in here.
 // The learner's code gets its own worker and only ever sees the arguments. Expected values
@@ -114,26 +115,35 @@ post({loaded:true});
     body: `${before}${code}\n;return typeof ${name}==='undefined'?undefined:${name}})`,
   }
 }
-function pyBody(p, code) {
+// What the body below asks Python itself. It has to be known before the program is compiled.
+const pyExprs = {
+  kind: 'lambda v: type(v).__name__',
+  walks: 'lambda v: hasattr(v, "__next__")',
+  find: 'lambda o, name, see: see(getattr(o, name, None))',
+  desk: 'type("Desk", (), {})()',
+  pair: '(1,)',
+  float: '1.0',
+}
+function pyBody(p, made) {
   const name = p.cls || snake(p.fn)
   return {
     first: 0,
-    // Strict, because the engine's text methods need the bare string as `this`.
-    body: `"use strict";${PY_ENGINE}
-;(()=>{${harness}
+    body: pythonScript(
+      made,
+      `;(()=>{${harness}
 const explain=e=>{if(e&&(e.odd!==undefined||e.none))return {odd:e.odd,none:e.none,error:e.what};return {error:WaypointPython.describe(e)}};
 post({ready:true});
 let session;
-try{session=WaypointPython.start(${JSON.stringify(code)},{print});if(!session.has(${JSON.stringify(name)})){post({missing:true});return}}
+try{session=WaypointPython.start('',{print,made:WaypointMade});if(!session.has(${JSON.stringify(name)})){post({missing:true});return}}
 catch(e){post({failed:true,...explain(e)});return}
 const py=session.eval,ask=(f,...a)=>session.method(f,'__call__',a);
-const kind=py('lambda v: type(v).__name__'),walks=py('lambda v: hasattr(v, "__next__")'),find=py('lambda o, name, see: see(getattr(o, name, None))');
+const use=${JSON.stringify(pyExprs)},kind=py(use.kind),walks=py(use.walks),find=py(use.find);
 const target=session.get(${JSON.stringify(name)});
 if(typeof target!=='function'||${p.cls ? '!' : '!!'}target.mro){post({missing:true,there:true});return}
 // Calls go through this object, so Python errors are caught and no line of ours is in their way.
-const desk=py('type("Desk", (), {})()');let got;
+const desk=py(use.desk);let got;
 desk.$go=(f,...a)=>{got=f(...a);return null};
-const Tuple=py('(1,)').constructor,Float=py('1.0').constructor;
+const Tuple=py(use.pair).constructor,Float=py(use.float).constructor;
 const odd=(what,fix='')=>({odd:fix,what});
 const check=(v,t,deep=0)=>{
  const nodes=t==='tree'||t==='list';
@@ -169,6 +179,7 @@ listen('message',({data})=>answer(data.i,()=>{
 },explain));
 post({loaded:true})
 })()`,
+    ),
   }
 }
 // The referee is a second worker with the sample solution. It makes the large case, works out
@@ -251,6 +262,7 @@ export function prepare(p) {
 }
 export function release() {
   referee?.stop()
+  closePython()
 }
 
 const text = (v) => JSON.stringify(v)
@@ -485,8 +497,8 @@ export function judge(p, lang, code, { cases = 'all', only } = {}, finish) {
     return stop
   }
   const rows = ready.code.split('\n').length
-  const { body, first } = (lang === 'py' ? pyBody : jsBody)(p, ready.code)
   const py = lang === 'py'
+  let first = 0
   const spell = (name) => (py ? snake(name) : name)
   const clean = (m, call, big) => {
     const method = p.cls && call?.[0] !== 'constructor' && call?.[0]
@@ -538,9 +550,16 @@ export function judge(p, lang, code, { cases = 'all', only } = {}, finish) {
     })
 
   async function go() {
-    let hello
+    let hello, made
+    if (py) {
+      made = await makePython(ready.code, Object.values(pyExprs))
+      if (over) return
+      if (made.error) return end({ error: made.error })
+    }
     try {
-      job = spawn(body)
+      const script = py ? pyBody(p, made.made) : jsBody(p, ready.code)
+      first = script.first
+      job = spawn(script.body)
       hello = next(15000)
       job.worker.onmessage = ({ data }) => (data.log === undefined ? heard?.(data) : said.push(data.log))
       job.worker.onerror = (e) => {

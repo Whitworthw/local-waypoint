@@ -1,6 +1,8 @@
 import { transform } from 'sucrase'
 import { parse } from 'acorn'
 import { simple } from 'acorn-walk'
+import { reactRuntime } from './engines.js'
+import { makePython, pythonScript } from './python-page.js'
 
 // Use a fresh originless frame for visual exercises and a terminable worker for JS.
 // Catch runaway synchronous loops before they can freeze a preview tab.
@@ -63,8 +65,24 @@ function workerRun(l, code, tests, finish) {
       ';const result=WaypointSQL.run(query,' +
       JSON.stringify(l.sql) +
       ');'
-  // Python lessons are compiled in the same worker. Their tests are Python expressions.
-  if (l.py) return start(pythonBody(code, tests), finish)
+  // The tests of Python lessons are Python expressions.
+  if (l.py) {
+    let stop = null,
+      over = false
+    makePython(code, pythonExprs(tests)).then(({ made, error }) => {
+      if (over) return
+      try {
+        if (error) finish({ error })
+        else stop = start(pythonBody(made, tests), finish)
+      } catch (e) {
+        finish({ error: e.message })
+      }
+    })
+    return () => {
+      over = true
+      stop?.()
+    }
+  }
   const body = `"use strict";
  ${format}
  ;(async()=>{
@@ -75,14 +93,17 @@ function workerRun(l, code, tests, finish) {
  })().catch(e=>self.postMessage({error:e.message||String(e)}))`
   return start(body, finish)
 }
-// The engine is written as modules, which are strict. Without this line, text methods such as strip() fail.
-export const pythonBody = (code, tests) => `"use strict";${PY_ENGINE}
-const logs=[];try{
-const py=WaypointPython.start(${JSON.stringify(code)},{print:t=>{if(logs.length<200)logs.push(t)}});
+export const pythonExprs = (tests) => [...tests.map(([, e]) => e), 'result']
+export const pythonBody = (made, tests) =>
+  pythonScript(
+    made,
+    `const logs=[];try{
+const py=WaypointPython.start('',{made:WaypointMade,print:t=>{if(logs.length<200)logs.push(t)}});
 const checks=${JSON.stringify(tests.map(([, e]) => e))}.map(e=>{try{return {ok:py.truthy(py.eval(e))}}catch(x){return {ok:false,error:WaypointPython.describe(x)}}});
 if(py.has('result'))logs.push(py.repr(py.eval('result')));
 self.postMessage({output:logs.join('\\n').slice(0,4000),checks})
-}catch(x){self.postMessage({error:WaypointPython.describe(x)})}`
+}catch(x){self.postMessage({error:WaypointPython.describe(x)})}`,
+  )
 function start(body, finish) {
   const url = URL.createObjectURL(new Blob([body], { type: 'text/javascript' }))
   let worker
@@ -152,7 +173,7 @@ function frameRun(frame, mode, code, tests, finish) {
  })().catch(__error)`
   const html = `<!doctype html><html><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
  <style>*{box-sizing:border-box}body{margin:16px;background:#f7f8fb;color:#222536;font:15px/1.45 system-ui} input,select,button,textarea{font:inherit;margin:3px;padding:5px 10px;border:1px solid #9d9fb5;border-radius:5px}button{cursor:pointer;background:#ebe9f9;color:#222536}button:disabled{opacity:.6}h1,h2,h3{margin:0 0 8px;font-size:1.25rem}</style>
- ${script(header)}${react ? script(RUNTIME) : ''}</head><body>${contents}${script(test)}</body></html>`
+ ${script(header)}${react ? script(reactRuntime) : ''}</head><body>${contents}${script(test)}</body></html>`
   window.addEventListener('message', msg)
   frame.srcdoc = html
   return () => window.removeEventListener('message', msg)

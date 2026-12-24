@@ -1,3 +1,4 @@
+import { reactRuntime } from './engines.js'
 import { transform } from 'sucrase'
 import { parseExpressionAt } from 'acorn'
 import { explain, guarded } from './runner.js'
@@ -85,7 +86,7 @@ export function page(pen, nonce) {
       )
     })
   const root = pen.kind === 'react' && !/id=["']?root\b/.test(markup) ? '<div id="root"></div>' : ''
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${policy}"><style>${base}</style><style>${pen.css.replace(/<\/(style)/gi, '<\\/$1')}</style>${script(header(nonce))}${pen.kind === 'react' ? script(RUNTIME) : ''}</head><body>${markup}${root}${script(body(pen))}</body></html>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${policy}"><style>${base}</style><style>${pen.css.replace(/<\/(style)/gi, '<\\/$1')}</style>${script(header(nonce))}${pen.kind === 'react' ? script(reactRuntime) : ''}</head><body>${markup}${root}${script(body(pen))}</body></html>`
 }
 // Start a pen. Returns { ask, stop }.
 export function runPen(frame, pen, on) {
@@ -141,7 +142,7 @@ ${pen.css}
 </head>
 <body>
 ${pen.html}${pen.kind === 'react' && !/id=["']?root\b/.test(pen.html) ? '\n<div id="root"></div>' : ''}
-${pen.kind === 'react' ? script(RUNTIME) + '\n' : ''}<script>
+${pen.kind === 'react' ? script(reactRuntime) + '\n' : ''}<script>
 ${pen.kind === 'web' ? '' : 'window.__fail = console.error\n'}${inline(js)}
 </script>
 </body>
