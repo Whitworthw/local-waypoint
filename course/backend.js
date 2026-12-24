@@ -69,7 +69,7 @@ const result = handle({ method: 'GET', path: '/tasks/7' })`,
         why: 'Browser checks help honest users. Anyone can send a request directly, so the server has to check again.',
         steps: [
           'Check every field you use. Collect all problems, so that people fix the form once.',
-          'Return 400 with a message per field. Say what to do, not only that it’s wrong.',
+          'Return 400 with a message per field. Say what to do, not only that it’s wrong. Some APIs use 422 here, so follow the one you work on.',
           'Keep only the fields you expect. Otherwise someone can add `isAdmin: true`.',
         ],
         example: `{
@@ -128,8 +128,8 @@ const result = createUser({ name: ' Kim ', seats: 2, isAdmin: true })`,
         why: 'A phone loses signal after the payment went through. The app tries again. Without a key, the customer pays twice.',
         steps: [
           'The client makes a unique key for one attempt and sends the same key when it retries.',
-          'The server saves the result under that key. When the key returns, it sends back the saved result.',
-          'Two copies can arrive at the same moment. Save the running work, not only the finished result.',
+          'The server saves the result under that key. When the key returns, it sends back the saved result. If the key returns with another amount, refuse it.',
+          'Two copies can arrive at the same moment. Save the running work, not only the finished result. With several servers, a unique key in the database does this job.',
           'Free the key only when you know that nothing was charged. After a timeout you don’t know, so ask the payment provider first.',
         ],
         example: `POST /charges   Idempotency-Key: 9f2c   → 201, charged
@@ -186,7 +186,7 @@ const result = Promise.all([pay('a', 20), pay('a', 20)])`,
         minutes: 9,
         why: 'With “skip 20, take 20”, a new post at the top pushes everything down. People see the same item twice.',
         steps: [
-          'A cursor says “continue after this item”. New items at the top don’t shift it.',
+          'A cursor says “continue after this item”. New items at the top don’t shift it, and the database doesn’t have to walk past everything you skip.',
           'Sort by something with no ties, for example date and then id.',
           'Ask for one item more than you show. If it comes back, there’s a next page.',
         ],
@@ -281,7 +281,7 @@ LIMIT 20;
         why: 'The seat was taken off the shelf and then the server crashed. No order exists, and the seat is gone.',
         steps: [
           'A transaction groups changes. Either all of them are saved or none.',
-          'Two people can read “1 seat left” at the same time. Put the check inside the update, so that only one succeeds.',
+          'Two people can read “1 seat left” at the same time, even when each has a transaction. Put the check inside the update, so that only one succeeds.',
           'You can’t undo an email or a card charge. Keep outside calls out of the transaction and do them after it’s saved.',
         ],
         example: `BEGIN;
@@ -415,7 +415,7 @@ db.invoice.find({ id, accountId: session.accountId })`,
         challenge: 'You just found this bug in production. What do you do in the first hour?',
         model:
           'I’d tell the incident channel and the security contact right away, without posting real customer data. Then I’d ship the smallest fix, add a test that asks for another account’s invoice, and check the logs for requests that crossed accounts. Legal and the customer team decide who to notify, and they need facts from me quickly.',
-        docs: 'https://owasp.org/Top10/',
+        docs: 'https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/',
       }),
       js({
         id: 'api-order',
@@ -425,7 +425,7 @@ db.invoice.find({ id, accountId: session.accountId })`,
         steps: [
           'Go in order: check the input, look for the key, check the stock, then change data.',
           'Change nothing until every check has passed.',
-          'Save the response under the key, so that a retry returns the same order.',
+          'Save the response under the key, so that a retry returns the same order. With a real database, the stock, the order and the key belong in one transaction.',
         ],
         example: `createOrder({ key: 'k1', item: 'mug', count: 2 })
 → 201 { id: 1, item: 'mug', count: 2 }

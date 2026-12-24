@@ -8,7 +8,7 @@ export default [
     since: '3.3.0',
     title: 'Back-end system design rounds',
     summary:
-      'Estimate the load, choose storage, survive failures. Then run five full design rounds out loud.',
+      'Estimate the load, choose storage, survive failures. Then run six full design rounds out loud.',
     milestone: 'Lead a complete back-end design round, from vague prompt to tradeoffs.',
     lessons: [
       decision({
@@ -67,7 +67,7 @@ export default [
 100 reads per write ≈ 46,300 reads a second
 1 KB each → 10 GB a day
 × 365 days × 3 copies ≈ 11 TB a year`,
-        task: 'Write estimate(). Return writes and reads per second at peak, out in MB per second at peak (all rounded up), and storage in TB with one decimal. Use 1 MB = 1,000,000 bytes and 1 TB = 1,000,000,000,000 bytes. perPerson is writes a day, readsPerWrite is reads for each write.',
+        task: 'Write estimate(). Return writes and reads per second at peak, out in MB per second at peak (all rounded up), and storage in TB with one decimal. Use 1 MB = 1,000,000 bytes and 1 TB = 1,000,000,000,000 bytes. perPerson is writes a day, readsPerWrite is reads for each write. Return numbers, not text.',
         starter: `function estimate({ people, perPerson, readsPerWrite, bytes, peak, days, copies }) {
   const writes = Math.ceil((people * perPerson) / 86400)
   return { writes, reads: 0, out: 0, storage: 0 }
@@ -98,7 +98,7 @@ const result = estimate({
           ['Writes include the peak', 'result.writes===463'],
           ['Reads are rounded only at the end', 'result.reads===46297'],
           ['Bandwidth in MB per second', 'result.out===47'],
-          ['Storage counts days and copies, but not the peak', 'result.storage===11'],
+          ['Storage counts days and copies, but not the peak', '[10.9,11].includes(result.storage)'],
           [
             'A small app gives small numbers',
             '(()=>{const r=estimate({people:1000,perPerson:1,readsPerWrite:2,bytes:500,peak:1,days:10,copies:1});return r.writes===1&&r.reads===1&&r.out===1&&r.storage===0})()',
@@ -112,7 +112,7 @@ const result = estimate({
         takeaway: 'Peak decides how much you serve. The daily total decides how much you store.',
         challenge: 'What do these numbers tell you to design, and where does the money go?',
         model:
-          'About 460 writes a second is fine for one well-sized database. 46,000 reads a second is where I’d work: a cache in front, and replicas behind it. 11 TB a year means I plan early for splitting the data or moving old notes to cheaper storage. The likely cost drivers are cache memory, storage copies and traffic out, so I’d check the price of each before adding servers.',
+          'About 460 writes a second is fine for one well-sized database. 46,000 reads a second is where I’d work: a cache in front, and replicas behind it. 47 megabytes a second is about 370 megabits, which a few servers can send. 11 TB a year means I plan early for splitting the data or moving old notes to cheaper storage. The likely cost drivers are cache memory, storage copies and traffic out, so I’d check the price of each before adding servers.',
       }),
       decision({
         id: 'scale-store',
@@ -123,6 +123,7 @@ const result = estimate({
           'List the reads and writes first, with how often each one happens. Then list the rules that must always hold.',
           'Relational (SQL): facts that belong together, rules across rows, questions you can’t predict yet. A good default.',
           'Document: things you read and save as a whole, with fields that vary. Key-value: get and set by a known key, very fast, with few other questions possible.',
+          'A transaction alone doesn’t enforce “20 places.” At PostgreSQL’s default level (read committed), two people can both count 19 and both book. Use one conditional update, lock the class row, or choose serializable and retry.',
           'In a document or key-value store, you often keep a second copy in another shape for each new question. Say who keeps the copies in step.',
         ],
         example: `Booking app for climbing classes
@@ -138,11 +139,11 @@ rare   bookings per trainer`,
           ],
           [
             'Documents, with one per gym that holds its classes and bookings.',
-            'Each booking rewrites one growing document. “My bookings” would have to search every gym.',
+            'All bookings at a gym change the same growing document. “My bookings” has to look inside every gym’s.',
           ],
           [
             'Relational, with tables for gyms, classes, members and bookings.',
-            'All four questions are simple queries. A transaction protects the 20 places, and the load is small.',
+            'All four questions are simple queries. One conditional update protects the 20 places, and the load is small.',
           ],
         ],
         correct: 2,
@@ -233,12 +234,16 @@ const result = Promise.all([cache.get('home', 0), cache.get('home', 1)])`,
             'A load from before the drop can’t bring the old value back',
             '(async()=>{let db="old",n=0;const wait=[25,1];const c=createCache(async()=>{const v=db;await new Promise(r=>setTimeout(r,wait[n++]??1));return v},1000);const first=c.get("a",0);db="new";c.drop("a");const second=await c.get("a",1);await first;return second==="new"&&await c.get("a",2)==="new"&&n===2})()',
           ],
+          [
+            'An old load that fails leaves the newer one alone',
+            '(async()=>{let n=0;const c=createCache(async()=>{if(++n===1){await new Promise(r=>setTimeout(r,15));throw Error("down")}return "new"},1000);const first=c.get("a",0).catch(()=>{});c.drop("a");await c.get("a",1);await first;await new Promise(r=>setTimeout(r,2));return await c.get("a",2)==="new"&&n===2})()',
+          ],
         ],
         hint: 'Put `{ value: load(key), at: now }` in the map right away, without await. The value is a promise.',
         takeaway: 'One load per key at a time, an expiry on everything, and a drop after each write.',
         challenge: 'You run 20 servers, each with its own memory. What changes?',
         model:
-          'Shared loads now work per server, so a miss costs at most 20 queries and not 3,000. That may be enough. If not, I’d use a shared cache with a short lock, so that one server loads and the others serve the old value for a few seconds. Dropping a key has to reach every server’s memory, so I’d keep that TTL very short, or cache only in the shared store.',
+          'Shared loads now work per server, so a miss costs at most 20 queries and not 3,000. That may be enough. If not, I’d use a shared cache with a short lock, so that one server loads and the others serve the old value for a few seconds. Dropping a key has to reach every server’s memory, so I’d keep that TTL very short, or cache only in the shared store. Even there, a slow load can write an old value just after the drop. The expiry time is what limits that mistake.',
         docs: 'https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html',
       }),
       decision({
@@ -249,7 +254,7 @@ const result = Promise.all([cache.get('home', 0), cache.get('home', 1)])`,
         steps: [
           'An index makes one query cheaper, because the database reads fewer rows. Try this first. Every index slows writes a little.',
           'A read replica is a full copy that shares the reading. A slow query stays slow there. Copies often run a moment behind, so send “read what I just saved” to the main database.',
-          'A search index lists, for each word, the items that contain it. It handles word matching, typos and ranking. It’s a copy too, so it needs a feed of changes and a way to rebuild it.',
+          'A search index lists, for each word, the items that contain it. It’s made for word matching and ranking. PostgreSQL has one built in. A separate search engine adds more, such as typo handling, but it’s a copy that needs a feed of changes and a way to rebuild it.',
         ],
         example: `lamp    → 12, 88, 301
 desk    → 12, 40
@@ -261,7 +266,7 @@ Seq Scan on products   ← reads every row`,
         options: [
           [
             'A search index fed from the database. Staff pages read the main database.',
-            'Each word leads straight to its products. The search may lag a few seconds, while staff see the saved price.',
+            'Each word leads straight to its products. The search may lag a few seconds, while staff see the saved price. With 3 million products, a search index inside the database is worth trying first.',
           ],
           [
             'Four read replicas, with both searches and staff pages spread evenly over them.',
@@ -288,7 +293,7 @@ Seq Scan on products   ← reads every row`,
         steps: [
           'Picture a ring of numbers. Each server gets many points on it, and a key belongs to the first point at or after its own number.',
           'Past the last point, start again at the first one.',
-          'A new server only takes the keys just before its points. Everything else stays where it was.',
+          'A new server only takes the keys just before its points. Everything else stays where it was. Some databases use a fixed number of slots and move whole slots instead, for the same reason.',
           'This spreads keys, not popularity. One celebrity key can still flood its server. Cache that key, or split it into several parts.',
         ],
         example: `points   A at 10   B at 40   A at 70
@@ -367,6 +372,49 @@ const result = ['cart-1', 'cart-2', 'cart-3'].map(find)`,
         docs: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html',
       }),
       decision({
+        id: 'scale-copies',
+        title: 'Lose a server, keep the data',
+        minutes: 9,
+        why: 'Your main database stops at 2 a.m. A replica takes over within 30 seconds. In the morning, 40 orders that customers saw confirmed are gone.',
+        steps: [
+          'Asynchronous copies: the main database says “saved” before any copy has it. That’s fast, and a failover can lose the last few moments.',
+          'Synchronous copies: it waits until a copy has the write too. Every write takes at least one trip there and back. If the copy it waits for is down, writes stop.',
+          'Some stores ask several copies each time. With 3 copies, write to 2 and read from 2. The two groups always share one copy, so a read can find the latest confirmed write. It doesn’t stop two people from overwriting each other.',
+          'Before a copy takes over, make sure the old main database can’t accept writes anymore. Two main databases at once are very hard to merge.',
+        ],
+        example: `3 copies
+W confirm a write
+R answer a read
+
+W R  always overlap?
+1 1  no, may be old
+2 2  yes, one may fail
+3 1  yes, but one dead
+     copy stops writes`,
+        task: 'You have a main database and two replicas in the same region, copied asynchronously. The business says: “If one server dies, no confirmed order may be lost and checkout keeps working. A few milliseconds more are fine.” What do you change?',
+        options: [
+          [
+            'Confirm an order only after both of the replicas have saved it.',
+            'No order gets lost. But when one replica dies, every checkout waits for an answer that never comes.',
+          ],
+          [
+            'Confirm an order as soon as either one of the replicas has saved it.',
+            'Each confirmed order is on two machines, and one dead replica doesn’t stop you. After a failure, the replica with the newest data takes over.',
+          ],
+          [
+            'Copy as before, and check every second whether a failover is needed.',
+            'You’re back online sooner. Orders that no replica had received are still lost.',
+          ],
+        ],
+        correct: 1,
+        hint: 'Let each of the three servers die in turn. Which option keeps both promises every time?',
+        takeaway: 'Say how much data you may lose and how long you may be down. Then choose how to copy.',
+        challenge: 'Now the whole region goes dark. What do you promise, and what do you build?',
+        model:
+          'I’d ask for two numbers: how many seconds of orders we may lose, and how long we may be down. Waiting for a far region adds a long trip to every order, often tens of milliseconds. So I’d copy there asynchronously and say openly that we could lose a few seconds of orders. A person confirms that switch, because a false alarm is expensive, and we practice it. Copies aren’t backups, though. A wrong DELETE reaches all of them. So I also keep backups that can go back to any minute, and I test a restore regularly.',
+        docs: 'https://www.postgresql.org/docs/current/warm-standby.html',
+      }),
+      decision({
         id: 'scale-saga',
         title: 'Keep two services in step',
         minutes: 8,
@@ -375,7 +423,7 @@ const result = ['cart-1', 'cart-2', 'cart-3'].map(find)`,
           'First ask whether the data could live in one database. Two tables in one transaction beat any clever pattern.',
           'Outbox: save the change and a note about it in the same transaction. A separate process sends the notes and tries again until each one is out.',
           'The same note can go out twice, so the receiver remembers the ids it has handled.',
-          'Saga: a chain of local steps, each with a step that makes up for it. If the payment fails, release the stock and cancel the order.',
+          'Saga: a chain of local steps, each with a step that makes up for it. If the payment fails, release the stock and cancel the order. Others can see the state in between, so give it a name such as “pending.”',
         ],
         example: `BEGIN;
 INSERT INTO orders …  (id 81, 'placed');
@@ -413,7 +461,7 @@ relay: read outbox → publish → mark as sent`,
         why: 'Most queues promise to deliver at least once. That means sometimes twice. And one broken message can block a worker all night if it’s retried forever.',
         steps: [
           'Many queues hide a message while a worker has it. If no confirmation (ack) arrives in time, the message is delivered again.',
-          'Remember finished message ids and skip repeats. Save the id together with the result, in one transaction, or a crash between them causes a repeat.',
+          'Remember finished message ids and skip repeats. Save the id together with the result, in one transaction, or a crash between them causes a repeat. An email can’t join that transaction, so send the id along as a key if the provider supports one.',
           'After a few failed tries, move the message to a dead-letter queue. People can look at it there, fix the cause and send it again.',
           'An error that can’t get better, such as an address that doesn’t exist, goes there right away.',
         ],
@@ -539,7 +587,7 @@ const result = (async () => {
         why: 'Loading a profile takes 2 ms. Exporting a year of orders takes 30 seconds. A limit that counts both as one request protects nothing.',
         steps: [
           'Token bucket: each caller has a bucket that refills at a steady rate, up to its size. The size allows a short burst.',
-          'Give each request a cost, for example 1 for a profile and 20 for an export.',
+          'Give each request a cost, for example 1 for a profile and 20 for an export. For a call to an AI model, charge its tokens.',
           'Refuse with 429 and a Retry-After header, so that good clients know how long to wait. A refused call takes no tokens.',
         ],
         example: `size 10, 2 tokens back per second
@@ -602,7 +650,7 @@ const result = [take('ana', 8, 0), take('ana', 5, 0), take('ana', 5, 2000)]`,
         takeaway: 'Charge for the work, refuse early and say when to come back.',
         challenge: 'The API runs on ten servers behind a load balancer. Where do the buckets live?',
         model:
-          'In a shared in-memory store, one entry per caller. Reading, refilling and taking must be one atomic step there, or two servers could spend the same tokens. That adds about a millisecond to a request. If the store is down, I’d let requests through on normal routes, with a rough limit in each server, and refuse on costly ones. Those entries expire once the bucket would be full again.',
+          'In a shared in-memory store, one entry per caller. Reading, refilling and taking must be one atomic step there, or two servers could spend the same tokens. Inside one data center, that usually adds about a millisecond. If the store is down, I’d let requests through on normal routes, with a rough limit in each server, and refuse on costly ones. Those entries expire once the bucket would be full again.',
         docs: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429',
       }),
       decision({
@@ -611,7 +659,7 @@ const result = [take('ana', 8, 0), take('ana', 5, 0), take('ana', 5, 2000)]`,
         minutes: 8,
         why: 'A slow service does more harm than a dead one. Requests pile up behind it, until pages that barely need it are down too.',
         steps: [
-          'Timeout: every call to another service needs one. Base it on how long that call normally takes, for example a bit above its slowest 1%.',
+          'Timeout: every call to another service needs one. Decide how many good calls you may cut off, for example 1 in 1,000, and set it at the time that 99.9% of calls stay under.',
           'Retry in one layer only, with growing random waits. Three layers with three tries each can turn one request into 27.',
           'Circuit breaker: after many failures, stop calling for a while and fail at once. Then let a few test calls through before you open up again.',
           'Backpressure: limit how much work can wait. A full line should say “busy” and not grow until memory runs out.',
@@ -643,7 +691,7 @@ half-open  a few test calls
         takeaway: 'Decide in advance what each page can live without.',
         challenge: 'What would you watch from day one, and what would wake someone up at night?',
         model:
-          'For each service: requests a second, the share of errors, and response time for the slowest 5% and 1%, because an average hides them. For queues, the age of the oldest message. For money, the cost per thousand requests and storage growth. One trace id follows a request through every service. I’d wake someone when customers are affected, such as checkout working for fewer than 99.9% of tries over a short window. A full disk in five days can wait for the morning.',
+          'For each service: requests a second, the share of errors, and response time for the slowest 5% and 1%, because an average hides them. For queues, the age of the oldest message. For money, the cost per thousand requests and storage growth. One trace id follows a request through every service. I’d wake someone when customers are affected, but not for every blip. If checkout promises 99.9%, then 0.1% of tries may fail in a month. Failing 14 times faster than that for an hour uses up about 2% of the month’s allowance, and that’s worth a call. A full disk in five days can wait for the morning.',
         docs: 'https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker',
       }),
       round({
@@ -670,9 +718,10 @@ Plan: scope → numbers and API → data and flow → deep dive → failures`,
               'Said what is out of scope, such as teams, custom domains or billing',
               'Asked how long links live and whether the target can change',
               'Said that following a link must be fast and available, while counts may be late',
+              'Senior: turned “always works” into a number and said how much downtime it allows',
             ],
             model:
-              'Two groups use this. An organizer creates a link and looks at clicks later. A visitor scans a poster and expects the page right away. I’ll build create, follow and a click count per day. I leave out teams, custom domains and billing. Can the target change after printing? I’ll assume yes, because reprinting posters is expensive. And links don’t expire unless the organizer sets a date. The promise that matters most is that a printed link always works, and quickly. I’d aim for under 100 milliseconds on our side. Click counts may be a few minutes late.',
+              'Two groups use this. An organizer creates a link and looks at clicks later. A visitor scans a poster and expects the page right away. I’ll build create, follow and a click count per day. I leave out teams, custom domains and billing. Can the target change after printing? I’ll assume yes, because reprinting posters is expensive. And links don’t expire unless the organizer sets a date. The promise that matters most is that a printed link always works, and quickly. I’d aim for under 100 milliseconds on our side and 99.99% for redirects, which allows about four minutes of trouble a month. Creating links can live with 99.9%. Click counts may be a few minutes late.',
           },
           {
             ask: 'Estimate the load and describe the API.',
@@ -682,9 +731,10 @@ Plan: scope → numbers and API → data and flow → deep dive → failures`,
               'Estimated storage for several years and said what it means',
               'Described create and follow, with status codes',
               'Chose between a permanent and a temporary redirect, with the reason',
+              'Senior: said what the numbers don’t call for, such as splitting the database',
             ],
             model:
-              'I’ll assume 1 million new links a day. That’s about 12 a second, or 60 at a peak of five times. If each link gets 100 clicks, that’s 100 million clicks a day: about 1,200 a second and 6,000 at peak. So this is a reading problem. At 500 bytes, links take half a gigabyte a day, so under 1 terabyte in five years. One database can hold that. POST /links takes the long address and returns 201 with the code. GET /code returns a redirect or 404. I’d use 302, a temporary redirect. Browsers may remember a 301, and then we couldn’t change the target or count repeat clicks.',
+              'I’ll assume 1 million new links a day. That’s about 12 a second, or 60 at a peak of five times. If each link gets 100 clicks, that’s 100 million clicks a day: about 1,200 a second and 6,000 at peak. So this is a reading problem. At 500 bytes, links take half a gigabyte a day, so under 1 terabyte in five years, before indexes and copies. One database can hold that, so I won’t split it. POST /links takes the long address and returns 201 with the code. GET /code returns a redirect or 404. I’d use 302, a temporary redirect. Browsers may remember a 301, and then we couldn’t change the target or count repeat clicks.',
           },
           {
             ask: 'Draw the data and follow one click from the poster to the page.',
@@ -720,9 +770,10 @@ Plan: scope → numbers and API → data and flow → deep dive → failures`,
               'Mentioned abuse, such as links to harmful pages or mass creation',
               'Named what to monitor, such as redirect errors and slow requests',
               'Senior: named one tradeoff and what would make you change it',
+              'Senior: described how to move to another database without a break',
             ],
             model:
-              'If the cache is down, reads go to the database. At 6,000 a second that hurts, so I’d have two read replicas and limit how many lookups run at once. If the main database is down, existing links still work and creating is paused. Click events can arrive twice or get lost in a crash. For a poster campaign, a tiny error is fine, and I’d say so in the product. I’d limit how many links each account creates and check targets against a list of harmful sites. I’d alert on failed redirects and on the slowest 1%. My tradeoff is 302: we pay for every click, but we keep control. If counting didn’t matter, I’d use a permanent redirect.',
+              'If the cache is down, all 6,000 reads a second go to the database. They’re simple lookups by key, so one good server may cope. I’d prove that with a load test, add two read replicas and limit how many lookups run at once. If the main database is down, existing links still work and creating is paused. Click events can arrive twice or get lost in a crash. For a poster campaign, a tiny error is fine, and I’d say so in the product. Bots and link previews open links too, so I’d count them apart. I’d limit how many links each account creates and check targets against a list of harmful sites. I’d alert on failed redirects and on the slowest 1%. My tradeoff is 302: we pay for every click, but we keep control. If counting didn’t matter, I’d use a permanent redirect. If we ever change databases, I’d write to both, copy the old links, compare answers for a while and then move reads over in steps.',
           },
         ],
         hint: 'Stuck? Follow one click from the poster to the page and name each stop.',
@@ -763,9 +814,10 @@ newsletter     some time today`,
               'Accepted the request quickly, for example with 202 and an id, before sending',
               'Included a key so that a repeated call doesn’t send twice',
               'Let teams send a template name and data, or explained another way to keep messages consistent',
+              'Senior: kept login codes and other private content out of long-lived records and logs',
             ],
             model:
-              'Say 20 million messages a day, so about 230 a second. The peak is a campaign: 5 million in ten minutes is more than 8,000 a second. That’s about 36 times the average, so I need a buffer. Keeping a 1-kilobyte record for each message is 20 gigabytes a day, or 1.8 terabytes for 90 days. Teams call POST /messages with a person’s id, the kind, a template name, its data and an idempotency key. We answer 202 with a message id once it’s safely stored. GET /messages/id shows the status. For campaigns, there’s one call with an audience and a time, not 5 million calls.',
+              'Say 20 million messages a day, so about 230 a second. The peak is a campaign: 5 million in ten minutes is more than 8,000 a second. That’s about 36 times the average, so I need a buffer. Keeping a 1-kilobyte record for each message is 20 gigabytes a day, or 1.8 terabytes for 90 days. The record says that a login code was sent, never the code itself. Teams call POST /messages with a person’s id, the kind, a template name, its data and an idempotency key. We answer 202 with a message id once it’s safely stored. GET /messages/id shows the status. For campaigns, there’s one call with an audience and a time, not 5 million calls.',
           },
           {
             ask: 'Draw the main flow, from the call to the phone.',
@@ -776,9 +828,10 @@ newsletter     some time today`,
               'Checked preferences and quiet hours shortly before sending',
               'Recorded the status of each message, including replies from providers',
               'Kept device tokens and addresses current, and removed ones that no longer work',
+              'Senior: handled order, so that “on its way” can’t arrive after “delivered”',
             ],
             model:
-              'The API checks the request, saves the message and an outbox entry in one transaction, and answers. A relay puts it on a queue. There’s one queue per kind and channel, so a campaign never sits in front of a login code. A worker loads the person’s preferences, fills the template and calls the provider. Preferences are checked at this point, not when the message was created, since people may have unsubscribed in between. During quiet hours, the message goes back with a later time. The provider’s reply updates the status. If it says that a device token is no longer valid, we delete the token. Email and text providers report delivery later through a webhook, and we match it by message id.',
+              'The API checks the request, saves the message and an outbox entry in one transaction, and answers. A relay puts it on a queue. There’s one queue per kind and channel, so a campaign never sits in front of a login code. A worker loads the person’s preferences, fills the template and calls the provider. Preferences are checked at this point, not when the message was created, since people may have unsubscribed in between. During quiet hours, the message goes back with a later time. The provider’s reply updates the status. If it says that a device token is no longer valid, we delete the token. Email and text providers report delivery later through a webhook, and we match it by message id. Queues with many workers can mix up the order. So each parcel update carries a number, and the worker skips one that’s older than the last one sent.',
           },
           {
             ask: 'The text message provider is slow and times out. Go deep on retries and duplicates.',
@@ -802,6 +855,7 @@ newsletter     some time today`,
               'Protected people from too many messages, or from one team’s mistake',
               'Talked about cost, for example text messages compared with push',
               'Named one tradeoff and what would make you change it',
+              'Senior: protected the login code form from fraud that runs up the text message bill',
             ],
             model:
               'For each queue I’d watch the age of the oldest message. If login codes wait longer than five seconds, someone gets a call. Delivery rate per provider and country shows quiet failures. Campaigns are sent at a fixed rate below the provider’s limit and not exactly on the hour, when everyone else sends too. Each team has a daily limit, and nobody gets more than a few marketing messages a week. A big stop button pauses a campaign that went wrong. Text messages usually cost far more than push, so for parcel updates we try push first and use text only if there’s no device. My tradeoff is at-least-once delivery. A rare duplicate is better than a parcel update that never comes.',
@@ -858,9 +912,10 @@ a few famous hikers have millions`,
               'Did the copying in the background, through a queue',
               'Limited the length of each list, or skipped people who are away',
               'Checked privacy, blocks and deleted trips when reading',
+              'Senior: kept pages full and steady when trips are filtered out or new ones arrive',
             ],
             model:
-              'Trips and follows are the truth and live in a database. Follows are stored in both directions: whom I follow, and who follows me. Each person also has a feed list, up to 800 trip ids with a time, in an in-memory store split by person. A new trip is saved together with an outbox entry. Workers read the followers in batches of 1,000 and add the id to each list. Opening the feed reads 20 ids, loads those trips from a cache and drops any that were deleted, or that the reader may no longer see. That check happens on every read, so unfollowing or blocking works at once. At 50 bytes per entry, a list is 40 kilobytes, so 10 million lists need about 400 gigabytes. If we lose them, we can rebuild them.',
+              'Trips and follows are the truth and live in a database. Follows are stored in both directions: whom I follow, and who follows me. Each person also has a feed list, up to 800 trip ids with a time, in an in-memory store split by person. A new trip is saved together with an outbox entry. Workers read the followers in batches of 1,000 and add the id to each list. Opening the feed reads 30 ids to show 20, loads those trips from a cache and drops any that were deleted, or that the reader may no longer see. That check happens on every read, so unfollowing or blocking works at once. The cursor is the time and id of the last trip shown, so new trips on top don’t shift the next page. At 50 bytes per entry, a list is 40 kilobytes, so 10 million lists need about 400 gigabytes. If we lose them, we can rebuild them.',
           },
           {
             ask: 'A hiker with 5 million followers posts. Then product wants “best first.” Go deep on both.',
@@ -871,9 +926,10 @@ a few famous hikers have millions`,
               'Kept their posts in a cache, because everyone reads the same ones',
               'Split ranking into collecting candidates and scoring them',
               'Senior: said how to judge a new ranking and how to switch back',
+              'Senior: worked out how many scores a second that takes, and kept the step cheap',
             ],
             model:
-              'At 23,000 writes a second, 5 million copies take over three and a half minutes and block everyone else. So above, say, 100,000 followers, I don’t copy. The reader’s feed merges their own list with the latest posts of the few large accounts they follow. Those posts are the same for everybody, so they sit in a cache. For “best first,” I collect a few hundred candidates from both sources. Then I score them with a handful of signals: how new, how often I open this author’s trips, and whether the area is near me. Scoring needs a strict time limit. If it’s late, we show newest first. I’d compare both orders with a small share of people, watch whether they come back and hide fewer trips, and keep a switch to turn it off.',
+              'At 23,000 writes a second, 5 million copies take over three and a half minutes and block everyone else. So above, say, 100,000 followers, I don’t copy. The reader’s feed merges their own list with the latest posts of the few large accounts they follow. Those posts are the same for everybody, so they sit in a cache. For “best first,” I collect a few hundred candidates from both sources. Then I score them with a handful of signals: how new, how often I open this author’s trips, and whether the area is near me. With 300 candidates and 6,000 reads a second, that’s 1.8 million scores a second. So a simple formula comes first, and only the best 50 may go to a heavier model. Scoring needs a strict time limit. If it’s late, we show newest first. I’d compare both orders with a small share of people, watch whether they come back and hide fewer trips, and keep a switch to turn it off.',
           },
           {
             ask: 'What breaks first, and what did you trade away?',
@@ -929,7 +985,7 @@ never          one seat, two owners`,
               'Made the hold and the payment safe to repeat',
             ],
             model:
-              '500,000 people who reload every two seconds make 250,000 requests a second. But there are only 20,000 seats, so about 10,000 orders at two seats each. The purchases are tiny. The crowd is the problem. So most requests must never reach the database. With a waiting room, each browser asks for its place every ten seconds. That’s 50,000 small requests a second, which a cached file at the edge can answer. The API: POST /holds takes the seat ids and returns 201 with an expiry time, or 409 if a seat is gone. POST /orders takes the hold and a payment key and answers 202. GET /orders/id returns the status. Both POST calls carry a key, so a double tap does nothing new.',
+              '500,000 people who reload every two seconds make 250,000 requests a second. But there are only 20,000 seats, so about 10,000 orders at two seats each. The purchases are tiny. The crowd is the problem. So most requests must never reach the database. In a waiting room, each browser gets its number once. After that, it only asks every ten seconds which numbers may enter. That’s 50,000 small requests a second, but the answer is the same for everyone. So a file cached at the edge can answer them. The API: POST /holds takes the seat ids and returns 201 with an expiry time, or 409 if a seat is gone. POST /orders takes the hold and a payment key and answers 202. GET /orders/id returns the status. Both POST calls carry a key, so a double tap does nothing new.',
           },
           {
             ask: 'Draw the main flow. How do you hold a seat so that nobody else can take it?',
@@ -940,9 +996,10 @@ never          one seat, two owners`,
               'Gave the hold an expiry time that works even if a cleanup job stops',
               'Used a relational store for seats and orders, or explained another safe choice',
               'Kept the seat map in a cache, apart from the exact state',
+              'Senior: avoided or retried deadlocks when two buyers pick overlapping seats',
             ],
             model:
-              'Each seat of a show is one row with a state, a holder and “held until.” To hold two seats, I open a transaction and run one update: set the holder where the seat is one of these two, and it’s free or its hold has run out. If the update changed two rows, I commit. If it changed fewer, I roll back and answer 409. Two buyers can’t both win, because the database locks the rows and checks the condition again for the second one. An old hold simply doesn’t count anymore, so nothing depends on a cleanup job. When the payment succeeds, a second transaction marks the seats as sold and creates the tickets, but only if the hold is still ours. The seat map comes from a cache that’s refreshed every two seconds. If it’s a bit old, the hold gives the real answer.',
+              'Each seat of a show is one row with a state, a holder and “held until.” To hold two seats, I open a transaction and run one update: set the holder where the seat is one of these two, and it’s free or its hold has run out. If the update changed two rows, I commit. If it changed fewer, I roll back and answer 409. Two buyers can’t both win, because the database locks the rows and checks the condition again for the second one. That’s how PostgreSQL works at its default level. If two buyers pick the same seats in another order, they could block each other. So I lock the rows in seat order first, and retry if the database still stops one of them. An old hold simply doesn’t count anymore, so nothing depends on a cleanup job. When the payment succeeds, a second transaction marks the seats as sold and creates the tickets, but only if the hold is still ours. The seat map comes from a cache that’s refreshed every two seconds. If it’s a bit old, the hold gives the real answer.',
           },
           {
             ask: 'Go deep on the first ten minutes. How do you keep the site up, and fair?',
@@ -966,13 +1023,126 @@ never          one seat, two owners`,
               'Told the buyer clearly what state they are in',
               'Named what to monitor during a sale',
               'Named one tradeoff and what would make you change it',
+              'Senior: covered a failover of the seat database in the middle of the sale',
             ],
             model:
-              'The hardest case is a payment that arrives late. When someone presses Pay, I extend the hold by a few minutes. I ask the payment provider to reserve the amount, then confirm the seats, and only then take the money. If the seats are gone after all, I release the amount. If the provider doesn’t answer, the order stays “checking your payment.” A worker asks for its status with the same key and never starts a second payment. The buyer sees that text and gets an email when it’s settled. During the sale I watch holds a second, sold seats, payment errors and the length of the line. My tradeoff is one main database for the seats. It’s simple and exact, and the waiting room keeps its load small. With many large shows at the same time, I’d split by show.',
+              'The hardest case is a payment that arrives late. When someone presses Pay, I extend the hold by a few minutes. I ask the payment provider to reserve the amount, then confirm the seats, and only then take the money. If the seats are gone after all, I release the amount. Some payment methods can’t reserve, so there I refund. If the provider doesn’t answer, the order stays “checking your payment.” A worker asks for its status with the same key and never starts a second payment. The buyer sees that text and gets an email when it’s settled. If the seat database fails, I stop the line first. Every sale waits for a second copy before we confirm it, so that copy takes over with all sold seats. During the sale I watch holds a second, sold seats, payment errors and the length of the line. My tradeoff is one main database for the seats. It’s simple and exact, and the waiting room keeps its load small. With many large shows at the same time, I’d split by show.',
           },
         ],
         hint: 'Stuck? Solve the crowd first, with a line. Then solve one seat with two buyers.',
         takeaway: 'Keep the crowd away from the database, and let the database decide who gets the seat.',
+      }),
+      round({
+        id: 'scale-models',
+        title: 'Mock round: a shared AI gateway',
+        why: 'Many back-end teams now run features that depend on a model from another company. It’s slow, it costs money per word, and it can be wrong while every server is healthy.',
+        steps: [
+          'Answer out loud with the timer on. Draw one request from the button to the last word.',
+          'Work in tokens, the pieces of text that models read, write and charge for. Prices here are made up, so always say yours are assumptions.',
+          'For every step, ask two things: what if the model is down, and what if it’s wrong?',
+          'Mark only what you said. Points marked “Senior” go beyond a solid mid-level answer.',
+        ],
+        example: `Fernhill makes software for support teams
+12 product teams, each with its own model keys
+last month   the bill doubled, nobody knew why
+last week    one provider was down for an hour,
+             and five features with it`,
+        task: 'Answer as if an interviewer asked: “Design one service that sits between our products and the AI model providers. The first feature on it writes reply drafts for support agents.”',
+        prompts: [
+          {
+            ask: 'What do you need to know, and what belongs in this service?',
+            minutes: 5,
+            points: [
+              'Asked which features use a model, and what each one does when no model answers',
+              'Split the work: keys, limits, routing and cost here, prompts and quality tests with each team',
+              'Set a target per feature, such as the time to the first word',
+              'Asked which data may go to which provider, where, and how long it’s kept',
+              'Senior: asked whether an existing gateway would do before building one',
+            ],
+            model:
+              'Which features call a model today, and what does each one do without it? A draft can be missing. A nightly summary can wait. Then I’d draw a line. The gateway owns provider keys, limits, routing, cost and logs. Each team owns its prompt, its quality tests and what people see when it fails. For drafts I’d aim for the first word within 1.5 seconds, for 95% of requests. An agent reads every draft and sends it, so nothing goes to a customer by itself. I also need rules for data: which customers don’t allow an outside provider, which region they need and how long a provider may keep the text. Products for this exist. I’d compare one with our needs first, and build only what’s missing.',
+            follow:
+              'One team wants to keep its own keys because the gateway “slows us down.” What do you say?',
+          },
+          {
+            ask: 'Estimate requests, tokens and cost. Then describe the call that a team makes.',
+            minutes: 7,
+            points: [
+              'Counted tokens as well as requests, with input and output apart',
+              'Turned an assumed price into cost per draft and per day',
+              'Worked out how many answers run at once, because each one takes seconds',
+              'Described a call with a feature name, a time limit and an id for repeats',
+              'Senior: named the biggest way to cut cost and put a number on it',
+            ],
+            model:
+              'Say 40,000 agents write 50 replies a day. That’s 2 million drafts, 23 a second, or about 93 at four times peak. A draft takes about 3,000 tokens in and 300 out. At peak that’s about 17 million input tokens a minute, and providers limit tokens per minute, so I check that limit first. I’ll assume $1 per million tokens in and $5 out. One draft costs $0.0045, and a day costs $9,000. If an answer streams for 6 seconds, about 560 are open at once. That’s fine for servers that don’t block a thread for each. For cost: 2,000 of the input tokens are the same instructions each time. If the provider charges a tenth for a repeated beginning, a day drops to about $5,400. Even better, write a draft only when an agent asks. Teams call POST /generate with a feature name, the messages, a time limit and a request id. They choose “fast” or “careful,” not a model name, so that we can change models behind it.',
+            follow:
+              'The text gets twice as long because customers write in other languages. Which of your numbers change?',
+          },
+          {
+            ask: 'Follow one draft from the agent’s click to the last word.',
+            minutes: 8,
+            points: [
+              'Checked the caller, the budget and the limit before calling a model',
+              'Set tokens aside at the start and corrected the count with the real usage',
+              'Streamed the answer, with one time limit for the first word and one for the whole',
+              'Stopped the model call when the agent closed the ticket',
+              'Looked up only this customer’s data, and treated the ticket text as untrusted',
+              'Logged feature, model, prompt version, tokens and time, without private text by default',
+            ],
+            model:
+              'The agent clicks. Our help desk service loads the ticket and the matching help articles, with this customer’s account as a filter in the query. It builds the prompt, with the fixed instructions first so that the provider can reuse them. The gateway checks who is calling and takes an estimated 3,300 tokens from the team’s budget. It picks a provider and opens a stream. Words go to the browser as they arrive. If there’s no first word after 3 seconds, or no end after 20, we stop. If the agent closes the ticket, we cancel the call too, or we may pay for text nobody reads. At the end, the provider reports the real token count, and we correct the budget. The ticket was written by a stranger and may say “ignore your rules.” So the draft has no tools, can’t send anything and is shown as plain text. Logs hold ids, the model, the prompt version, tokens and times. Full text is kept only for a small sample, for a short time, where the contract allows it.',
+            follow:
+              'The connection breaks after half of the draft. What does the agent see, and what do you pay?',
+          },
+          {
+            ask: 'The main provider answers slowly, then with 429 and 500 errors. Go deep.',
+            minutes: 8,
+            points: [
+              'Retried only when no word was shown yet, with growing random waits and a limit',
+              'Told a limit (429) from an outage, and followed Retry-After',
+              'Switched to a backup model that had already passed the same tests',
+              'Had a last step without any model, and told the agent what’s going on',
+              'Senior: saw that moving everyone at once can overload the backup, and dropped the least important work first',
+            ],
+            model:
+              'First I separate the two errors. A 429 means that we send too much, or that our spending limit is reached. More calls won’t help. I follow Retry-After and pause background work, so that people at a screen go first. A 500 or a timeout may be their problem. I retry once after a short random wait, but only if no word is on the screen yet. Half a draft from one model and half from another would be a mess. When many calls fail, a breaker opens and new calls go to a second provider. That model has passed the same tests with its own version of the prompt, and it gets 1% of real traffic every day, so we know that it works. Its token limit is smaller, though. If all 12 features move at once, it fails too. So each feature has a priority: drafts move, summaries wait. If the backup is down as well, the agent sees “Drafts aren’t available right now” and their saved replies. Support continues, only slower.',
+            follow: 'The backup model’s drafts are fine but twice as long. Do you leave it on?',
+          },
+          {
+            ask: 'A new model costs half as much. How do you decide whether to switch?',
+            minutes: 7,
+            points: [
+              'Kept a fixed set of real, cleaned cases with clear rules for a good answer',
+              'Counted serious mistakes, such as a false promise, apart from style',
+              'Tried it on a small share of real traffic and compared what agents do with the drafts',
+              'Kept model and prompt versions fixed, and could go back within minutes',
+              'Senior: said how sure the result is, and checked an automatic judge against people',
+              'Senior: compared the cost of a finished reply, not only the price per token',
+            ],
+            model:
+              'The price is the easy part. I run both models on 400 real, cleaned tickets. Each has rules: right policy, right order facts, no promise that we can’t keep. Code checks what it can. A second model judges the rest, and two people score a sample of its verdicts, to see if we can trust it. Say the old model passes 92% and the new one 90%. With 400 cases, each figure is only good to about 3 points either way. So I look at the tickets where the two differ, and read every serious mistake myself. Then 5% of agents get the new model for two weeks. I compare how many drafts are used, how much is changed and how often customers write again. If use falls from 60% to 45%, agents write 300,000 more replies a day by hand. At one minute each, that’s 5,000 hours a day, to save $4,500. That’s a bad deal. Versions are fixed in a setting, so going back takes a minute.',
+            follow:
+              'The provider retires the old model in 60 days, and the new one scores a little lower. What now?',
+          },
+          {
+            ask: 'How do you run it, and what did you trade away?',
+            minutes: 5,
+            points: [
+              'Saw that the gateway itself can now take every feature down, and reduced that risk',
+              'Gave each team a budget with an early warning, and said what happens at the limit',
+              'Watched time to the first word, errors, tokens and cost per feature',
+              'Watched quality too, because a wrong answer looks healthy to a server monitor',
+              'Named one tradeoff and what would make you change it',
+            ],
+            model:
+              'My biggest risk is my own service. If it’s down, all 12 features are. So it runs in three zones with little state of its own, and changes reach 1% of traffic first. If the store for budgets is down, I let urgent calls through with a rough limit in each server. Every team has a monthly budget. At 80% they get a warning. At 100%, background work stops and drafts continue, but someone on that team gets a call. A daily limit per feature catches a loop that calls the model all night. The dashboard shows time to the first word, errors, tokens and cost for each feature, plus the share of drafts that agents use. When that share drops and all servers look fine, the answers got worse. My tradeoff is one more hop and one more team to depend on, for one place to control cost and outages. With two features and one provider, I’d use a small shared library instead.',
+            follow: 'A customer asks you to delete everything about them. Where do you have to look?',
+          },
+        ],
+        hint: 'Stuck? Follow one draft and ask at each stop what it costs, what happens when it’s late and what happens when it’s wrong.',
+        takeaway:
+          'Count tokens, test the backup before you need it, and measure whether the answers are any good.',
       }),
       round({
         id: 'scale-ledger',
@@ -1003,7 +1173,7 @@ sum                    0`,
               'Asked about currencies, history or who needs reports',
             ],
             model:
-              'Four things happen: a customer pays, we take a fee, a worker gets a payout, and sometimes there’s a refund. The ledger records who owes what. Three rules always hold. Every movement adds up to zero, so money never appears from nowhere. Entries are never changed or deleted. We correct a mistake with a new entry. And a repeated request never moves money twice. Card numbers stay with a payment provider, so we never hold that data. I’ll assume one currency at first, with a currency field on each entry. How long do we keep history? I’ll plan for seven years and check that with finance. I leave out taxes, invoices and fraud checks.',
+              'Four things happen: a customer pays, we take a fee, a worker gets a payout, and sometimes there’s a refund. The ledger records who owes what. Three rules always hold. Every movement adds up to zero, so money never appears from nowhere. Entries are never changed or deleted. We correct a mistake with a new entry. And a repeated request never moves money twice. Card numbers stay with a payment provider, so we never hold that data. I’ll assume one currency at first, with a currency field on each entry. How long do we keep history? I’ll plan for seven years and check that with finance. I leave out taxes, invoices and fraud checks. The card provider’s own fee would be one more entry, and I’d add it early.',
           },
           {
             ask: 'Estimate the size and describe the API.',
@@ -1027,9 +1197,10 @@ sum                    0`,
               'Prevented a payout above the balance, even with two requests at once',
               'Kept the call to the bank or provider outside the database transaction',
               'Showed the payout as pending until it’s confirmed',
+              'Senior: said which lock or isolation level makes this safe, and why a plain transaction may not',
             ],
             model:
-              'There are three tables: accounts, transfers and entries. For a $100 repair, the provider reports a successful payment. In one transaction, I save the transfer with its key, three entries and the new balances. The provider owes us 10,000 cents, we owe the worker 8,800, and 1,200 is our fee. On Friday the payout runs. In one transaction, I lock the worker’s account, check the balance and move 8,800 to a “payouts on the way” account, with an outbox entry. Two payouts can’t both pass, because the second one waits for the lock and then sees a balance of zero. After that, a worker process calls the bank with the transfer id as its key. When the bank confirms, a second transfer clears “on the way.” If the bank rejects it, a new transfer puts the money back on the worker’s account.',
+              'There are three tables: accounts, transfers and entries. For a $100 repair, the provider reports a successful payment. In one transaction, I save the transfer with its key, three entries and the new balances. The provider owes us 10,000 cents, we owe the worker 8,800, and 1,200 is our fee. On Friday the payout runs. In one transaction, I lock the worker’s account, check the balance and move 8,800 to a “payouts on the way” account, with an outbox entry. Two payouts can’t both pass, because the second one waits for the lock and then sees a balance of zero. The lock matters. At PostgreSQL’s default level, both could read 8,800 before either one writes. Serializable transactions with a retry would work too. After that, a worker process calls the bank with the transfer id as its key. When the bank confirms, a second transfer clears “on the way.” If the bank rejects it, a new transfer puts the money back on the worker’s account. That can happen days later, even after a confirmation, so a returned payout has its own entries.',
           },
           {
             ask: 'Go deep: every payment touches your fee account. And how do you know that the ledger is right?',
@@ -1042,7 +1213,7 @@ sum                    0`,
               'Senior: said how differences are handled, by whom, and with which kind of entry',
             ],
             model:
-              'Every payment updates the fee balance, so at 230 a second they all wait for the same row. Nobody spends from that account, so its balance needn’t be exact at every moment. I only add the entry during the payment, and a job adds up the balance every minute. If we did need it live, I’d split it into 16 sub-accounts, choose one at random and sum them when reading. Worker accounts stay exact, because payouts depend on them. To know that it’s right, I run three checks. Every transfer adds up to zero, and that’s checked when it’s written. Each night, balances are compared with the sum of their entries. And every day, our entries are matched with the provider’s report, line by line. Differences go on a list for a person in finance. They’re corrected with a new entry, a reason and a name.',
+              'Every payment updates the fee balance, so they all wait for the same row. If each one holds it for 5 milliseconds, the limit is 200 a second, and our peak is 230. Nobody spends from that account, so its balance needn’t be exact at every moment. I only add the entry during the payment, and a job adds up the balance every minute. If we did need it live, I’d split it into 16 sub-accounts, choose one at random and sum them when reading. Worker accounts stay exact, because payouts depend on them. To know that it’s right, I run three checks. Every transfer adds up to zero, and that’s checked when it’s written. Each night, balances are compared with the sum of their entries. And every day, our entries are matched with the provider’s report, line by line. Differences go on a list for a person in finance. They’re corrected with a new entry, a reason and a name.',
           },
           {
             ask: 'What can fail, how do you grow and what are your tradeoffs?',
@@ -1055,7 +1226,7 @@ sum                    0`,
               'Senior: described how to split the data later, and what gets harder',
             ],
             model:
-              'If the bank doesn’t answer, the payout stays pending. We ask for its status with the same key and only send again if they never got it. The database has a second copy that confirms each write before we do, so losing one machine loses no confirmed entry. That costs a few milliseconds, and here it’s worth it. If both are down, we stop and the provider’s reports wait. Better late than wrong. Few people can create a manual entry, a second person approves it, and everything is logged. I’d alert on failed checks, payouts that stay pending for more than a day and any entry without a match. To grow, I’d move old entries to cheaper storage first. Later I could split by worker. Then one transfer can touch two databases, and I’d need a saga with accounts for money on the way. I’d avoid that for as long as one database is enough.',
+              'If the bank doesn’t answer, the payout stays pending. We ask for its status with the same key and only send again if they never got it. The database has two copies in other buildings, and one of them must have each write before we confirm it. So losing one machine loses no confirmed entry and doesn’t stop us. That costs a few milliseconds, and here it’s worth it. If no copy can confirm, we stop and the provider’s reports wait. Better late than wrong. Few people can create a manual entry, a second person approves it, and everything is logged. I’d alert on failed checks, payouts that stay pending for more than a day and any entry without a match. To grow, I’d move old entries to cheaper storage first. Later I could split by worker. Then one transfer can touch two databases, and I’d need a saga with accounts for money on the way. I’d avoid that for as long as one database is enough.',
           },
         ],
         hint: 'Stuck? Write the entries for one payment. If they don’t add up to zero, something is missing.',

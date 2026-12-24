@@ -1,6 +1,6 @@
 # Interview coverage
 
-What Local Waypoint covers for interviews at product companies, what it leaves out and what can go out of date. Last review: December 21, 2026, version 3.2.0. Run `npm run content` for the current numbers.
+What Local Waypoint covers for interviews at product companies, what it leaves out and what can go out of date. Last review: December 24, 2026, version 3.3.0. Run `npm run content` for the current numbers.
 
 No course can promise complete coverage. Companies change their process, and two teams at one company can ask different things. Ask your recruiter what each round looks like.
 
@@ -11,6 +11,8 @@ No course can promise complete coverage. Companies change their process, and two
 | Round                                     | Front-end & UX | Design systems | Creative | Web & marketing | AI & delivery | Management |
 | ----------------------------------------- | -------------- | -------------- | -------- | --------------- | ------------- | ---------- |
 | Coding with data structures               | ●              | –              | –        | –               | ●             | –          |
+| Coding in Python                          | –              | –              | –        | –               | ●             | –          |
+| Back-end system design                    | –              | –              | –        | –               | ●             | ●          |
 | JavaScript utilities and async            | ●              | –              | –        | –               | ◐             | –          |
 | UI coding in React                        | ●              | ●              | ●        | –               | –             | –          |
 | CSS, browser, performance, security       | ●              | ●              | ●        | ●               | –             | –          |
@@ -30,10 +32,24 @@ Version 3.2.0 adds four roles:
 | Round                                  | Back end | HR  | Operations | Program |
 | -------------------------------------- | -------- | --- | ---------- | ------- |
 | Coding, common and harder patterns     | ●        | –   | –          | –       |
-| API, data and system design            | ●        | –   | –          | –       |
+| Coding in Python                       | ●        | –   | –          | –       |
+| APIs and data storage                  | ●        | –   | –          | –       |
+| Back-end system design                 | ●        | –   | –          | –       |
 | SQL on sample tables                   | ●        | –   | ●          | ◐       |
 | Role questions and a spoken mock round | ◐        | ●   | ●          | ●       |
 | First 90 days, stories, job search     | ●        | ●   | ●          | ●       |
+
+Version 3.3.0 adds practice that every role can open:
+
+| Where                       | What you can practice                                                                                              | What it can’t do                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Problems                    | 85 original coding problems in 14 patterns: 20 warm-ups, 49 standard and 16 hard. JavaScript, TypeScript or Python | Fewer than large online banks. No list of what a certain company asks                                                  |
+| Python                      | 14 lessons and every problem, run by a small interpreter written for this app                                      | Part of the language and of the standard library. No `pip`, no files. Speed differs from real Python                   |
+| Interview room              | Every spoken mock round and timed coding, with a clock, follow-up questions and a scorecard                        | The interviewer follows a script. It doesn’t understand your voice, and you score your own spoken answers              |
+| Rounds with an AI assistant | Six projects where an assistant suggests changes, some of them wrong                                               | The assistant is scripted. You pick prepared requests, so it doesn’t train free prompting                              |
+| Interview plan              | A schedule built from your date and a pasted job ad                                                                | It matches words from the ad. It can’t know what this company will ask                                                 |
+| Story bank                  | Write, tag, trim and rehearse your own stories                                                                     | The notes check structure and length. They can’t tell whether a story is convincing                                    |
+| Back-end system design      | 12 lessons and 6 mock rounds: links, notifications, a feed, tickets, a shared AI gateway and a payment ledger      | No drawing board and no running system. You compare your answer with one sample, and other designs can be just as good |
 
 The full course opens every module to every role. A front-end engineer who applies to an AI company can add _Building with AI models_ at any time.
 
@@ -46,6 +62,8 @@ The full course opens every module to every role. A front-end engineer who appli
 | UI coding rounds                | Tabs, table, pagination, tree, undo, custom hook, optimistic update, error boundary, rendering, autocomplete                                                          | –                   |
 | Browser, CSS & web security     | Cascade, flex overflow, stacking, script loading, bundle size, layout loops, sessions, CORS, CSRF, XSS                                                                | –                   |
 | Front-end system design rounds  | Scope, estimates, data shape, long feeds, live updates, chat, uploads, offline work, backend basics                                                                   | Photo feed          |
+| Back-end system design rounds   | Scope, capacity, storage choice, caching, indexes and search, consistent hashing, replication and failover, outbox and saga, queues, fan-out, rate limits, breakers   | Six rounds          |
+| Python for interviews           | Slices, dictionaries, sets, sorting, default arguments, Counter, heapq, classes, errors, cost of a line                                                               | –                   |
 | Component library depth         | Contrast, token references, compound parts, controlled state, versions, adoption                                                                                      | Select API          |
 | Creative coding & motion        | Range mapping, timing, pointer smoothing, canvas, before/after slider, rendering choices, frame budget                                                                | Project talk        |
 | Product sense & metrics         | Problem, success measure, sudden drop, RICE, sample size, confidence range, cohorts, conflicting metrics, scope, critique                                             | Product case        |
@@ -63,21 +81,26 @@ The full course opens every module to every role. A front-end engineer who appli
 - AI reviewers read 128 of the 140 new lessons for wrong facts, unclear questions and options that could also be right. Twelve were added after that and still need a second reader: `llm-hybrid`, `llm-loop`, `product-size`, `product-cohort`, `case-sso`, `case-private`, `people-exit`, `people-hire`, `people-remote`, `people-layoff`, `loop-gap` and `loop-timing`.
 - No interviewer or hiring manager has reviewed the lessons yet.
 - The 105 lessons, 260 questions, 24 arcade levels and 45 company situations of version 3.2.0 were checked by scripts and by the author’s own review. No second reader, HR professional or lawyer has reviewed them.
+- For version 3.3.0, a second AI reviewer worked through all 9 lessons in _APIs & data storage_ and all lessons and rounds in _Back-end system design_. Every option was chosen, and every sample solution, 15 other right answers and 25 typical mistakes were run. `tests/check-scale.cjs` keeps those cases and recalculates 25 numbers from the sample answers.
+- The claims in those two modules about isolation levels, locks, replication, quorums, retries, queues, idempotency keys, caching and token limits were compared with documentation from PostgreSQL, AWS, Stripe, Cassandra, Microsoft, Google’s SRE workbook, OpenAI and Anthropic. Load figures and prices in the rounds are assumptions, not measurements.
+- That review added a lesson on replication and a round on an AI gateway. Nobody but their author has read these two yet. No working back-end interviewer has reviewed the module.
 - Links were opened by a script on December 21, 2026. Four older ones refuse automated visits, so check those by hand: two Contentful help pages, one from Microsoft Research and one from the Center for Creative Leadership.
 
 The choice of rounds follows public hiring guides: [Amazon front-end](https://atoz.amazon/en-us/jobs/hiring-process/interview-prep/front-end-engineer) and [Amazon manager](https://atoz.amazon/en-us/jobs/hiring-process/interview-prep/software-development-manager) preparation, [Meta front-end](https://metacareers.com/FEE-prep-initial), [Atlassian design](https://www.atlassian.com/company/careers/resources/interviewing/design), [Asana on hiring managers](https://asana.com/inside-asana/hiring-engineering-managers-interview-process) (2019), [Ashby’s component API challenge](https://www.ashbyhq.com/resources/react-component-api-challenge) (2020) and third-party guides to forward-deployed roles, such as [this one](https://www.aced.io/courses/forward-deployed-engineering/intro-fde-interviews/fde-loop). Forward-deployed roles have few official sources, so treat that path as the least certain. The questions and scenarios are original. None are copied from a company.
 
 ## What is missing
 
-- **The hardest algorithms.** _Harder coding patterns_ covers heaps, topological sort, backtracking, tries, union-find and dynamic programming once each. Add a larger question bank if your loop is heavy on algorithms.
-- **Languages other than JavaScript, TypeScript and SQL.** Python and Java are common in back-end and delivery interviews. Meta’s guide doesn’t list plain JavaScript.
-- **A real database or server.** SQL runs on a small engine in the browser. API lessons test functions, not a running service.
+- **A very large question bank.** The 16 hard problems cover the usual patterns. Rarer topics, such as segment trees or advanced string matching, have no lesson. Add another bank if your loop is heavy on algorithms.
+- **Languages other than JavaScript, TypeScript, Python and SQL.** Java, Go, C++ and C# are common in back-end interviews and aren’t here. Before an interview in Python, also run a few programs in real Python.
+- **A real database or server.** SQL runs on a small engine in the browser. API and system design lessons test functions, not a running service. Lock waits, slow replicas and a real failover have to be practiced elsewhere.
+- **Parts of back-end design.** Stream processing, data warehouses, consensus algorithms, service meshes, Kubernetes, multi-region writes, gRPC and GraphQL get a mention at most. Video streaming, maps, file sync and collaborative editing have no back-end round.
+- **Staff-level design.** Points marked “Senior” go beyond a working design. Leading a design across many teams or several years isn’t covered.
 - **Internal company guides.** Onboarding material at Amazon, Apple, Google, Meta and Netflix isn’t public. No public preparation guide was found for their HR, operations or area manager interviews. Google’s careers pages couldn’t be read. **Careers → What was read** lists every page that was.
-- **Machine learning.** No training, fine-tuning or math. The AI module is about products built on existing models.
+- **Machine learning.** No training, fine-tuning or math. The AI module and the AI gateway round are about products built on existing models. Serving your own models on GPUs isn’t covered.
 - **Accessibility and internationalization rounds.** Both run through many lessons, without a mock round of their own.
 - **Native mobile, 3D and shaders.** Not covered.
 - **Recruiting outside the United States.** Offer, layoff and pay lessons describe US practice.
-- **A real listener.** Mock rounds rely on your own scoring. Nothing here can judge tone, clarity or a live follow-up. Practice with a person too.
+- **A real listener.** Mock rounds rely on your own scoring. The interview room asks follow-ups from a list. Nothing here can judge tone, clarity or whether your design holds up. Practice with a person too.
 
 ## What can go out of date
 
@@ -91,6 +114,8 @@ The **Careers** page quotes hiring guides and 2027 surveys read on December 21, 
 | AI use in interviews                   | Ask about the AI rules | Each company sets its own, often per round |
 | Prompt injection and tool guidance     | AI module              | OWASP list and provider features           |
 | Agents, caching, structured output     | AI module              | Provider features and prices               |
+| Token limits, repeated-input discounts | AI gateway round       | Provider limits and prices                 |
+| Default isolation and replication      | Back-end design        | Database versions and settings             |
 | React Compiler, error boundaries, refs | UI rounds, library     | React releases                             |
 | Cookies, CSRF headers                  | Browser module         | Browser defaults                           |
 | Consent and indexing                   | Marketing module       | Regional rules and Google’s documentation  |

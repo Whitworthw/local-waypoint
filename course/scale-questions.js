@@ -92,4 +92,47 @@ export default [
     ['Add a correcting entry', 'Update the row and note the date', 'Delete the row and insert it again'],
     'Entries are never changed. The history shows both the mistake and the correction.',
   ],
+  [
+    'scale-copies',
+    'The main database confirms writes before any replica has them. It dies. What can happen?',
+    null,
+    [
+      'The last confirmed writes are lost',
+      'Nothing, replicas have everything',
+      'All older data is lost too',
+    ],
+    'The copies were a moment behind. Wait for one of them before you confirm, if that loss isn’t acceptable.',
+  ],
+  [
+    'scale-copies',
+    'You have 3 copies and write to 2. How many must a read ask to be sure to meet the latest confirmed write?',
+    null,
+    ['2', '1', '3'],
+    '2 + 2 is more than 3, so the two groups share at least one copy.',
+  ],
+  [
+    'scale-store',
+    'Two transactions each count 19 of 20 places, then each add a booking. What can happen at the default level in PostgreSQL?',
+    null,
+    ['21 bookings', 'Exactly 20 bookings, always', 'Both bookings are refused'],
+    'Neither one sees the other’s new row. Lock the class, use a conditional update, or use serializable and retry.',
+  ],
+  [
+    'scale-models',
+    'An AI draft uses 3,000 tokens in and 300 out. A million cost $1 in and $5 out. What does one draft cost?',
+    null,
+    ['$0.0045', '$0.0033', '$0.0165'],
+    '$0.003 for the input plus $0.0015 for the output. Count both, because their prices differ.',
+  ],
+  [
+    'scale-models',
+    'An AI provider fails halfway through a streamed answer. What does a safe default look like?',
+    null,
+    [
+      'Keep the partial text, mark it and offer to try again',
+      'Let another model finish the sentence unseen',
+      'Remove the text and start over without a word',
+    ],
+    'The person may be reading already. A silent switch can contradict what they just read.',
+  ],
 ]
