@@ -10,7 +10,7 @@ Get ready for a job in engineering, data, design, operations or HR in 2027. Turn
 
 That’s it. The course works offline. You can skip Node.js, Git, accounts and API keys. Use a current desktop browser with JavaScript and local storage enabled.
 
-![Local Waypoint learning path with lesson times, milestones and progress](docs/learning-path.png)
+![Local Waypoint home page with a role choice, short exercises and the course outline](docs/learning-path.png)
 
 ## Where to start
 
