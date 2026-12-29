@@ -29,6 +29,13 @@ async function test() {
       await p.getByRole('heading', { name: path.title, exact: true }).waitFor()
       assert.equal(await p.locator('.unit').count(), path.modules.length)
     }
+    await p.goto(base + '#progress')
+    await p.locator('.weekrow').waitFor()
+    const heights = await p.evaluate(() =>
+      [...document.querySelectorAll('.weekrow i')].map((e) => Math.round(e.getBoundingClientRect().top)),
+    )
+    assert.equal(heights.length, 7)
+    assert.equal(new Set(heights).size, 1, 'the seven days stand in one row')
     await p.goto(base + '#learn/team-plan')
     const lesson = lessonById['team-plan']
     for (const c of lesson.cards) await p.getByLabel('Move ' + c.id).selectOption('1')

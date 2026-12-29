@@ -434,7 +434,7 @@ nav a[aria-current]:after {
 }
 
 /* Today */
-.today {
+.panel.today {
   margin-top: 22px;
   padding: 22px 24px;
 }
@@ -864,7 +864,7 @@ p.reply {
   color: var(--quiet);
 }
 @media (max-width: 620px) {
-  .today {
+  .panel.today {
     padding: 17px 16px;
     margin-top: 14px;
   }

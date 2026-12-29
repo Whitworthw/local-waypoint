@@ -19,6 +19,7 @@
 - Search and problem pages reacted to Enter while someone was still composing a Japanese, Chinese or Korean word.
 - Seven lessons had only two checks. They now have three.
 - A Python program that keeps large lists without end could fill several gigabytes. It now stops much earlier.
+- In **This week**, the circle for today sat lower than the other days.
 
 ## 3.3.0
 
