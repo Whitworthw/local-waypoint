@@ -24,12 +24,15 @@ for (const file of [
   include(file, fs.readFileSync(path.join(root, file)))
 include('Local Waypoint.html', portable(site))
 include('Third-party notices.txt', notices())
+include('LICENSE.txt', fs.readFileSync(path.join(root, 'LICENSE')))
 include(
   'Start here.txt',
   `Local Waypoint v${version}
 
 Open "Local Waypoint.html" in a current desktop browser. No account or installation needed.
 Your progress stays in that browser. Use Progress > Save backup now and then.
+About and privacy, at the bottom of each page, says what is stored and can erase it.
+No interviews yet? Try Careers > Resume check. It sends nothing.
 
 Update to a newer version
 1. In your current copy, choose Progress > Save backup. The file holds the course and the practice lab.
@@ -50,7 +53,9 @@ The AI tutor sends your question, work and recent discussion to OpenAI and uses 
 Use sample data. Keep keys, private work and personal details out of answers and reports.
 Run node start.cjs --help for other options.
 
-For personal learning. The included dependencies have their own licenses.
+License: MIT for the code, CC BY-NC 4.0 for the lessons. See LICENSE.txt.
+Included libraries, icons and fonts have their own licenses in Third-party notices.txt.
+Practice only. No legal, financial or medical advice, and no promise of a job.
 `,
 )
 const out = path.join(root, 'artifacts')

@@ -106,6 +106,7 @@ ORDER BY month`,
         tests: [
           ['Months run from oldest to newest', rows('month') + '==="2026-12,2027-01,2027-02"'],
           ['Counts paid orders only', rows('revenue') + '==="40,410,25"'],
+          ['Two columns: month and revenue', 'Object.keys(result[0]).sort().join()==="month,revenue"'],
         ],
         hint: 'Remove refunds and pending orders in `WHERE`, before the grouping happens.',
         takeaway: 'Filter first, then group, then calculate.',
@@ -182,6 +183,7 @@ ORDER BY name`,
         tests: [
           ['Includes Femi, whose country is missing', 'result.some(r=>r.name==="Femi")'],
           ['Returns Ada, Dana and Femi', rows('name') + '==="Ada,Dana,Femi"'],
+          ['Leaves out everyone in the US', '!result.some(r=>["Bram","Chidi","Emi"].includes(r.name))'],
         ],
         hint: 'Add a second condition with `OR`.',
         takeaway:

@@ -1900,6 +1900,65 @@ export const bank = {
       'Each can answer several questions if you change the focus.',
     ],
   ],
+  find: [
+    [
+      'find-ask',
+      'Who can help most with a referral?',
+      null,
+      [
+        'A former colleague who works there',
+        'Your best friend at another company',
+        'The head of the company',
+      ],
+      'They’ve seen your work, and they know the team.',
+    ],
+    [
+      'find-ask',
+      'When do you ask for a referral?',
+      null,
+      ['Before you apply', 'After the first rejection', 'In the interview'],
+      'Some companies only count it if it comes first.',
+    ],
+    [
+      'find-profile',
+      'What belongs in a LinkedIn headline?',
+      null,
+      ['The job you want and your skills', 'A motivational quote', '“Open to opportunities”'],
+      'Recruiters search for titles and skills.',
+    ],
+    [
+      'find-scam',
+      '“Pay $150 for the training. You’ll get it back later.” What do you do?',
+      null,
+      ['Stop, it’s a scam', 'Pay, because it’s refunded', 'Ask for a discount'],
+      'Honest employers never ask you to pay to get a job.',
+    ],
+    [
+      'find-scam',
+      'How do you check whether a recruiter is real?',
+      null,
+      [
+        'Look the job up on the company’s website',
+        'Call the number in their message',
+        'Look at their profile picture',
+      ],
+      'Find the address or number yourself. The message can lie about both.',
+    ],
+    [
+      'find-message',
+      'What do you ask a stranger for in the first message?',
+      null,
+      ['One answer that takes two minutes', 'A referral', 'An hour of their time'],
+      'Small and clear gets an answer.',
+    ],
+    [
+      'find-track',
+      'Nobody has answered your application. What now?',
+      null,
+      ['One reminder after about a week', 'A message every day', 'Never write to them'],
+      'One friendly reminder is normal. Then go on with the others.',
+    ],
+  ],
   loop: [
     [
       'loop-resume',

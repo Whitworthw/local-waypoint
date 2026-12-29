@@ -134,6 +134,10 @@ function App() {
           'Match each owner to the right title',
           `qa("article p").map(el => el.textContent.trim()).join("|") === "Kai|Jo"`,
         ],
+        [
+          'Each article holds one title and one owner',
+          `qa("article").length === 2 && qa("article").every(a => a.querySelectorAll("h2").length === 1 && a.querySelectorAll("p").length === 1)`,
+        ],
       ],
       takeaway: 'A component owns the layout. Its caller supplies the content.',
       docs: reactDocs('passing-props-to-a-component'),
@@ -1214,6 +1218,10 @@ npm run dev`,
       tests: [
         ['Give the screen a Project board heading', `q("main h1")?.textContent.trim() === "Project board"`],
         ['Reserve an empty section for the cards', `q("main section.cards")?.childElementCount === 0`],
+        [
+          'Only one main area and one section for cards',
+          `qa("main").length === 1 && qa(".cards").length === 1`,
+        ],
       ],
       takeaway:
         'The editor checks the component. To verify the local project, save an edit and watch the page update in your browser.',
@@ -1255,6 +1263,10 @@ function App() {
         [
           'Show the matching status on each card',
           `qa(".cards article span").map(el => el.textContent.trim()).join("|") === "open|done|done|open"`,
+        ],
+        [
+          'One article for each project',
+          `qa(".cards article").length === 4 && qa(".cards article").every(a => a.querySelector("h2") && a.querySelector("span"))`,
         ],
       ],
       takeaway: 'Add another row locally. A reusable card should render it without another line of JSX.',

@@ -1,6 +1,6 @@
 # Local Waypoint
 
-Get ready for a job in engineering, data, design, operations or HR in 2027. Turn a job ad into a daily plan, learn in short lessons, solve coding problems and rehearse a real interview round. It all works offline in the browser on your computer.
+Get ready for a job in engineering, data, design, operations or HR in 2027. Compare your résumé with a job ad, turn the ad into a daily plan, learn in short lessons, solve coding problems and rehearse an interview round. It all works offline in the browser on your computer. It’s free, without an account, ads or tracking.
 
 **[Download Local Waypoint for Mac, Windows or Linux](https://github.com/Whitworthw/local-waypoint/releases/latest/download/local-waypoint.zip)** · [Release notes and checksum](https://github.com/Whitworthw/local-waypoint/releases/latest)
 
@@ -17,6 +17,8 @@ That’s it. The course works offline. You can skip Node.js, Git, accounts and A
 | If you have…                         | Try…                                                                                                                              |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
 | An interview coming up               | **Careers → Interview plan**. Add the date and paste the job ad. You get one next step a day, and it shows what doesn’t fit.      |
+| A job ad and a résumé                | **Careers → Résumé check** shows what the ad asks for that your résumé doesn’t say, and which lines are weak. It sends nothing.   |
+| No interviews yet                    | The module **Find the job**: LinkedIn, referrals, messages that get answers and fake offers.                                      |
 | 1 minute                             | **Practice → Micro tests → 60-second check** asks five questions and brings back what you missed.                                 |
 | 5 minutes                            | One lesson, or one level of **Comet Coder**.                                                                                      |
 | 10 minutes                           | **Practice → Coding problems**. Solve one in JavaScript, TypeScript or Python, with hints when you’re stuck.                      |
@@ -27,7 +29,7 @@ That’s it. The course works offline. You can skip Node.js, Git, accounts and A
 | A role in mind                       | **Careers** shows what eleven roles need, how large companies test them and what to practice first.                               |
 | An idea to try                       | **Practice → Playground** runs your own HTML, CSS, JavaScript, React or TypeScript.                                               |
 
-The full course has 45 modules, 413 lessons, 301 micro-test questions, 90 coding problems and 430 extra JavaScript drills. Pick a role to change the order and scope. A lesson you pass counts everywhere it appears. HR, operations, planning and marketing paths keep coding practice out of the way.
+The full course has 46 modules, 421 lessons, 308 micro-test questions, 90 coding problems and 430 extra JavaScript drills. Pick a role to change the order and scope. A lesson you pass counts everywhere it appears. HR, operations, planning and marketing paths keep coding practice out of the way.
 
 | Role path                  | What you’ll practice                                                               | Interview practice                                                                             |
 | -------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -42,13 +44,20 @@ The full course has 45 modules, 413 lessons, 301 micro-test questions, 90 coding
 | Business & operations      | Processes, service levels, incidents, forecasts, unit costs and SQL                | An operations mock round, customer cases, product sense                                        |
 | Program & product planning | Goals, breaking work down, dependencies, risks, status and written decisions       | A planning mock round, product sense                                                           |
 
-Every path also has behavioral stories and the job search, from the résumé to the offer. No course covers every interview. The [coverage map](docs/coverage.md) shows what is in here, what is missing and which facts can go out of date.
+Every path also has behavioral stories and the job search, from the first application to the offer. Pay, offer and layoff lessons describe US practice. The app is in English, and your browser’s translation works with it. No course covers every interview. The [coverage map](docs/coverage.md) shows what is in here, what is missing and which facts can go out of date.
+
+## Check your résumé against a job ad
+
+Paste both, or open a Word file. You see what the ad asks for that a reader can’t find in your résumé, where you use another word for it, and which lines don’t say what you did. There’s no score, because no app can know what a company’s software or recruiter will decide. The text stays in your browser.
+
+![Résumé check with missing skills on the left and lines to sharpen on the right](docs/resume.png)
 
 ## Practice the real thing
 
 - **Python runs in your browser, offline**, in a small interpreter written for this app. It covers the parts used in interviews, not the whole language or its packages. The [engine guide](docs/python.md) lists what it leaves out.
 - **The interviewers and the AI assistant are scripted.** They don’t call an AI service. They follow rules, so treat a scorecard as practice feedback and do at least one round with a real person.
-- **Job ads, stories and recordings stay with you.** The app sends none of them anywhere. Recordings are gone when you leave the page. Stories and your plan are part of a backup, so review a backup before you share it.
+- **Your résumé, job ads, stories and recordings stay with you.** The app sends none of them anywhere. Recordings are gone when you leave the page. Your résumé, stories and plan are part of a backup, so review a backup before you share it.
+- **You can erase everything.** **About and privacy** lists what is stored and has a button that deletes it.
 
 ## Built for a busy or restless mind
 
@@ -122,7 +131,7 @@ npm ci
 npm start
 ```
 
-Open the printed local address. For the hidden key prompt, use `npm run setup` instead of `npm start`. To update a checkout, use `git pull` and `npm ci`. See the [development guide](docs/development.md) for tests and the release build, and [Edit and add lessons](docs/content.md) for the content.
+Open the printed local address. For the hidden key prompt, use `npm run setup` instead of `npm start`. To update a checkout, use `git pull` and `npm ci`. See the [development guide](docs/development.md) for tests and the release build, the [coding standards](docs/standards.md), and [Edit and add lessons](docs/content.md) for the content. `npm run web` builds an edition for a website that also works on phones. [Contributing](CONTRIBUTING.md) says how to report a mistake, and [Security](SECURITY.md) how to report a weakness.
 
 ## Troubleshooting
 
@@ -134,4 +143,6 @@ Open the printed local address. For the hidden key prompt, use `npm run setup` i
 
 ## Use and credits
 
-You’re welcome to download, run and adapt the project locally for your own learning. The exercises use fictional scenarios and original practice prompts. Product names describe tools you can study. The included libraries, icons and fonts retain their own licenses in **Third-party notices.txt** inside the ZIP.
+The code is under the MIT license. The lessons, questions and other texts are under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): share and adapt them with credit, but don’t sell them. [LICENSE](LICENSE) has the details. The included libraries, icons and fonts keep their own licenses, listed in **Third-party notices.txt** inside the ZIP and in the app.
+
+The exercises use fictional scenarios and original practice prompts. Company and product names describe public hiring guides and tools you can study. This project isn’t connected to those companies or endorsed by them. It’s practice, not legal, financial or medical advice, and it can’t promise a job.

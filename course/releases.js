@@ -1,6 +1,16 @@
 // What changed, newest first, in a learner's words. The first entry must match package.json.
 export const releases = [
   {
+    version: '3.4.0',
+    notes: [
+      '8 new lessons on finding the job: LinkedIn, referrals, messages that get answers and fake job offers.',
+      'Résumé check: compare your résumé with a job ad. Nothing leaves your computer.',
+      'About and privacy: what is stored, who made what, and a button that erases everything.',
+      'Your browser can translate the app without freezing pages.',
+      'With a keyboard, nothing hides under the menu bar on a phone anymore.',
+    ],
+  },
+  {
     version: '3.3.0',
     notes: [
       '37 new lessons: back-end system design from capacity to failure, and Python for interviews.',

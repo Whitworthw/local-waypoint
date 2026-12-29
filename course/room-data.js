@@ -407,6 +407,12 @@ export const followUps = {
     'How did your manager react?',
     'What would have to change for you to stay?',
   ],
+  'find-round': [
+    'Robin asks: “Why do you want to leave your job?” What do you say?',
+    'Robin’s answer sounds like a lot of overtime. How do you ask about it?',
+    'Robin asks what you’re not good at yet. What do you say?',
+    'Robin says that they’d rather not refer you. How do you react?',
+  ],
   'loop-round': [
     'They say: “I need an answer by tomorrow.” What now?',
     'They ask: “What’s the lowest number you’d accept?” What do you say?',
@@ -574,6 +580,12 @@ export const moreFollowUps = {
     'How do you make sure that it doesn’t happen again next month?',
     'How did you find the time for it?',
     'We might have the same problem here. How would you notice early?',
+  ],
+  'find-round': [
+    'Robin says that the job may already be taken. How do you go on?',
+    'Robin gives very short answers. What do you ask next?',
+    'Robin asks what you earn now. What do you say?',
+    'Robin wants to talk longer, but the 15 minutes are over. What do you do?',
   ],
   'loop-round': [
     'They ask whether you have other offers, and you don’t. What do you say?',
@@ -812,6 +824,28 @@ export const facts = {
     [
       'who|contact|warehouse team|technical',
       'The warehouse has its own technical team. The director can bring them into the call.',
+    ],
+  ],
+  'find-round': [
+    [
+      'last week|day|usual\\w*|typical|plan\\w*',
+      'About half of my week goes as planned. Last week I fixed the settings page and reviewed a lot of code.',
+    ],
+    [
+      'hard\\w*|difficult|challeng\\w*|worst|frustrat\\w*',
+      'Decisions take long, because three teams share the same pages. You have to like talking to people.',
+    ],
+    [
+      'well|success\\w*|good at|stand out|differently',
+      'They ask early, and they write down what they learn. The next person has it easier.',
+    ],
+    [
+      'interview\\w*|process|steps|rounds|hiring',
+      'A call with a recruiter, a practical task, and then half a day with the team.',
+    ],
+    [
+      'refer\\w*|recommend\\w*|who else|someone else',
+      'I can pass your name on. You should also talk to Mina, who leads the team.',
     ],
   ],
   'loop-round': [

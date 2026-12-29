@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.4.0
+
+### Added
+
+- 8 lessons and 7 micro-test questions in a new module, **Find the job**: where to apply, a LinkedIn profile, showing your work, referrals, messages, fake offers, follow-ups and a mock conversation.
+- **Careers → Résumé check**: paste a résumé or open a .docx file and compare it with a job ad. It finds missing words and weak lines, gives no score and sends nothing.
+- **About and privacy**: what the app stores, the licenses and a button that erases everything it saved.
+- A license: MIT for the code, CC BY-NC 4.0 for the lessons.
+- A web edition that works on phones and offline, for anyone who wants to host the app: `npm run web`.
+- A recovery screen that offers a backup if a page fails.
+- [Coding standards](docs/standards.md) with a linter, an accessibility check of 68 views, checks for browser translation and a workflow that runs them on each pull request.
+
+### Fixed
+
+- Translating the page in the browser could freeze a page or leave it empty.
+- With a keyboard, the focused button could be hidden under the menu bar on small screens.
+- Search and problem pages reacted to Enter while someone was still composing a Japanese, Chinese or Korean word.
+- Seven lessons had only two checks. They now have three.
+
 ## 3.3.0
 
 ### Added

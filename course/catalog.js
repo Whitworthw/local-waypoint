@@ -21,6 +21,7 @@ import market from './market.js'
 import cases from './cases.js'
 import people from './people.js'
 import behavioral from './behavioral.js'
+import find from './find.js'
 import search from './job-search.js'
 import typescript from './typescript.js'
 import patterns from './patterns.js'
@@ -81,6 +82,7 @@ const order = [
   'cases',
   'people',
   'behavioral',
+  'find',
   'loop',
 ]
 // If a lesson must get a new id, map the old one here: { 'old-id': 'new-id' }.
@@ -110,6 +112,7 @@ const all = [
   ...cases,
   ...people,
   ...behavioral,
+  ...find,
   ...search,
   ...typescript,
   ...patterns,
@@ -180,6 +183,7 @@ export const paths = [
       'design',
       'product',
       'behavioral',
+      'find',
       'loop',
     ],
   ],
@@ -205,6 +209,7 @@ export const paths = [
       'browser',
       'design',
       'behavioral',
+      'find',
       'loop',
     ],
   ],
@@ -228,6 +233,7 @@ export const paths = [
       'browser',
       'product',
       'behavioral',
+      'find',
       'loop',
     ],
   ],
@@ -250,6 +256,7 @@ export const paths = [
       'product',
       'browser',
       'behavioral',
+      'find',
       'loop',
     ],
   ],
@@ -280,6 +287,7 @@ export const paths = [
       'scale',
       'product',
       'behavioral',
+      'find',
       'loop',
     ],
   ],
@@ -305,6 +313,7 @@ export const paths = [
       'design',
       'scale',
       'behavioral',
+      'find',
       'loop',
     ],
   ],
@@ -336,6 +345,7 @@ export const paths = [
       'design',
       'scale',
       'behavioral',
+      'find',
       'loop',
     ],
   ],
@@ -352,6 +362,7 @@ export const paths = [
       'program',
       'assistants',
       'behavioral',
+      'find',
       'loop',
       'analysis',
     ],
@@ -373,6 +384,7 @@ export const paths = [
       'product',
       'cases',
       'behavioral',
+      'find',
       'loop',
     ],
   ],
@@ -393,6 +405,7 @@ export const paths = [
       'assistants',
       'product',
       'behavioral',
+      'find',
       'loop',
     ],
   ],

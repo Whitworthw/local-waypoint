@@ -23,13 +23,14 @@ async function test() {
   for (const [entry, bytes] of Object.entries(archive)) {
     assert.match(
       entry,
-      /^Local Waypoint\/(dist\/[a-z.0-9]+|server\/[a-z]+\.cjs|start\.cjs|Start here\.txt|Third-party notices\.txt|Local Waypoint\.html)$/,
+      /^Local Waypoint\/(dist\/[a-z.0-9]+|server\/[a-z]+\.cjs|start\.cjs|Start here\.txt|LICENSE\.txt|Third-party notices\.txt|Local Waypoint\.html)$/,
     )
     if (entry.endsWith('/Local Waypoint.html')) fs.writeFileSync(file, bytes)
     if (entry.includes('/dist/')) site[path.basename(entry)] = Buffer.from(bytes)
   }
   const guide = Buffer.from(archive['Local Waypoint/Start here.txt']).toString()
   assert.ok(guide.startsWith('Local Waypoint v' + version) && guide.includes('Update to a newer version'))
+  assert.match(Buffer.from(archive['Local Waypoint/LICENSE.txt']).toString(), /MIT License[\s\S]+AS IS/)
   const browser = await engine.launch()
   const key = 'sk-' + require('node:crypto').randomBytes(24).toString('hex')
   let calls = 0

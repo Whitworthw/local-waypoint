@@ -103,6 +103,10 @@ const layout = {
           'Clear is a keyboard-ready, non-submit button',
           `Array.from(document.querySelectorAll('button[type="button"]')).some(el => !el.disabled && el.tabIndex >= 0 && el.innerText.trim() === 'Clear')`,
         ],
+        [
+          'One field and one button, nothing doubled',
+          `document.querySelectorAll('input').length === 1 && document.querySelectorAll('button').length === 1`,
+        ],
       ],
       takeaway: 'Choose the right HTML first. It gives you useful keyboard behavior for free.',
       docs: mdn('HTML/Reference/Elements/label'),

@@ -187,6 +187,7 @@ const studio = {
           return s===q('[role=status]')&&s.textContent.trim()==='2 saved'&&b===q('button')&&(!canFocus||document.activeElement===b)
         })()`,
         ],
+        ['One button and one status', `qa('button').length===1&&qa('[role=status]').length===1`],
       ],
       hint: '`const [count, setCount] = useState(0)` gives you the number and an updater. Put `setCount(n => n + 1)` in the click handler.',
       takeaway: 'A DOM check can verify the region. Actual announcements still need a listening test.',

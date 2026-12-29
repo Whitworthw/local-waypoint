@@ -155,6 +155,11 @@ function lesson(id, find, replace) {
   )
 }
 lesson('data-reduce', 'sum + (card.minutes ?? 0)', '(sum + card.minutes) || 0')
+lesson('find-track', '>= 7', '> 7')
+lesson('find-track', ' && !item.reminded', '')
+lesson('find-track', 'a.sent - b.sent', 'b.sent - a.sent')
+lesson('find-track', '!item.answered && ', '')
+lesson('find-track', '  return list\n', '  return list.sort((a, b) => a.sent - b.sent)\n')
 lesson('data-find', 'cards.every(c => c.approved)', '!cards.some(c => c.blocked)')
 lesson('data-find', 'cards.find(c => c.id === id)', 'cards.findLast(c => c.id === id)')
 lesson('growth-events', 'ids.add(e.id)', 'if ([...ids].at(-1)?.id !== e.id) ids.add({ id: e.id })')

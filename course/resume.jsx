@@ -265,6 +265,13 @@ function Result({ heading, issues, back, gone }) {
               <ArrowRight size={18} />
             </a>
           )}
+          <a className="panel padded row shortcut" href="#learn/find-ask">
+            <span className="grow">
+              <strong>Before you apply</strong>
+              <small>Find someone who can refer you, in a 7-minute lesson</small>
+            </span>
+            <ArrowRight size={18} />
+          </a>
         </div>
         <div className="stack">
           <section className="panel padded resumeLines">

@@ -50,6 +50,7 @@ import {
   Brain,
   Gamepad2,
   Building2,
+  UserRoundSearch,
 } from 'lucide-react'
 import { passes, records, change } from './progress'
 export const num = (i) => String(i + 1).padStart(2, '0')
@@ -88,6 +89,7 @@ export const icons = {
   cases: Cable,
   people: Users,
   behavioral: MessageSquare,
+  find: UserRoundSearch,
   loop: Route,
   typescript: Type,
   patterns: Binary,

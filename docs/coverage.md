@@ -1,6 +1,6 @@
 # Interview coverage
 
-What Local Waypoint covers for interviews at product companies, what it leaves out and what can go out of date. Last review: December 24, 2026, version 3.3.0. Run `npm run content` for the current numbers.
+What Local Waypoint covers for interviews at product companies, what it leaves out and what can go out of date. Last review: December 29, 2026, version 3.4.0. Run `npm run content` for the current numbers.
 
 No course can promise complete coverage. Companies change their process, and two teams at one company can ask different things. Ask your recruiter what each round looks like.
 
@@ -26,6 +26,7 @@ No course can promise complete coverage. Companies change their process, and two
 | Customer cases and data cleanup           | –              | –              | –        | ◐               | ●             | –          |
 | People, hiring, performance, delivery     | –              | ◐              | –        | –               | –             | ●          |
 | Behavioral stories and project deep dive  | ●              | ●              | ●        | ●               | ●             | ●          |
+| LinkedIn, referrals, fake offers          | ●              | ●              | ●        | ●               | ●             | ●          |
 | Recruiter call, take-home, offer          | ●              | ●              | ●        | ●               | ●             | ●          |
 
 Version 3.2.0 adds four roles:
@@ -52,6 +53,13 @@ Version 3.3.0 adds practice that every role can open:
 | Story bank                  | Write, tag, trim and rehearse your own stories                                                                     | The notes check structure and length. They can’t tell whether a story is convincing                                            |
 | Back-end system design      | 12 lessons and 6 mock rounds: links, notifications, a feed, tickets, a shared AI gateway and a payment ledger      | No drawing board and no running system. You compare your answer with one sample, and other designs can be just as good         |
 
+Version 3.4.0 adds:
+
+| Where        | What you can practice                                                                                           | What it can’t do                                                                                                    |
+| ------------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Résumé check | Compare a résumé with a job ad, find weak lines and rewrite them. Text or .docx                                 | It knows a list of skills and simple rules. It gives no score and can’t tell what a certain company’s software does |
+| Find the job | 8 lessons: where to apply, LinkedIn, showing work, referrals, messages, fake offers, follow-ups, a conversation | It never connects to LinkedIn or a job site                                                                         |
+
 The full course opens every module to every role. A front-end engineer who applies to an AI company can add _Building with AI models_ at any time.
 
 ## What each interview module contains
@@ -73,6 +81,7 @@ The full course opens every module to every role. A front-end engineer who appli
 | Customer engineering cases      | Vague goals, file cleanup, comparing systems, SQL joins, risky requests, single sign-on, private deployment                                                                            | Customer in trouble |
 | Manager interviews              | Performance, letting go, promotion, hiring plan, debrief, senior conflict, on-call, remote teams, layoffs, late project, metrics, decision documents                                   | Managing people     |
 | Behavioral interviews           | Story bank, structure, numbers, conflict, failure, influence, ambiguity, feedback, level, project deep dive                                                                            | Behavioral round    |
+| Find the job                    | Where to apply, LinkedIn profile, showing work, who to ask, first message, fake offers, follow-ups                                                                                     | Talk with insider   |
 | The interview loop              | Résumé, recruiter call, gaps, getting unstuck, take-home, portfolio, AI rules, questions, deadlines, offers                                                                            | Offer talk          |
 
 ## How it was checked
@@ -86,7 +95,8 @@ The full course opens every module to every role. A front-end engineer who appli
 - The claims in those two modules about isolation levels, locks, replication, quorums, retries, queues, idempotency keys, caching and token limits were compared with documentation from PostgreSQL, AWS, Stripe, Cassandra, Microsoft, Google’s SRE workbook, OpenAI and Anthropic. Load figures and prices in the rounds are assumptions, not measurements.
 - That review added a lesson on replication and a round on an AI gateway. Another AI reviewer has since read both, recalculated their numbers and done them in the app at phone size. The same reviewer checked five newer Python lessons, all 24 Python questions and the five newest coding problems. Each of those problems was solved again from its prompt and compared on 3,000 random inputs.
 - No working back-end or Python interviewer has reviewed these modules.
-- Links were opened by a script on December 21, 2026. Four older ones refuse automated visits, so check those by hand: two Contentful help pages, one from Microsoft Research and one from the Center for Creative Leadership.
+- For version 3.4.0, the referral figures were compared with Ashby’s report on 38 million applications, the study on weak ties with MIT’s summary, and the lesson on fake offers with advice from the FTC and LinkedIn. No recruiter has reviewed the new module or the résumé check.
+- Links in the older lessons were opened by a script on December 21, 2026. Four older ones refuse automated visits, so check those by hand: two Contentful help pages, one from Microsoft Research and one from the Center for Creative Leadership.
 
 The choice of rounds follows public hiring guides: [Amazon front-end](https://atoz.amazon/en-us/jobs/hiring-process/interview-prep/front-end-engineer) and [Amazon manager](https://atoz.amazon/en-us/jobs/hiring-process/interview-prep/software-development-manager) preparation, [Meta front-end](https://metacareers.com/FEE-prep-initial), [Atlassian design](https://www.atlassian.com/company/careers/resources/interviewing/design), [Asana on hiring managers](https://asana.com/inside-asana/hiring-engineering-managers-interview-process) (2019), [Ashby’s component API challenge](https://www.ashbyhq.com/resources/react-component-api-challenge) (2020) and third-party guides to forward-deployed roles, such as [this one](https://www.aced.io/courses/forward-deployed-engineering/intro-fde-interviews/fde-loop). Forward-deployed roles have few official sources, so treat that path as the least certain. The questions and scenarios are original. None are copied from a company.
 
@@ -99,6 +109,7 @@ The choice of rounds follows public hiring guides: [Amazon front-end](https://at
 - **Staff-level design.** Points marked “Senior” go beyond a working design. Leading a design across many teams or several years isn’t covered.
 - **Internal company guides.** Onboarding material at Amazon, Apple, Google, Meta and Netflix isn’t public. No public preparation guide was found for their HR, operations or area manager interviews. Google’s careers pages couldn’t be read. **Careers → What was read** lists every page that was.
 - **Machine learning.** No training, fine-tuning or math. The AI module and the AI gateway round are about products built on existing models. Serving your own models on GPUs isn’t covered.
+- **Languages other than English.** The app has no translations of its own. Browser translation is tested in Chrome with a stand-in for the translator.
 - **Accessibility and internationalization rounds.** Both run through many lessons, without a mock round of their own.
 - **Native mobile, 3D and shaders.** Not covered.
 - **Recruiting outside the United States.** Offer, layoff and pay lessons describe US practice.
