@@ -65,7 +65,7 @@ import {
   report,
   extras,
 } from './progress'
-import { Tile, Modal, Pin, LessonLink, Medal, Bar, num, href, noCode } from './shared'
+import { Tile, Modal, LessonLink, Medal, Bar, num, href, noCode } from './shared'
 import { findPages, search, shortcut } from './search.js'
 import { problems } from './bank/index.js'
 import { Lesson, Tutor } from './study'
@@ -86,7 +86,10 @@ import { Plan, PlanCard } from './plan'
 import { Stories } from './stories'
 import { How, Comfort } from './how'
 import { Count, showCalm } from './flair'
+import { Safety } from './safety'
+import { followTranslation } from './translated.js'
 
+followTranslation()
 if (oneDarkHighlightStyle.module) StyleModule.mount(document, oneDarkHighlightStyle.module)
 const tabs = [
   ['path', Map, 'Learn'],
@@ -925,41 +928,43 @@ function App() {
       )}
       <SprintBar />
       {!l && <UpdateNotice open={open} />}
-      {l ? (
-        <Lesson key={l.id} {...{ l, s, focus, setFocus, open, theme }} />
-      ) : page === 'progress' ? (
-        <Progress s={s} />
-      ) : page === 'lab' ? (
-        <Lab s={s} />
-      ) : page === 'saved' ? (
-        <Saved />
-      ) : page === 'quick' ? (
-        <Quick key={route} rest={rest} s={s} />
-      ) : page === 'play' ? (
-        <PlayHub s={s} />
-      ) : page === 'arcade' ? (
-        <Arcade key={id || 'map'} level={id} />
-      ) : page === 'company' ? (
-        <Company />
-      ) : page === 'playground' ? (
-        <Playground key={id || 'last'} id={id} from={others[0]} theme={theme} />
-      ) : page === 'careers' ? (
-        <Careers key={route} rest={rest} />
-      ) : page === 'problems' ? (
-        <Problems key={id || 'all'} rest={rest} theme={theme} s={s} />
-      ) : page === 'room' ? (
-        <Room key={route} rest={rest} theme={theme} s={s} />
-      ) : page === 'assist' ? (
-        <Assist key={id || 'all'} rest={rest} theme={theme} s={s} />
-      ) : page === 'plan' ? (
-        <Plan rest={rest} s={s} />
-      ) : page === 'stories' ? (
-        <Stories key={route} rest={rest} s={s} />
-      ) : page === 'how' ? (
-        <How />
-      ) : (
-        <Path key={s.path.id} s={s} open={open} />
-      )}
+      <Safety key={route}>
+        {l ? (
+          <Lesson key={l.id} {...{ l, s, focus, setFocus, open, theme }} />
+        ) : page === 'progress' ? (
+          <Progress s={s} />
+        ) : page === 'lab' ? (
+          <Lab s={s} />
+        ) : page === 'saved' ? (
+          <Saved />
+        ) : page === 'quick' ? (
+          <Quick key={route} rest={rest} s={s} />
+        ) : page === 'play' ? (
+          <PlayHub s={s} />
+        ) : page === 'arcade' ? (
+          <Arcade key={id || 'map'} level={id} />
+        ) : page === 'company' ? (
+          <Company />
+        ) : page === 'playground' ? (
+          <Playground key={id || 'last'} id={id} from={others[0]} theme={theme} />
+        ) : page === 'careers' ? (
+          <Careers key={route} rest={rest} />
+        ) : page === 'problems' ? (
+          <Problems key={id || 'all'} rest={rest} theme={theme} s={s} />
+        ) : page === 'room' ? (
+          <Room key={route} rest={rest} theme={theme} s={s} />
+        ) : page === 'assist' ? (
+          <Assist key={id || 'all'} rest={rest} theme={theme} s={s} />
+        ) : page === 'plan' ? (
+          <Plan rest={rest} s={s} />
+        ) : page === 'stories' ? (
+          <Stories key={route} rest={rest} s={s} />
+        ) : page === 'how' ? (
+          <How />
+        ) : (
+          <Path key={s.path.id} s={s} open={open} />
+        )}
+      </Safety>
       {modal === 'paths' && <PathPicker s={s} close={close} />}
       {modal === 'search' && <Find {...{ close, s }} />}
       {modal === 'updates' && <Updates close={close} />}
@@ -984,4 +989,8 @@ function App() {
     </>
   )
 }
-createRoot(document.getElementById('app')).render(<App />)
+createRoot(document.getElementById('app')).render(
+  <Safety>
+    <App />
+  </Safety>,
+)

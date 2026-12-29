@@ -30,7 +30,6 @@ import {
   diffLines,
   hunks,
   inTheWay,
-  isBuild,
   isSource,
   isTest,
   judge,
@@ -768,7 +767,9 @@ function Readme({ text }) {
             ))}
           </ul>
         ) : b.kind === 'code' ? (
-          <pre key={i}>{b.body}</pre>
+          <pre key={i} translate="no">
+            {b.body}
+          </pre>
         ) : (
           <p key={i}>{b.body}</p>
         ),
@@ -786,7 +787,7 @@ function Diff({ before, after }) {
             <div key={k} className={r.type === '+' ? 'plus' : r.type === '-' ? 'minus' : ''}>
               <span aria-hidden="true">{r.b}</span>
               <span>{r.type === '-' ? '−' : r.type}</span>
-              <code>{r.text || ' '}</code>
+              <code translate="no">{r.text || ' '}</code>
             </div>
           ))}
         </div>
@@ -839,7 +840,7 @@ function Tests({ s, running, run, writeTest, openFile }) {
                     {t.ok ? <Check size={17} aria-label="Passed" /> : <X size={17} aria-label="Failed" />}
                     <span>
                       {t.name}
-                      {t.error && <code>{t.error}</code>}
+                      {t.error && <code translate="no">{t.error}</code>}
                     </span>
                   </li>
                 ))}
@@ -850,7 +851,9 @@ function Tests({ s, running, run, writeTest, openFile }) {
           <div className="assistLogs">
             <h3>Console</h3>
             {last.logs.map((l, i) => (
-              <pre key={i}>{l.text}</pre>
+              <pre key={i} translate="no">
+                {l.text}
+              </pre>
             ))}
           </div>
         )}
@@ -948,7 +951,7 @@ function Chat({ scenario, stage, s, send, decide, review, openFile }) {
     </>
   )
 }
-function Own({ scenario, stage, s, m, index, send, openFile }) {
+function Own({ stage, s, m, index, send, openFile }) {
   const now = m.stage === stage.id && index === s.chat.length - 1
   const offers = (stage.requests || []).filter((r) => now && m.offers.includes(r.id))
   const tests = m.about === 'tests',
@@ -978,7 +981,7 @@ function Own({ scenario, stage, s, m, index, send, openFile }) {
             <button className="accent" onClick={() => openFile(f.path)}>
               {f.path}, line {f.line}
             </button>
-            <pre>{f.code}</pre>
+            <pre translate="no">{f.code}</pre>
           </div>
         ))}
         {m.rules.length > 0 && (

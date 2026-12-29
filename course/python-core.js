@@ -1339,6 +1339,7 @@ function equal2(a, b) {
   if (a?.$__eq__) return userEq(a, b)
   if (b?.$__eq__) return userEq(b, a)
   if (a === null || b === null) return false
+  // eslint-disable-next-line eqeqeq -- a Python int can be a BigInt here, and 1n == 1 has to hold
   if (isNum(a)) return isNum(b) && raw(a) == raw(b)
   if (Array.isArray(a)) return Array.isArray(b) && sameItems(a, b)
   if (a instanceof Tuple) return b instanceof Tuple && sameItems(a.a, b.a)

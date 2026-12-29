@@ -114,7 +114,15 @@ export function Tile({ id }) {
 export function Text({ children }) {
   return String(children)
     .split(/(`[^`]+`)/g)
-    .map((s, i) => (i % 2 ? <code key={i}>{s.slice(1, -1)}</code> : s))
+    .map((s, i) =>
+      i % 2 ? (
+        <code key={i} translate="no">
+          {s.slice(1, -1)}
+        </code>
+      ) : (
+        s
+      ),
+    )
 }
 export function Modal({ title, close, children, side = false }) {
   const r = useRef(),
@@ -133,6 +141,8 @@ export function Modal({ title, close, children, side = false }) {
     return () => el.close()
   }, [])
   return (
+    // A click next to the dialog closes it. Escape and the Close button do the same.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog
       ref={r}
       className={side ? 'drawer' : ''}

@@ -161,7 +161,7 @@ export function format(v, s) {
   if ((!m || m[11] === '.') && /^(?:[^]?[<>=^])?[-+ ]?z?#?0?\d*[,_]?\.(?!\d)/u.test(s))
     throw valueError('Format specifier missing precision')
   if (!m) throw valueError(`Invalid format specifier '${s}' for object of type '${nameOf(v)}'`)
-  let [, fill, align, sign = '-', noMinus, alternate, zero, width = '', sep, precision, , type = ''] = m
+  const [, fill, align, sign = '-', noMinus, alternate, zero, width = '', sep, precision, , type = ''] = m
   const p = {
     fill: fill ?? (zero ? '0' : ' '),
     align: align ?? (zero && !isText ? '=' : isText ? '<' : '>'),
@@ -374,7 +374,7 @@ setPercent((s, args) => {
 function formatText(s, args, kw, depth = 2) {
   if (depth < 0) throw valueError('Max string recursion exceeded')
   let out = ''
-  let auto = formatText.auto
+  const auto = formatText.auto
   for (let i = 0; i < s.length; i++) {
     const c = s[i]
     if (c !== '{' && c !== '}') {
@@ -399,7 +399,7 @@ function formatText(s, args, kw, depth = 2) {
     const inside = s.slice(i + 1, j - 1)
     const [, field, how, , rest = ''] = /^((?:\[[^\]]*\]|[^:![])*)(?:!(\w))?(:([\s\S]*))?$/.exec(
       inside,
-    ) || [, inside]
+    ) || ['', inside]
     const [, first, more] = /^([^.[]*)([\s\S]*)$/.exec(field)
     let v
     if (first === '' || /^\d+$/.test(first)) {

@@ -1248,7 +1248,7 @@ function interact(markup, script, answer) {
   const write = (source) => `${markup}
 <script>
 ${source}
-<\/script>`
+</script>`
   return { mode: 'html', starter: write(script), solution: write(answer) }
 }
 const setText = (text, check) => `(() => {
@@ -1328,7 +1328,7 @@ const dom = {
 <script>
 const badge = document.querySelector("#count")
 badge.textContent = 3
-<\/script>`,
+</script>`,
       task: 'Complete showCount(n) so only the number in #remaining changes. Keep the surrounding sentence. The sample should read “4 reviews left”.',
       ...interact(
         `<p><strong id="remaining">0</strong> reviews left</p>`,

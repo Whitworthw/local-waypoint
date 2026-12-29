@@ -1,12 +1,25 @@
 'use strict'
-// The pages and the code runners in WebKitGTK. Optional, see docs/development.md.
-//   xvfb-run -a node tests/tools/check-webkitgtk.cjs [address or path of the offline file]
+// The pages and the code runners in WebKitGTK or Firefox. Optional, see docs/development.md.
+//   xvfb-run -a node tests/tools/check-engine.cjs [address or path of the offline file]
+//   node tests/tools/check-engine.cjs --firefox [address or path of the offline file]
 const assert = require('node:assert/strict')
-const { launch, sleep, watch } = require('./webkitgtk.cjs')
+const { launch, sleep, watch } = require('./webdriver.cjs')
 const { lessonById } = require('../../course/catalog.js')
 const { problems } = require('../../course/bank/index.js')
-const target = process.argv[2] || process.env.TEST_URL || 'http://127.0.0.1:4173/'
+const engine = process.argv.includes('--firefox') ? 'firefox' : 'webkitgtk'
+const target =
+  process.argv.slice(2).find((a) => !a.startsWith('--')) || process.env.TEST_URL || 'http://127.0.0.1:4173/'
 const one = problems.find((p) => p.id === 'first-repeat')
+// A Firefox window doesn't get narrower than this.
+const sizes = [
+  ...(engine === 'firefox'
+    ? [[500, 844]]
+    : [
+        [320, 640],
+        [390, 844],
+      ]),
+  [1280, 860],
+]
 const pages =
   'path progress lab saved quick play arcade arcade/values-1 company playground careers problems room room/coding assist assist/cart plan stories how learn/js-quantity problems/first-repeat'
 const labPages = 'refresher drills/map interview report'
@@ -32,13 +45,10 @@ async function solve(p, lang, code) {
 
 async function test() {
   const site = await watch(target)
-  const p = await launch()
+  let p
   try {
-    for (const [width, height] of [
-      [320, 640],
-      [390, 844],
-      [1280, 860],
-    ]) {
+    p = await launch({ engine })
+    for (const [width, height] of sizes) {
       await p.resize(width, height)
       for (const hash of [...pages.split(' '), ...labPages.split(' ')]) {
         await open(p, site.url, hash)
@@ -50,14 +60,18 @@ async function test() {
         assert.ok(wide <= 0, `#${hash} is ${wide}px too wide at ${width}px`)
       }
     }
-    console.log('PASS pages open and fit at 320, 390 and 1280 pixels')
+    console.log('PASS pages open and fit at ' + sizes.map(([w]) => w).join(', ') + ' pixels')
 
     await open(p, site.url, 'problems/first-repeat')
     await p.find('.problemEditor .cm-content')
     for (const [lang, code, found] of [
       ['JavaScript', one.js, /All \d+ tests pass/],
       ['JavaScript', 'function firstRepeat(a) {\n  return a.pop()\n}', /[1-9] of \d+ tests pass/],
-      ['JavaScript', 'function firstRepeat(a) {\n  return firstRepeat(a)\n}', /keeps calling itself/],
+      [
+        'JavaScript',
+        'function firstRepeat(a) {\n  return firstRepeat(a)\n}',
+        /keeps calling itself|calls itself too many times/,
+      ],
       ['TypeScript', one.js.replace('(badges)', '(badges: number[]): number'), /All \d+ tests pass/],
       ['Python', one.py, /All \d+ tests pass/],
       [
@@ -65,11 +79,7 @@ async function test() {
         'def pick(a):\n    n = 99\n    return a[n]\n\ndef first_repeat(badges):\n    return pick(badges)',
         /IndexError[\s\S]*Line 3/,
       ],
-      [
-        'Python',
-        'def first_repeat(badges):\n    return first_repeat(badges)',
-        /calls itself too many times/,
-      ],
+      ['Python', 'def first_repeat(badges):\n    return first_repeat(badges)', /calls itself/],
       ['Python', 'def first_repeat(badges):\n    while True:\n        pass', /never ends/],
     ])
       assert.match(await solve(p, lang, code), found, lang + '\n' + code)
@@ -91,7 +101,7 @@ async function test() {
     assert.deepEqual(await p.errors(), [])
     console.log('PASS no script errors and no blocked requests')
   } finally {
-    await p.close()
+    await p?.close()
     site.close()
   }
 }

@@ -179,8 +179,7 @@ function frameRun(frame, mode, code, tests, finish) {
   return () => window.removeEventListener('message', msg)
 }
 export function run(frame, l, source, check, callback) {
-  let timer,
-    clean,
+  let clean,
     closed = false
   const tests = check ? l.tests : []
   function stop() {
@@ -195,7 +194,7 @@ export function run(frame, l, source, check, callback) {
     stop()
     callback(data)
   }
-  timer = setTimeout(
+  const timer = setTimeout(
     () =>
       finish({
         error: l.py

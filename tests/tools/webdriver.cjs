@@ -1,7 +1,9 @@
 'use strict'
-// Optional, Linux only: drive WebKitGTK, a relative of Safari, through the WebDriver protocol.
-// Useful where Playwright's own WebKit can't be installed. It isn't Safari on an iPhone.
-// Needs WebKitWebDriver, MiniBrowser and a display. See docs/development.md.
+// Optional: drive browsers that Playwright can't install everywhere, through the WebDriver protocol.
+// - webkitgtk is a relative of Safari, on Linux only. It isn't Safari on an iPhone. It needs
+//   WebKitWebDriver, MiniBrowser and a display.
+// - firefox is the released Firefox. It needs geckodriver and Firefox.
+// See docs/development.md.
 const { spawn } = require('node:child_process')
 const { once } = require('node:events')
 const fs = require('node:fs')
@@ -12,15 +14,15 @@ const net = require('node:net')
 const { pathToFileURL } = require('node:url')
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 const element = 'element-6066-11e4-a52e-4f735466cecf'
-const browserPath =
+const miniBrowser =
   process.env.MINIBROWSER ||
   ['x86_64', 'aarch64']
     .flatMap((cpu) => ['4.1', '6.0'].map((v) => `/usr/lib/${cpu}-linux-gnu/webkit2gtk-${v}/MiniBrowser`))
     .find((file) => fs.existsSync(file))
 
-// WebKitGTK's driver can't tell about script errors. This writes them down in the page, from the first
+// WebDriver can't tell about script errors. This writes them down in the page, from the first
 // script on. `target` is the address of a running copy of the app or a path to the offline file.
-const key = 'webkitgtk-errors'
+const key = 'webdriver-errors'
 const recorder = `<script>{
 const seen=(text)=>{const all=JSON.parse(sessionStorage.getItem('${key}')||'[]');all.push(location.hash+' '+text);sessionStorage.setItem('${key}',JSON.stringify(all))}
 addEventListener('error',(e)=>seen(e.message+' '+e.lineno+':'+e.colno))
@@ -68,30 +70,52 @@ async function freePort() {
   return port
 }
 
-// Every launch starts with empty storage. Pages may keep it for as long as the browser is open.
-async function launch({ width = 1280, height = 860 } = {}) {
-  const port = await freePort()
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wp-webkitgtk-'))
-  // Its address bar would keep the window wider than a phone.
-  fs.mkdirSync(path.join(dir, 'gtk-3.0'))
-  fs.writeFileSync(
-    path.join(dir, 'gtk-3.0/gtk.css'),
-    '* { min-width: 0; min-height: 0; padding: 0; margin: 0; border: 0; font-size: 1px; -gtk-icon-source: none; }',
-  )
-  const driver = spawn('WebKitWebDriver', ['--port=' + port], {
-    stdio: 'ignore',
-    env: {
-      ...process.env,
-      XDG_CONFIG_HOME: dir,
-      // Root has no sandbox of its own, as in most containers.
-      ...(process.getuid?.() === 0 && { WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS: '1' }),
+// How to start each driver and what to ask it for.
+const engines = {
+  webkitgtk(dir) {
+    // Its address bar would keep the window wider than a phone.
+    fs.mkdirSync(path.join(dir, 'gtk-3.0'))
+    fs.writeFileSync(
+      path.join(dir, 'gtk-3.0/gtk.css'),
+      '* { min-width: 0; min-height: 0; padding: 0; margin: 0; border: 0; font-size: 1px; -gtk-icon-source: none; }',
+    )
+    return {
+      driver: 'WebKitWebDriver',
+      env: {
+        XDG_CONFIG_HOME: dir,
+        // Root has no sandbox of its own, as in most containers.
+        ...(process.getuid?.() === 0 && { WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS: '1' }),
+      },
+      capabilities: { 'webkitgtk:browserOptions': { binary: miniBrowser, args: ['--automation'] } },
+    }
+  },
+  firefox: () => ({
+    driver: process.env.GECKODRIVER || 'geckodriver',
+    env: {},
+    capabilities: {
+      'moz:firefoxOptions': {
+        ...(process.env.FIREFOX && { binary: process.env.FIREFOX }),
+        args: ['-headless'],
+      },
     },
+  }),
+}
+
+// Every launch starts with empty storage. Pages may keep it for as long as the browser is open.
+async function launch({ width = 1280, height = 860, engine = 'webkitgtk' } = {}) {
+  const port = await freePort()
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wp-webdriver-'))
+  const start = engines[engine](dir)
+  const driver = spawn(start.driver, ['--port=' + port], {
+    stdio: 'ignore',
+    env: { ...process.env, ...start.env },
   })
   let failed
   driver.on('error', (e) => (failed = e))
   const send = async (method, path, body) => {
     const r = await fetch(`http://127.0.0.1:${port}${path}`, {
       method,
+      headers: body && { 'content-type': 'application/json' },
       body: body && JSON.stringify(body),
       signal: AbortSignal.timeout(60000),
     })
@@ -113,13 +137,7 @@ async function launch({ width = 1280, height = 860 } = {}) {
   try {
     session = await send('POST', '/session', {
       capabilities: {
-        alwaysMatch: {
-          'webkitgtk:browserOptions': {
-            binary: browserPath,
-            args: ['--automation'],
-          },
-          unhandledPromptBehavior: 'accept',
-        },
+        alwaysMatch: { ...start.capabilities, unhandledPromptBehavior: 'accept' },
       },
     })
   } catch (e) {

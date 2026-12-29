@@ -241,6 +241,7 @@ export function translate(pattern, given, { wide = false, shift = 0, fail, refus
         }
         if (d === ')') {
           if (!first) fail('global flags not at the start of the expression', start)
+          // eslint-disable-next-line no-throw-literal -- a signal to parse again, caught in python-modules.js
           if (on & 64 && !(flags & 64)) throw { again: flags | on }
           flags |= on
           return null

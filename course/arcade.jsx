@@ -277,8 +277,8 @@ function Game({ level }) {
                   .filter((b) => run.missed.includes(b.ask + (b.code || '')))
                   .map((b, i) => (
                     <li key={i}>
-                      <b>{b.ask}</b> {b.code && <code>{b.code}</code>} {b.code && '→ '}
-                      <code>{b.options[0]}</code>
+                      <b>{b.ask}</b> {b.code && <code translate="no">{b.code}</code>} {b.code && '→ '}
+                      <code translate="no">{b.options[0]}</code>
                       <br />
                       <span>{b.why}</span>
                     </li>
@@ -376,7 +376,7 @@ function Game({ level }) {
             {run.phase === 'build' && (
               <>
                 <p>{level.build.ask}</p>
-                <pre className="snippet built">
+                <pre className="snippet built" translate="no">
                   {run.placed.map((id) => run.tokens.find((t) => t.id === id).text).join(' ')}
                   {!run.built && <i className="caret" />}
                 </pre>
@@ -462,7 +462,7 @@ function Feedback({ run, go }) {
         <strong>
           {ok ? (run.combo > 2 ? run.combo + ' in a row!' : 'Hit!') : away ? 'It got away' : 'Not that one'}
         </strong>
-        {!ok && <code>{q.options[q.order[right]]}</code>}
+        {!ok && <code translate="no">{q.options[q.order[right]]}</code>}
         <p>
           <Text>{why}</Text>
         </p>
@@ -553,7 +553,7 @@ function Boss({ run, act }) {
             onClick={() => strike(i)}
           >
             <span aria-hidden="true">{i + 1}</span>
-            <code>{text}</code>
+            <code translate="no">{text}</code>
           </button>
         ))}
       </div>
@@ -723,8 +723,10 @@ function Sky({ run, answer, act, paused, color }) {
   const drag = useRef(null)
   return (
     <div className="sky">
+      {/* A picture for screen readers. Keys, buttons and relaxed mode do the same as the pointer. */}
       <canvas
         ref={canvas}
+        // eslint-disable-next-line jsx-a11y/no-interactive-element-to-noninteractive-role
         role="img"
         aria-label="Comets with answers. Press a number to target one, or switch to relaxed mode in the pause menu."
         onPointerDown={(e) => {

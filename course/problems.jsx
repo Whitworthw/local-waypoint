@@ -117,6 +117,7 @@ function Keys({ lang, space, getView, run }) {
     })
   }
   return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- only keeps the focus
     <div
       className="problemTyping row"
       role="group"
@@ -441,7 +442,7 @@ function Mistake({ error, line, code, goTo }) {
       {line > 0 && (
         <button className="row" onClick={() => goTo(line)} aria-label={`Go to line ${line}`}>
           <b>Line {line}</b>
-          {source && <code>{source.length > 90 ? source.slice(0, 90) + '…' : source}</code>}
+          {source && <code translate="no">{source.length > 90 ? source.slice(0, 90) + '…' : source}</code>}
         </button>
       )}
     </div>
@@ -451,7 +452,7 @@ function Printed({ logs }) {
   if (!logs?.length) return null
   return (
     <Field name="Printed">
-      <pre tabIndex={0} aria-label="Printed output">
+      <pre translate="no" tabIndex={0} aria-label="Printed output">
         {logs.join('\n')}
       </pre>
     </Field>
@@ -485,7 +486,7 @@ function Case({ r, p, lang, code, goTo }) {
                     i === off || (r.error && i === r.call) ? 'off' : off >= 0 && i > off ? 'later' : ''
                   }
                 >
-                  <code>{showCall(p, call, lang)}</code>
+                  <code translate="no">{showCall(p, call, lang)}</code>
                   {r.error && i === r.call && (want ?? null) !== null && (
                     <span>
                       <b>expected {show(want, lang)}</b>
@@ -506,13 +507,13 @@ function Case({ r, p, lang, code, goTo }) {
       ) : (
         <>
           <Field name="Input">
-            <pre tabIndex={0} aria-label="Input">
+            <pre translate="no" tabIndex={0} aria-label="Input">
               {p.params.map(([name], i) => name1(name, lang) + ' = ' + show(r.args[i], lang)).join('\n')}
             </pre>
           </Field>
           {!r.error && (
             <Field name="Your output" tone={r.ok === false ? 'no' : ''}>
-              <pre tabIndex={0} aria-label="Your output">
+              <pre translate="no" tabIndex={0} aria-label="Your output">
                 {show(r.got, lang)}
               </pre>
               {r.got === undefined || (r.got === null && lang === 'py' && r.ok === false) ? (
@@ -524,7 +525,7 @@ function Case({ r, p, lang, code, goTo }) {
           )}
           {!r.unknown && !(r.ok && !r.error) && (
             <Field name="Expected" tone="yes">
-              <pre tabIndex={0} aria-label="Expected">
+              <pre translate="no" tabIndex={0} aria-label="Expected">
                 {show(r.want, lang)}
               </pre>
               {p.valid && <small>Other answers can be right, too.</small>}
@@ -591,7 +592,7 @@ function OwnTest({ p, lang, run }) {
           {fields.map(([name, type], i) => (
             <label key={name} htmlFor={id + i}>
               <span>
-                {p.cls ? name : <code>{name1(name, lang)}</code>}
+                {p.cls ? name : <code translate="no">{name1(name, lang)}</code>}
                 {type && <small>{typeName(type)}</small>}
               </span>
               <textarea
@@ -704,7 +705,7 @@ function Problem({ p, mix, theme }) {
     setLang(next)
     setCode(firstCode(p, next))
   }
-  const use = (patch) => {
+  const updateAid = (patch) => {
     const next = { ...helped(p.id), ...patch }
     help.set(p.id, next)
     remember(p.id, { help: next })
@@ -737,7 +738,7 @@ function Problem({ p, mix, theme }) {
     celebrate(after.current)
   }, [won])
   const giveUp = () => {
-    use({ gave: true })
+    updateAid({ gave: true })
     remember(p.id, { view: 'code' })
     setView('code')
     setTimeout(() => {
@@ -801,7 +802,7 @@ function Problem({ p, mix, theme }) {
             ))}
           </ul>
           <Questions p={p} />
-          <Hints p={p} aid={aid} use={use} known={finished} giveUp={giveUp} />
+          <Hints p={p} aid={aid} updateAid={updateAid} known={finished} giveUp={giveUp} />
           <div className="problemStart">
             <button className="btn primary" onClick={() => see('code')}>
               <CodeXml />
@@ -902,7 +903,7 @@ function Examples({ p, lang }) {
             <ol className="problemCalls">
               {args.map((call, n) => (
                 <li key={n}>
-                  <code>{showCall(p, call, lang)}</code>
+                  <code translate="no">{showCall(p, call, lang)}</code>
                   {want[n] !== null && <span>{show(want[n], lang)}</span>}
                 </li>
               ))}
@@ -980,7 +981,7 @@ function Questions({ p }) {
   )
 }
 const hintNames = ['A nudge', 'The idea', 'The steps']
-function Hints({ p, aid, use, known, giveUp }) {
+function Hints({ p, aid, updateAid, known, giveUp }) {
   const [sure, setSure] = useState(false)
   const list = useRef(),
     named = useRef(),
@@ -1001,7 +1002,7 @@ function Hints({ p, aid, use, known, giveUp }) {
           <button
             className="btn small"
             onClick={() => {
-              use({ hints: aid.hints + 1 })
+              updateAid({ hints: aid.hints + 1 })
               if (aid.hints === 2) land(() => list.current?.lastElementChild)
             }}
           >
@@ -1023,7 +1024,7 @@ function Hints({ p, aid, use, known, giveUp }) {
             <button
               className="btn small"
               onClick={() => {
-                use({ named: true })
+                updateAid({ named: true })
                 land(() => named.current)
               }}
             >

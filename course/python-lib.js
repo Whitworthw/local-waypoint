@@ -24,12 +24,10 @@ const {
   callable,
   defineType,
   delattr,
-  dictOf,
   err,
   extend,
   find,
   flt,
-  getitem,
   hooks,
   idx,
   it,
@@ -489,7 +487,7 @@ const reading = {
   },
   'difference 0 *'(...a) {
     const js = this instanceof FrozenSet ? FrozenSet : PySet
-    let s = a[0] instanceof PySet ? setOp('-', this, a[0]) : setOf(this, js)
+    const s = a[0] instanceof PySet ? setOp('-', this, a[0]) : setOf(this, js)
     a.forEach((b, i) => {
       if (i || !(b instanceof PySet)) for (const v of it(b)) s.del(v)
     })
@@ -691,14 +689,15 @@ export function sortList(a, by, reverse) {
   if (by === null || !a.length) return sortNow(a, a, by, reverse)
   // While it sorts, the list looks empty, as in CPython.
   const all = a.splice(0)
+  let changed
   try {
     sortNow(all, all, by, reverse)
   } finally {
-    const changed = a.length
+    changed = a.length
     a.length = 0
     for (let i = 0; i < all.length; i++) a.push(all[i])
-    if (changed) throw valueError('list modified during sort')
   }
+  if (changed) throw valueError('list modified during sort')
   return a
 }
 function sortNow(a, _, by, reverse) {

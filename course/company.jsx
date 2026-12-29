@@ -250,7 +250,6 @@ function Desk({ first, save, quit }) {
           key={g.waiting.kind + (g.waiting.id || '') + g.week}
           g={g}
           act={act}
-          save={save}
           quit={quit}
           resume={() => run(true)}
         />
@@ -677,7 +676,7 @@ const Effects = ({ effects }) => (
   </ul>
 )
 // Everything that needs a decision stops the clock and appears here.
-function Desktop({ g, act, save, quit, resume }) {
+function Desktop({ g, act, quit, resume }) {
   const { waiting: w } = g
   const box = useRef()
   useEffect(() => {
@@ -864,14 +863,14 @@ function Desktop({ g, act, save, quit, resume }) {
         </button>
       </>
     )
-  else body = <Year g={g} act={act} save={save} quit={quit} />
+  else body = <Year g={g} act={act} quit={quit} />
   return (
     <dialog ref={box} className={'deskDialog ' + w.kind} aria-label={event?.title || 'Your decision'}>
       <section>{body}</section>
     </dialog>
   )
 }
-function Year({ g, act, save, quit }) {
+function Year({ g, act, quit }) {
   const card = useMemo(() => sim.reportCard(g), [])
   useEffect(() => {
     // Count each finished year once, even if this page is opened again.

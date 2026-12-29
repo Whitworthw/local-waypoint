@@ -2967,7 +2967,7 @@ methods(Match.prototype, 'Match', {
     if (!g.length) return this.r[0]
     return g.length === 1 ? this.at(g[0]) : new Tuple(g.map((x) => this.at(x)))
   },
-  'groups 0 1 default': function (or = null) {
+  'groups 0 1 default'(or = null) {
     return new Tuple([...this.r].slice(1).map((x) => x ?? or))
   },
   'groupdict 0 1 default'(or = null) {

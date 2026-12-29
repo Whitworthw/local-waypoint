@@ -233,7 +233,7 @@ function Bench({ first, theme, show }) {
           </div>
           <div className="consoleLines" ref={end} role="log" aria-label="Console output" tabIndex={0}>
             {logs.map((l) => (
-              <pre key={l.n} className={l.type}>
+              <pre key={l.n} translate="no" className={l.type}>
                 {l.text}
               </pre>
             ))}

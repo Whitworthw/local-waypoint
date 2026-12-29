@@ -25,7 +25,8 @@ export function TutorSetup() {
             server.
           </p>
           <p>
-            Stop it with Ctrl+C. Use <code>node start.cjs --forget</code> to remove a saved key.
+            Stop it with Ctrl+C. Use <code translate="no">node start.cjs --forget</code> to remove a saved
+            key.
           </p>
         </>
       ) : (
@@ -53,7 +54,7 @@ export function TutorSetup() {
             <li>Open a terminal in the extracted folder and run this command.</li>
           </ol>
           <div className="command row between">
-            <code>{command}</code>
+            <code translate="no">{command}</code>
             <button className="icon" onClick={copy} aria-label="Copy setup command">
               {note === 'Copied' ? <Check size={17} /> : <Copy size={17} />}
             </button>

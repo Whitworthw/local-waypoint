@@ -2,7 +2,5 @@
   "singleQuote": true,
   "semi": false,
   "printWidth": 108,
-  "overrides": [
-    { "files": "lab/*.js", "options": { "semi": true } }
-  ]
+  "overrides": [{ "files": "lab/*.js", "options": { "semi": true } }]
 }

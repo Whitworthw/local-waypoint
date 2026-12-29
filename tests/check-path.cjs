@@ -2,7 +2,6 @@
 // Run against an owned development preview with a throwaway browser context.
 const { chromium, webkit } = require('playwright')
 const fs = require('node:fs'),
-  path = require('node:path'),
   assert = require('node:assert/strict')
 const base = process.env.TEST_URL || 'http://127.0.0.1:4173/'
 const { units: modules, lessons } = require('../course/catalog.js')

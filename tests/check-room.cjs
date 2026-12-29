@@ -19,7 +19,6 @@ const wait = (r, ms) => {
 const said = (r) => r.chat.filter((c) => c.who === 'them').map((c) => c.text)
 const pass = { ok: true, passed: 9, total: 9 }
 const right = problem.cost.time
-const parts = (card) => Object.fromEntries(card.parts.map((d) => [d.id, d]))
 const texts = (card) => card.parts.flatMap((d) => d.items.map((i) => i.text)).join('\n')
 
 const tests = {

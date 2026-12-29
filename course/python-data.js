@@ -16,7 +16,6 @@ const {
   err,
   flt,
   idx,
-  it,
   key,
   listOf,
   nameOf,
@@ -229,9 +228,7 @@ function loads(s, kw) {
     if (w) {
       at += w[0].length
       if (/[NI]/.test(w[0]) && o.parse_constant !== null) return callable(o.parse_constant)(w[0])
-      return { null: null, true: true, false: false, NaN: NaN, Infinity: Infinity, '-Infinity': -Infinity }[
-        w[0]
-      ]
+      return { null: null, true: true, false: false, NaN, Infinity, '-Infinity': -Infinity }[w[0]]
     }
     const n = number.exec(s)
     if (!n) fail('Expecting value', at)

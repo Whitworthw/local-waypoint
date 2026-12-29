@@ -5,10 +5,13 @@
   "scripts": {
     "start": "node start.cjs",
     "build": "node scripts/build.cjs",
+    "lint": "eslint . --max-warnings 0 && prettier --check .",
+    "format": "eslint . --fix && prettier --write .",
     "test": "node scripts/test.cjs",
     "test:browser": "node scripts/test.cjs --browser",
     "setup": "node start.cjs --setup",
     "release": "node scripts/release.cjs",
+    "web": "node scripts/web.cjs",
     "content": "node scripts/content.cjs"
   },
   "dependencies": {
@@ -35,6 +38,12 @@
     "sucrase": "^3.35.1"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
     "playwright": "1.63.0",
     "prettier": "^3.10.3"
   },

@@ -183,7 +183,7 @@ assert.deepEqual(
 assert.deepEqual(engine.matches(dataQuestion, [b, gone]), [])
 
 // Drawing: new ones first, never the same twice in a row, always inside the filter.
-let runs = []
+const runs = []
 let last = ''
 let seed = 7
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647

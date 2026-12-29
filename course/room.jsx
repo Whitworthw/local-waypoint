@@ -1064,7 +1064,9 @@ function Problem({ p, folded, open }) {
       <Title className="roomPart">Examples</Title>
       {p.cases.slice(0, p.show || 2).map((c, i) => (
         <div key={i} className="roomExample">
-          <pre tabIndex={0}>{describeExample(p, c)}</pre>
+          <pre translate="no" tabIndex={0}>
+            {describeExample(p, c)}
+          </pre>
           {c[2] && (
             <small>
               <Text>{c[2]}</Text>

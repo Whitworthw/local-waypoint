@@ -14,8 +14,8 @@ for (const file of ['method-notes', 'reps-core', 'reps-async', 'reps-find', 'rep
 for (const file of ['reps-slice', 'ui-closures', 'closure-course', 'lessons', 'guided-lessons'])
   vm.runInContext(read(file), context)
 vm.runInContext(read('interview-bank') + '\nclass CodingExercise {}\n' + read('drills'), context)
-const { drillBank, lessons, guidedLessons, interviewBank } = vm.runInContext(
-  '({ drillBank, lessons, guidedLessons, interviewBank })',
+const { drillBank, lessons, interviewBank } = vm.runInContext(
+  '({ drillBank, lessons, interviewBank })',
   context,
 )
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)

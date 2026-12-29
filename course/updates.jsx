@@ -176,8 +176,8 @@ export function Updates({ close }) {
               </>
             ) : (
               <>
-                Stop this server with Ctrl+C. Run <code>node start.cjs</code> in the new folder and open the
-                same address.
+                Stop this server with Ctrl+C. Run <code translate="no">node start.cjs</code> in the new
+                folder and open the same address.
               </>
             )}
           </li>

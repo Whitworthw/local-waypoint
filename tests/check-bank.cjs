@@ -33,7 +33,6 @@ const subsets = (list) => range(0, 2 ** list.length).map((bits) => list.filter((
 const orders = (list) =>
   list.length ? list.flatMap((x, i) => orders(list.filter((_, j) => j !== i)).map((r) => [x, ...r])) : [[]]
 const distinct = (lists) => [...new Map(lists.map((x) => [JSON.stringify([...x].sort()), x])).values()]
-const bags = (names) => JSON.stringify([...names].sort())
 // Shortest distances between all pairs, from a table of direct steps
 function closest(n, links, cost = () => 1) {
   const far = some(n, (a) => some(n, (b) => (a === b ? 0 : Infinity)))
@@ -127,7 +126,7 @@ const second = {
     (boxes) => {
       const alike = (a, b) => a.length === b.length && orders(a).some((o) => o.every((x, i) => x === b[i]))
       return boxes
-        .map((box, i) => range(0, boxes.length).filter((j) => alike(box, boxes[j])))
+        .map((box) => range(0, boxes.length).filter((j) => alike(box, boxes[j])))
         .filter((group, i) => group[0] === i)
     },
   ],
@@ -574,7 +573,7 @@ const second = {
     (waits, roads, start, goal) => {
       // Pay each wait on arrival, and give the last one back.
       if (start === goal) return 0
-      const far = some(waits.length, (a) => some(waits.length, () => Infinity))
+      const far = some(waits.length, () => some(waits.length, () => Infinity))
       for (const [a, b, m] of roads) {
         far[a][b] = Math.min(far[a][b], m + waits[b])
         far[b][a] = Math.min(far[b][a], m + waits[a])
@@ -1092,8 +1091,8 @@ const second = {
       return ops.map(([call, item, price], i) => {
         if (!i) return null
         if (call === 'get') return list[item] ?? -1
-        if (call === 'open') return void saved.push({ ...list }) ?? null
-        if (call === 'set') return void (list[item] = price) ?? null
+        if (call === 'open') return (saved.push({ ...list }), null)
+        if (call === 'set') return ((list[item] = price), null)
         if (call === 'remove') return item in list && delete list[item]
         if (!saved.length) return false
         const before = saved.pop()

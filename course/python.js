@@ -408,6 +408,7 @@ function launch({ map }, f) {
 function compile(source) {
   const { compiler, code, map } = translate(source)
   const open = code.replace('R.hook(E);', () => 'const E=s=>eval(s);R.hook(E);')
+  // eslint-disable-next-line no-eval -- never runs in the app, see above
   const f = (0, eval)(open + '\n//# sourceURL=waypoint.py')
   const { hook } = launch({ map }, f)
   return {

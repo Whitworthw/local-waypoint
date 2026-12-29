@@ -406,7 +406,7 @@ function Tables({ tables }) {
       {Object.entries(tables).map(([name, rows]) => (
         <details key={name} open={Object.keys(tables).length < 3}>
           <summary>
-            <code>{name}</code> · {rows.length} rows
+            <code translate="no">{name}</code> · {rows.length} rows
           </summary>
           <div className="tableScroll" tabIndex={0} role="group" aria-label={'Table ' + name}>
             <Grid rows={rows} />
@@ -665,7 +665,7 @@ function Exercise({ l, theme, open, s }) {
               </div>
             )}
             {(out?.error || out?.output || !visual) && !(l.sql && out?.rows) && (
-              <pre className={'output ' + (out?.error ? 'error' : '')}>
+              <pre translate="no" className={'output ' + (out?.error ? 'error' : '')}>
                 {out?.error ||
                   out?.output ||
                   (out

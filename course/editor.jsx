@@ -75,7 +75,7 @@ const pythonLanguage = StreamLanguage.define({
   },
   indent(state, after, context) {
     const { doc } = context.state
-    let line = doc.lineAt(context.pos)
+    const line = doc.lineAt(context.pos)
     // The line above decides: a colon opens a block, and return or break ends one.
     let above =
       line.number > 1 && after !== undefined && line.from === context.pos ? doc.line(line.number - 1) : line
@@ -150,10 +150,13 @@ export function Editor({ value, mode, onChange, submit, theme, label = 'Your cod
   }, [value])
   return <div className="editor" ref={ref} />
 }
+// Some examples are notes in plain words. They have no colors, and a browser may translate them.
+const prose = (content, mode) =>
+  mode === 'board' ||
+  (['choice', 'round'].includes(mode) && !/[=;{}]|\b(function|const|let)\b/.test(content))
 export function Code({ content, mode }) {
   const code = useMemo(() => {
-    const prose = ['choice', 'round'].includes(mode) && !/[=;{}]|\b(function|const|let)\b/.test(content)
-    if (mode === 'board' || prose) return content
+    if (prose(content, mode)) return content
     const language =
       mode === 'html'
         ? /<[a-z][^>]*>/i.test(content)
@@ -184,7 +187,11 @@ export function Code({ content, mode }) {
     parts.push(content.slice(pos))
     return parts
   }, [content, mode])
-  return <pre className="snippet">{code}</pre>
+  return (
+    <pre className="snippet" translate={prose(content, mode) ? undefined : 'no'}>
+      {code}
+    </pre>
+  )
 }
 export function project(source) {
   const setup = `import React, { useState, useRef, useEffect, useMemo, useId, useCallback, useReducer } from 'react'\n\n`

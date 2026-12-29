@@ -11,7 +11,7 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react'
-import { byUnit, extras, keep, lessonById, lessons, markDay, passes, records, units } from './progress'
+import { byUnit, extras, keep, lessonById, lessons, markDay, records, units } from './progress'
 import { review } from './extras.js'
 import {
   advance,

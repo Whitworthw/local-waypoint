@@ -1139,6 +1139,7 @@ function Player({ url }) {
     }
     a.currentTime = 1e7
   }
+  // eslint-disable-next-line jsx-a11y/media-has-caption -- the learner’s own voice, recorded a moment ago
   return <audio ref={el} controls src={url} onLoadedMetadata={measure} aria-label="Your recording" />
 }
 function useSeconds(start) {

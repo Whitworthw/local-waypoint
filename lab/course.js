@@ -1,7 +1,7 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
 const make = (tag, text, cls) => {
-  let el = document.createElement(tag);
+  const el = document.createElement(tag);
   if (text !== undefined) el.textContent = text;
   if (cls) el.className = cls;
   return el;
@@ -422,7 +422,7 @@ async function testHarness(cases, preview = false, exerciseHandler = false) {
             return '[' + v.slice(0, 24).map(describe).join(', ') + (v.length > 24 ? ', …' : '') + ']';
           return JSON.stringify(v) ?? String(v);
         }
-        let actual = describe(got);
+        const actual = describe(got);
         return { pass, issue, actual: actual.slice(0, 400), truncated: actual.length > 400 };
       } catch (e) {
         return { pass: false, issue: String(e).slice(0, 250) };

@@ -849,7 +849,7 @@ export function buildPlan(plan, state, today, { problems = bank } = {}) {
   const mocks = new Set()
   const spots = date
     ? [...(budget > 15 ? mockAt : fewMocks), ...Array.from({ length: 60 }, (_, i) => 32 + i * 7)]
-    : Array.from({ length: length }, (_, i) => i)
+    : Array.from({ length }, (_, i) => i)
         .filter((i) => weekday(now + i) === 3)
         .map((i) => length - i)
   for (const s of spots) {
