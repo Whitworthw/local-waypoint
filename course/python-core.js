@@ -1897,7 +1897,7 @@ function repeat(a, n) {
   if (n < 0) n = 0
   // A loop that never ends and keeps large lists fills the memory too, so everything made here is added up.
   state.made += typeof a === 'string' ? (n * a.length) / 4 : n * len(a)
-  if (state.made > 800000000) full()
+  if (state.made > 300000000) full()
   if (typeof a === 'string') return n * a.length > 5 * MOST_TEXT ? full() : a.repeat(n)
   const x = a instanceof Tuple ? a.a : a
   if (n * x.length > 2 * MOST) full()

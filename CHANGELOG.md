@@ -18,6 +18,7 @@
 - With a keyboard, the focused button could be hidden under the menu bar on small screens.
 - Search and problem pages reacted to Enter while someone was still composing a Japanese, Chinese or Korean word.
 - Seven lessons had only two checks. They now have three.
+- A Python program that keeps large lists without end could fill several gigabytes. It now stops much earlier.
 
 ## 3.3.0
 
