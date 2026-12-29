@@ -2,24 +2,32 @@
 
 Use Node.js 22.13 or newer. Run `npm ci` to install the locked dependencies. A current desktop browser is best for the code editor.
 
-| Command                                  | What it does                                                                                                                                                                                                                              |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm start`                              | Serve the app at the printed loopback address.                                                                                                                                                                                            |
-| `npm test`                               | Check the catalog, solution cases, drill coverage, privacy controls and tutor requests with synthetic inputs.                                                                                                                             |
-| `npm run content`                        | Show what each role covers, which sources to recheck and common mistakes in lessons.                                                                                                                                                      |
-| `npm run build`                          | Compile static assets and dependency notices in `dist/`.                                                                                                                                                                                  |
-| `npx playwright install chromium webkit` | Install the two browsers for integration checks.                                                                                                                                                                                          |
-| `npm run test:browser`                   | Open a disposable local server and a fresh Chromium profile. Run every lesson, test role switching, keyboard focus, XP, backups, drill navigation, work in two tabs, full storage, known wrong answers, and updating from 3.0.0 and back. |
-| `npm run test:browser -- --webkit`       | Repeat with WebKit.                                                                                                                                                                                                                       |
+| Command                                  | What it does                                                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `npm start`                              | Serve the app at the printed loopback address.                                                                    |
+| `npm run lint`                           | Check style, unsafe code and accessible markup. `npm run format` fixes what it can.                               |
+| `npm test`                               | Every check that needs no browser: content, solutions, saved work, the engines, the local server.                 |
+| `npm test -- plan resume`                | Only the checks with these names. Works with `test:browser` too.                                                  |
+| `npm run content`                        | Show what each role covers, which sources to recheck and common mistakes in lessons.                              |
+| `npm run build`                          | Compile static assets and dependency notices in `dist/`.                                                          |
+| `npm run release`                        | Build the ZIP with the offline file in `artifacts/`.                                                              |
+| `npm run web -- --url https://…/`        | Build the edition for a website in `site/`.                                                                       |
+| `npx playwright install chromium webkit` | Install the two browsers for integration checks.                                                                  |
+| `npm run test:browser`                   | Every page and all lessons in a fresh Chromium: accessibility, translation, updates, backups, full storage, more. |
+| `npm run test:browser -- --webkit`       | Repeat with WebKit.                                                                                               |
+
+The [coding standards](standards.md) say what a change has to meet, and which of these commands checks it.
 
 Playwright's WebKit can't be installed everywhere. On Linux, WebKitGTK is a rough stand-in. It shares the page and JavaScript engines with Safari, but it isn't Safari on an iPhone: touch, the on-screen keyboard, sharing, the microphone and storage limits need a real device. This check is optional. Install `webkit2gtk-driver` and `xvfb` from your distribution, then give it a running copy or the path of the offline file. It never runs with `npm test`.
 
 ```sh
 npm start
-xvfb-run -a -s "-screen 0 1600x1200x24" node tests/tools/check-webkitgtk.cjs http://127.0.0.1:4173/
+xvfb-run -a -s "-screen 0 1600x1200x24" node tests/tools/check-engine.cjs http://127.0.0.1:4173/
 ```
 
-`tests/tools/webkitgtk.cjs` holds the driver for scripts of your own. Set `MINIBROWSER` if it can't find the MiniBrowser program. As root it turns off the browser's sandbox, so only open your own pages with it.
+The same check runs in a released Firefox with `--firefox`. It needs [geckodriver](https://github.com/mozilla/geckodriver/releases). Set `GECKODRIVER` and `FIREFOX` if they aren't in the usual places.
+
+`tests/tools/webdriver.cjs` holds the driver for scripts of your own. Set `MINIBROWSER` if it can't find the MiniBrowser program. As root it turns off the browser's sandbox, so only open your own pages with it.
 
 The browser tests start and stop their own local test server. Set `TEST_URL` to an existing, isolated development URL ending in a slash if needed. Never run automated lessons against a real learner’s browser profile. No live AI requests are required.
 
@@ -35,6 +43,10 @@ The browser tests start and stop their own local test server. Set `TEST_URL` to 
 - `course/quiz.js` and `course/questions.js` hold the micro tests. The first option is the right one, and the app shuffles them.
 - `course/arcade-engine.js` and `course/company-engine.js` are the rules of the two games, without any drawing. `arcade-field.js` moves and draws the arcade. Levels are in `arcade-levels.js`, workplace situations in `company-events.js`.
 - `course/pen.js` runs playground code in a sandboxed frame with its own origin and no network. Keep `allow-same-origin` out of that frame, or code could read saved progress.
+- `course/resume-engine.js` compares a résumé with a job ad and finds weak lines. It uses the word list in `plan-data.js`. `course/resume.jsx` is its page and opens Word files.
+- `course/about.jsx` has the privacy text, the licenses and the button that erases everything.
+- `course/translated.js` keeps the page working while a browser translates it. `course/safety.jsx` shows a way out when a page breaks.
+- `course/web-edition.jsx` and `course/site/` are only used by the edition for a website.
 - `course/sql.js` is a small SQL engine for the lessons. It isn’t a full database.
 - `course/careers-data.js` holds what companies publish about their roles, with a link for each fact and the date it was read.
 - `course/play.css` has motion, mobile layout and the pages above. Animate only `transform` and `opacity`.
@@ -55,6 +67,12 @@ Never commit learner histories, transcripts, API keys, customer data, proprietar
 The app version follows [Semantic Versioning](https://semver.org/). Update the package and lockfile together with `npm version patch --no-git-tag-version` or the appropriate minor or major increment. Add the version to `course/releases.js` and `CHANGELOG.md`. The tests fail if the three differ. Recheck the rendered version in the header, Settings and Practice.
 
 Saved work must survive an update and a step back. `course/upgrade.js` copies it before the new version writes anything, and older versions skip records they don’t know. Keep it that way: add fields, don’t change the meaning of old ones, and keep the backup format readable for the previous version. If a change can’t avoid that, write a migration and test it with real data from the last release. `tests/check-upgrade.cjs` and `tests/check-update.cjs` show how.
+
+## Build the website
+
+`npm run web -- --url https://example.com/practice/` writes `site/`. It works in any folder of any static host, without a server of its own. The address is needed for the link preview, because LinkedIn wants a full address for the picture. After the first visit the site opens without a connection. A new version waits until the learner chooses **Update now**.
+
+`course/site/preview.png` is the picture in the preview. `node scripts/icons.cjs` draws it and the icons again. For GitHub Pages, choose **Settings > Pages > Source: GitHub Actions** once, then start the **Website** workflow by hand. All Pages of one account share an origin, and so their storage. Use a domain or a host with its own address if that matters.
 
 ## Package a local release
 

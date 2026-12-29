@@ -13,7 +13,9 @@ export const day = (n) => {
 }
 export const fresh = new URLSearchParams(location.search).get('fresh') === '1'
 export const labURL = (hash) =>
-  (location.protocol === 'file:' ? '' : '/practice.html' + (fresh ? '?fresh=1' : '')) + '#' + hash
+  (location.protocol === 'file:' ? '' : SITE_ROOT + 'practice.html' + (fresh ? '?fresh=1' : '')) +
+  '#' +
+  hash
 export const labKeys = [
   'js-refresher-30-v1',
   'vanillajs-28-v1',

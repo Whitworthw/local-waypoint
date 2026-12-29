@@ -1,5 +1,5 @@
 dist/
-site/
+/site/
 artifacts/
 # Generated from a real Python
 tests/python-cases.json

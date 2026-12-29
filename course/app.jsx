@@ -90,9 +90,11 @@ import { About, Footer } from './about'
 import { How, Comfort } from './how'
 import { Count, showCalm } from './flair'
 import { Safety } from './safety'
+import { WebNotice, keepOffline } from './web-edition'
 import { followTranslation } from './translated.js'
 
 followTranslation()
+if (WEB_EDITION) keepOffline()
 if (oneDarkHighlightStyle.module) StyleModule.mount(document, oneDarkHighlightStyle.module)
 const tabs = [
   ['path', Map, 'Learn'],
@@ -129,7 +131,7 @@ function Header({ active, open }) {
     <header className="top">
       <div className="wrap navbar row">
         <a className="wordmark row" href="#path">
-          <img src="/mark.svg" alt="" width="36" height="32" />
+          <img src={SITE_ROOT + 'mark.svg'} alt="" width="36" height="32" />
           <span className="identity">
             {APP_NAME}
             <small>v{APP_VERSION}</small>
@@ -811,7 +813,8 @@ function Find({ close, s }) {
         value={query}
         onChange={(e) => set(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && count) {
+          // Enter also picks a word in Japanese, Chinese and Korean keyboards. That isn’t a search yet.
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing && count) {
             location.hash = first
             close()
           }
@@ -932,6 +935,7 @@ function App() {
         </div>
       )}
       <SprintBar />
+      {!l && WEB_EDITION && <WebNotice />}
       {!l && <UpdateNotice open={open} />}
       <Safety key={route}>
         {l ? (

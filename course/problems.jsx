@@ -606,7 +606,8 @@ function OwnTest({ p, lang, run }) {
                 aria-describedby={wrong[i] ? id + i + 'e' : undefined}
                 onChange={(e) => set(values.map((v, n) => (n === i ? e.target.value : v)))}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !p.cls && !e.shiftKey && !e.metaKey && !e.ctrlKey) submit(e)
+                  const other = e.shiftKey || e.metaKey || e.ctrlKey || e.nativeEvent.isComposing
+                  if (e.key === 'Enter' && !p.cls && !other) submit(e)
                 }}
               />
               {wrong[i] && (

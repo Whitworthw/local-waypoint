@@ -2610,3 +2610,13 @@ kbd {
     opacity: 0.4;
   }
 }
+
+/* Keyboard focus never lands under the bars at the top and the bottom. */
+html {
+  scroll-padding-block: 84px calc(var(--bottom) + 14px);
+}
+@media (max-width: 960px) {
+  [data-page='problems'] {
+    scroll-padding-block: 124px calc(var(--bottom) + 88px);
+  }
+}

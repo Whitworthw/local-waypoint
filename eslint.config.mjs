@@ -14,6 +14,7 @@ const built = readonly([
   'APP_VERSION',
   'NOTICES',
   'WEB_EDITION',
+  'SITE_ROOT',
   'RUNTIME',
   'SQL_ENGINE',
   'PY_ENGINE',

@@ -152,43 +152,17 @@ export function Updates({ close }) {
         <p className="version">
           {APP_NAME} · v{APP_VERSION}
         </p>
-        <p>
-          Updates are up to you. This app never checks for one by itself.{' '}
-          <a className="accent" href={downloads} target="_blank" rel="noreferrer">
-            See the latest version <ExternalLink size={13} />
-          </a>{' '}
-          and compare its number with yours.
-        </p>
-        <h3>How to update</h3>
-        <ol>
-          <li>
-            Save a backup. It holds the course and the practice lab.
+        {WEB_EDITION ? (
+          <>
+            <p>
+              The website brings new versions by itself and asks before it switches. Your progress stays in
+              this browser. Save a backup now and then, because clearing browser data removes it.
+            </p>
             <Backup />
-          </li>
-          <li>
-            Rename your current folder, for example “Local Waypoint {APP_VERSION}”. Then extract the new ZIP
-            next to it.
-          </li>
-          <li>
-            {local ? (
-              <>
-                Open <strong>Local Waypoint.html</strong> in the new folder with the same browser.
-              </>
-            ) : (
-              <>
-                Stop this server with Ctrl+C. Run <code translate="no">node start.cjs</code> in the new
-                folder and open the same address.
-              </>
-            )}
-          </li>
-          <li>
-            Check your lesson count. If it’s at zero, choose <strong>Load backup</strong>.
-          </li>
-        </ol>
-        <p>
-          To go back, open the old folder again. Keep it until the new version works for you. Work on
-          lessons the old version doesn’t have stays saved for later.
-        </p>
+          </>
+        ) : (
+          <HowToUpdate local={local} />
+        )}
         {copy && (
           <>
             <h3>Progress from before the update</h3>
@@ -236,5 +210,49 @@ export function Updates({ close }) {
         ))}
       </div>
     </Modal>
+  )
+}
+
+function HowToUpdate({ local }) {
+  return (
+    <>
+      <p>
+        Updates are up to you. This app never checks for one by itself.{' '}
+        <a className="accent" href={downloads} target="_blank" rel="noreferrer">
+          See the latest version <ExternalLink size={13} />
+        </a>{' '}
+        and compare its number with yours.
+      </p>
+      <h3>How to update</h3>
+      <ol>
+        <li>
+          Save a backup. It holds the course and the practice lab.
+          <Backup />
+        </li>
+        <li>
+          Rename your current folder, for example “Local Waypoint {APP_VERSION}”. Then extract the new ZIP
+          next to it.
+        </li>
+        <li>
+          {local ? (
+            <>
+              Open <strong>Local Waypoint.html</strong> in the new folder with the same browser.
+            </>
+          ) : (
+            <>
+              Stop this server with Ctrl+C. Run <code translate="no">node start.cjs</code> in the new folder
+              and open the same address.
+            </>
+          )}
+        </li>
+        <li>
+          Check your lesson count. If it’s at zero, choose <strong>Load backup</strong>.
+        </li>
+      </ol>
+      <p>
+        To go back, open the old folder again. Keep it until the new version works for you. Work on lessons
+        the old version doesn’t have stays saved for later.
+      </p>
+    </>
   )
 }

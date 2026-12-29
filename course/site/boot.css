@@ -1,0 +1,13 @@
+/* The first moment of the web edition, before the app is ready */
+.boot {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 14px;
+  min-height: 80vh;
+  max-width: 620px;
+}
+.boot p {
+  margin: 0;
+  color: var(--quiet);
+}

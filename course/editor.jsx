@@ -118,6 +118,8 @@ export function Editor({ value, mode, onChange, submit, theme, label = 'Your cod
         EditorView.contentAttributes.of({
           'aria-label': label,
           'aria-describedby': 'editorKeys',
+          // Tells every tool that the keyboard can reach and scroll the code.
+          tabindex: '0',
           spellcheck: 'false',
           autocapitalize: 'off',
           autocorrect: 'off',

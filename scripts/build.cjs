@@ -65,6 +65,8 @@ function build({ ai = false, web = false } = {}) {
       DRILLS: JSON.stringify(practice.drills()),
       NOTICES: JSON.stringify(notices()),
       WEB_EDITION: String(web),
+      // A website can live in a folder, so its addresses start from the page.
+      SITE_ROOT: JSON.stringify(web ? './' : '/'),
     }),
     'sans.woff2': read('node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2'),
     'mono.woff2': read(

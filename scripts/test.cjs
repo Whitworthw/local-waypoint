@@ -10,6 +10,7 @@ const path = require('node:path')
 const root = path.join(__dirname, '..')
 const dir = path.join(root, 'tests')
 const browser = new Set([
+  'check-a11y.cjs',
   'check-path.cjs',
   'check-transfer.cjs',
   'check-translate.cjs',

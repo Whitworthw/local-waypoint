@@ -1,0 +1,40 @@
+# Puts the web edition on GitHub Pages. It only runs when someone starts it by hand:
+# Actions > Website > Run workflow. First choose Settings > Pages > Source: GitHub Actions.
+name: Website
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: website
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run web -- --url "https://${OWNER,,}.github.io/${NAME}/"
+        env:
+          OWNER: ${{ github.repository_owner }}
+          NAME: ${{ github.event.repository.name }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
