@@ -875,6 +875,11 @@ function App() {
   const page = part === 'learn' && !l ? 'path' : pages[part] ? part : 'path',
     active = pages[page][0],
     s = stats()
+  // Lessons, games and rounds use the whole height, so nothing goes below them.
+  const fullScreen =
+    l ||
+    ['arcade', 'company', 'playground'].includes(page) ||
+    (['problems', 'room', 'assist'].includes(page) && id)
   const close = () => open(null)
   // A new plan for a role also narrows the full course to that role.
   const planStarted = useRef(extras.plan.started)
@@ -978,7 +983,7 @@ function App() {
           <Path key={s.path.id} s={s} open={open} />
         )}
       </Safety>
-      {!l && !['arcade', 'company', 'playground'].includes(page) && <Footer />}
+      {!fullScreen && <Footer />}
       {modal === 'paths' && <PathPicker s={s} close={close} />}
       {modal === 'search' && <Find {...{ close, s }} />}
       {modal === 'updates' && <Updates close={close} />}

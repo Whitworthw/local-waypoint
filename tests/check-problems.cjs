@@ -355,7 +355,7 @@ function firstRepeat(badges) {
     await p.getByRole('button', { name: 'Clear filters' }).click()
     await p.getByRole('link', { name: 'Mixed' }).click()
     await p.waitForURL(/#problems\/mixed$/)
-    await p.locator('.problemRows .problemRow').first().waitFor()
+    await p.locator('.problemRows.panel .problemRow').first().waitFor()
     const text = await p.locator('main').innerText()
     for (const t of patterns) assert.ok(!text.includes(t.idea), t.title)
     await p.locator('.problemNext').click()

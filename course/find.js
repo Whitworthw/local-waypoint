@@ -55,6 +55,7 @@ export default [
         ],
         example:
           'Before   Problem solver | Coffee lover | Open to opportunities\nAfter    Front-end engineer, React and accessible design systems',
+        docs: 'https://www.coursera.org/articles/how-to-let-recruiters-know-youre-open-on-linkedin',
         task: 'You want a job as a data analyst after five years in store operations. Which headline works best?',
         options: [
           [

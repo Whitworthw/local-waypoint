@@ -31,7 +31,7 @@ include(
 
 Open "Local Waypoint.html" in a current desktop browser. No account or installation needed.
 Your progress stays in that browser. Use Progress > Save backup now and then.
-About and privacy, at the bottom of each page, says what is stored and can erase it.
+About and privacy, at the bottom of most pages, says what is stored and can erase it.
 No interviews yet? Try Careers > Resume check. It sends nothing.
 
 Update to a newer version

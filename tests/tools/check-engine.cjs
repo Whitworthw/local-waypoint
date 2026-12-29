@@ -21,7 +21,7 @@ const sizes = [
   [1280, 860],
 ]
 const pages =
-  'path progress lab saved quick play arcade arcade/values-1 company playground careers problems room room/coding assist assist/cart plan stories how learn/js-quantity problems/first-repeat'
+  'path progress lab saved quick play arcade arcade/values-1 company playground careers problems room room/coding assist assist/cart plan stories how resume about learn/js-quantity learn/find-scam problems/first-repeat'
 const labPages = 'refresher drills/map interview report'
 
 async function open(p, url, hash) {
@@ -81,8 +81,15 @@ async function test() {
       ],
       ['Python', 'def first_repeat(badges):\n    return first_repeat(badges)', /calls itself/],
       ['Python', 'def first_repeat(badges):\n    while True:\n        pass', /never ends/],
-    ])
-      assert.match(await solve(p, lang, code), found, lang + '\n' + code)
+    ]) {
+      let text = await solve(p, lang, code)
+      // The details of the first wrong test appear a moment after the count.
+      for (let i = 0; i < 20 && !found.test(text); i++) {
+        await sleep(100)
+        text = await p.eval(() => document.querySelector('.problemResult')?.innerText || '')
+      }
+      assert.match(text, found, lang + '\n' + code)
+    }
     await p.reload()
     await p.find('.problemPage')
     const solved = await p.eval(

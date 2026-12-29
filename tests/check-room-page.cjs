@@ -354,6 +354,7 @@ const scenarios = {
     await button(p, 'Start the round').click()
     await p.getByText('Question 1 of 2').waitFor()
     await button(p, /Something unclear/).click()
+    await p.locator('.roomSay input:focus').waitFor()
     await p.keyboard.type('How many links a day?')
     await p.keyboard.press('Enter')
     assert.match(await latest(p).innerText(), /million new links/)

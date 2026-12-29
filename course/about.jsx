@@ -165,7 +165,7 @@ function Erase() {
   )
 }
 
-// Below every page except lessons and games, which use the whole screen.
+// Below every page that doesn't use the whole screen.
 export const Footer = () => (
   <footer className="wrap siteFoot">
     <span>
