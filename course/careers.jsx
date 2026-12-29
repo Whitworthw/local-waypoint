@@ -5,6 +5,7 @@ import {
   Bot,
   CalendarCheck,
   Check,
+  FileText,
   Map as Route,
   MessageSquare,
   Mic,
@@ -44,6 +45,14 @@ function Overview() {
           <span className="grow">
             <strong>Interview plan</strong>
             <small>From your date and the job ad to one step a day</small>
+          </span>
+          <ArrowRight size={18} />
+        </a>
+        <a className="panel padded row shortcut" href="#resume">
+          <FileText className="accent" />
+          <span className="grow">
+            <strong>Résumé check</strong>
+            <small>What a job ad asks for that yours doesn’t show</small>
           </span>
           <ArrowRight size={18} />
         </a>

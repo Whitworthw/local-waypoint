@@ -154,6 +154,10 @@ const cleaners = {
       at: at(v.at),
     }
   },
+  // The résumé check. The text can hold a name and an address, so it never goes into a study report.
+  resume(v) {
+    return { text: text(v.text, 20000), ad: text(v.ad, 12000), at: at(v.at) }
+  },
   // Personal stories for behavioral rounds. A deleted story keeps its id, so a merge can't revive it.
   stories(v) {
     const items = (Array.isArray(v.items) ? v.items : [])
@@ -247,6 +251,7 @@ const mergers = {
     return { ...newer(a, b), done }
   },
   plan: newer,
+  resume: newer,
   stories(a, b) {
     const items = new Map(a.items.map((s) => [s.id, s]))
     for (const s of b.items) if (!items.has(s.id) || s.at > items.get(s.id).at) items.set(s.id, s)

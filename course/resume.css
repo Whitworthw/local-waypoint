@@ -1,0 +1,134 @@
+/* Résumé check */
+.resumeFile {
+  margin: 4px 0 2px;
+}
+.resumePage ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.resumePage .stack li {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.resumePage .stack li small {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.resumePage li .accent {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  margin-block: -8px -10px;
+  font-size: 14px;
+  font-weight: 620;
+}
+.resumePage .stack p {
+  margin: 6px 0 0;
+}
+.resumeGroup {
+  margin-top: 22px;
+}
+.resumeGroup h3 {
+  font-size: 17px;
+}
+.resumeGroup.missing h3 .tag {
+  color: var(--gold);
+}
+.resumeGroup.shown h3 .tag {
+  color: var(--mint);
+}
+.resumeQuote {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.resumeLine {
+  align-items: flex-start;
+  gap: 8px;
+}
+.resumePage .resumeLine p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.resumeLine .icon {
+  flex: none;
+  margin-top: -8px;
+}
+.resumeLines .wrapButtons {
+  margin-top: 12px;
+}
+.resumeLines h2:focus {
+  outline: none;
+}
+.resumeWhole li {
+  display: block !important;
+  line-height: 1.5;
+}
+.resumeLimits {
+  padding-block: 10px;
+}
+.resumeLimits summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 620;
+}
+
+/* About, and the line below every page */
+.aboutPage .flow ul {
+  margin: 10px 0 0;
+  padding-left: 20px;
+}
+.aboutPage .flow li + li {
+  margin-top: 9px;
+}
+.aboutPage .panel + .panel {
+  margin-top: 18px;
+}
+.aboutPage summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 620;
+}
+.notices {
+  max-height: 340px;
+  overflow: auto;
+  margin: 6px 0 0;
+  padding: 14px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.siteFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 18px 30px;
+  font-size: 14px;
+  color: var(--quiet);
+}
+.siteFoot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.siteFoot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.siteFoot a:hover {
+  color: var(--accent);
+}

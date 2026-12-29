@@ -313,6 +313,15 @@ export function putCopyBack() {
     throw Error('Couldn’t restore the copy. Your current progress is unchanged.')
   }
 }
+// Everything this app saved in this browser. In the offline file other pages may share the
+// storage, so only remove names that belong here.
+export const isOurs = (k) =>
+  k.startsWith('waypoint.') || update.mine(k) || /^js-(?:practice-theme|practice-focus|tutor-mode)$/.test(k)
+export function erase() {
+  const names = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter(isOurs)
+  for (const k of names) localStorage.removeItem(k)
+  sessionStorage.removeItem('js-tutor-questions')
+}
 // Practice lab work moves as one group, so its scores, code and history agree.
 export const hasPractice = (data = practice()) => {
   const [guided, arrays, drills, mocks, crams, history, chats] = labKeys.map((k) => data?.[k])

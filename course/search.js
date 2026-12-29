@@ -83,6 +83,7 @@ const pages = [
   ],
   ['assist', 'Rounds with an AI assistant', 'ai coding interview copilot agent'],
   ['plan', 'Interview plan', 'job ad description date schedule calendar study plan'],
+  ['resume', 'Résumé check', 'resume cv curriculum vitae job ad keywords ats application cover letter'],
   ['stories', 'Story bank', 'behavioral star stories record voice tell me about yourself'],
   ['quick', 'Micro tests', 'quiz cram flashcards review 60-second check'],
   ['lab', 'Practice', 'javascript drills refresher'],
@@ -93,6 +94,11 @@ const pages = [
   ['progress', 'Your progress', 'backup save load xp streak badges achievements'],
   ['saved', 'Saved', 'bookmarks notes'],
   ['how', 'How learning works here', 'adhd focus research'],
+  [
+    'about',
+    'About and privacy',
+    'license licenses legal delete erase data tracking contact open source bug report',
+  ],
 ]
 export function findPages(query, problems, units = []) {
   const text = wordsOf(query).join(' ')

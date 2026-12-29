@@ -3,6 +3,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { buildSync } = require('esbuild')
 const practice = require('./practice.cjs')
+const { notices } = require('./notices.cjs')
 const { version } = require('../package.json')
 const name = 'Local Waypoint'
 const root = path.join(__dirname, '..')
@@ -22,7 +23,8 @@ function bundle(entry, define = {}, options = {}) {
   }).outputFiles[0].text
 }
 
-function build({ ai = false } = {}) {
+// web: the edition for a website, made by scripts/web.cjs.
+function build({ ai = false, web = false } = {}) {
   function page(html) {
     const text = html
       .replace('UPGRADE', () => read('course/upgrade.js').toString())
@@ -46,7 +48,7 @@ function build({ ai = false } = {}) {
     'index.html': page(read('course/home.html').toString()),
     'practice.html': page(practice.page()),
     'course.css': Buffer.concat(
-      ['course', 'play', 'problems', 'room', 'assist', 'plan', 'stories'].map((name) =>
+      ['course', 'play', 'problems', 'room', 'assist', 'plan', 'resume', 'stories'].map((name) =>
         read('course/' + name + '.css'),
       ),
     ),
@@ -61,6 +63,8 @@ function build({ ai = false } = {}) {
         bundle('course/python.js', {}, { format: 'iife', globalName: 'WaypointPython' }),
       ),
       DRILLS: JSON.stringify(practice.drills()),
+      NOTICES: JSON.stringify(notices()),
+      WEB_EDITION: String(web),
     }),
     'sans.woff2': read('node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2'),
     'mono.woff2': read(
@@ -75,7 +79,7 @@ if (require.main === module) {
   const dist = path.join(root, 'dist')
   fs.mkdirSync(dist, { recursive: true })
   for (const [file, data] of Object.entries(files)) fs.writeFileSync(path.join(dist, file), data)
-  fs.writeFileSync(path.join(dist, 'notices.txt'), require('./notices.cjs').notices())
+  fs.writeFileSync(path.join(dist, 'notices.txt'), notices())
   console.log(name, version, 'built in dist/')
 }
 module.exports = { build, name, version }

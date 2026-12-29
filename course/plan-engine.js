@@ -143,6 +143,13 @@ function scan(line) {
   }
   return found.sort((a, b) => a.from - b.from)
 }
+// Every skill named in a text that isn't an ad, such as a line of a résumé.
+export const wordsIn = (line) => {
+  const out = []
+  for (const f of scan(line))
+    for (const id of f.w.targets) out.push({ id, word: f.text.replace(/\s+/g, ' ') })
+  return out
+}
 const glue = /^\s*(?:[,/|•·&+()]|and|or|and\/or|, and|, or|,\s*(?:and|or))\s*(?:some |also )?\s*\(?$/i
 // A tool name in a list is followed by more of the list, not by the rest of a sentence.
 const ends = /^\s*(?:[,/|;:.()&+·•]|$|(?:and|or|is|are|experience|skills)\b)/i

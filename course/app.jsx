@@ -40,6 +40,7 @@ import {
   Rocket,
   Compass,
   Shapes,
+  ShieldCheck,
 } from 'lucide-react'
 import {
   fresh,
@@ -84,6 +85,8 @@ import { Room } from './room'
 import { Assist } from './assist'
 import { Plan, PlanCard } from './plan'
 import { Stories } from './stories'
+import { Resume } from './resume'
+import { About, Footer } from './about'
 import { How, Comfort } from './how'
 import { Count, showCalm } from './flair'
 import { Safety } from './safety'
@@ -116,8 +119,10 @@ const pages = {
   careers: ['careers', 'Careers'],
   plan: ['careers', 'Interview plan'],
   stories: ['careers', 'Story bank'],
+  resume: ['careers', 'Résumé check'],
   progress: ['progress', 'Progress'],
   saved: ['progress', 'Saved'],
+  about: ['progress', 'About and privacy'],
 }
 function Header({ active, open }) {
   return (
@@ -959,12 +964,17 @@ function App() {
           <Plan rest={rest} s={s} />
         ) : page === 'stories' ? (
           <Stories key={route} rest={rest} s={s} />
+        ) : page === 'resume' ? (
+          <Resume />
+        ) : page === 'about' ? (
+          <About />
         ) : page === 'how' ? (
           <How />
         ) : (
           <Path key={s.path.id} s={s} open={open} />
         )}
       </Safety>
+      {!l && !['arcade', 'company', 'playground'].includes(page) && <Footer />}
       {modal === 'paths' && <PathPicker s={s} close={close} />}
       {modal === 'search' && <Find {...{ close, s }} />}
       {modal === 'updates' && <Updates close={close} />}
@@ -982,8 +992,12 @@ function App() {
             {theme === 'dark' ? <Sun /> : <Moon />}Use {theme === 'dark' ? 'light' : 'dark'} mode
           </button>
           <Comfort />
-          <TutorSetup />
+          {!WEB_EDITION && <TutorSetup />}
           <Move />
+          <a className="btn" href="#about" onClick={close}>
+            <ShieldCheck />
+            About, privacy and erasing your data
+          </a>
         </Modal>
       )}
     </>
