@@ -142,9 +142,12 @@ console.log('end')`,
     }
     await p.keyboard.press('p')
     await p.getByRole('button', { name: 'Resume' }).last().click()
-    for (let i = 1; i <= level.build.tokens.length; i++) {
+    // A slow computer flies slower, so wait for each hit and not for a fixed time.
+    const built = p.locator('.snippet.built')
+    for (let i = 0; i < level.build.tokens.length; i++) {
+      const before = await built.innerText()
       await p.keyboard.press('1')
-      if (i < level.build.tokens.length) await p.waitForTimeout(700)
+      await p.waitForFunction((text) => document.querySelector('.built')?.innerText !== text, before)
     }
     await p.locator('.bossCode').waitFor()
   },
